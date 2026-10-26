@@ -36,7 +36,7 @@ Step-by-step setup for a **Windows laptop with nothing installed yet**. By the e
 | Item | Needed | Where to check |
 |---|---|---|
 | Windows | **Windows 11, version 22H2 or newer** (needed for WSL mirrored networking) | Settings → System → About |
-| GPU | **NVIDIA RTX**, at least RTX 4080-class with 16 GB VRAM (NVIDIA's minimum) | Task Manager → Performance → GPU |
+| GPU | **NVIDIA RTX**, at least RTX 4080-class with 16 GB VRAM (NVIDIA's minimum but 12GB works as well for laptops) | Task Manager → Performance → GPU |
 | NVIDIA driver | Windows **595.97** or newer (listed for Isaac Sim 6.1) | NVIDIA app, or `nvidia-smi` in Command Prompt |
 | Free disk space | **50 GB or more** for Isaac Sim, plus space for Ubuntu | File Explorer → This PC |
 
