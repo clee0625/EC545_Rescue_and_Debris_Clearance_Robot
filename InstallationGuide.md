@@ -36,7 +36,7 @@ Step-by-step setup for a **Windows laptop with nothing installed yet**. By the e
 | Item | Needed | Where to check |
 |---|---|---|
 | Windows | **Windows 11, version 22H2 or newer** (needed for WSL mirrored networking) | Settings → System → About |
-| GPU | **NVIDIA RTX**, at least RTX 4080-class with 16 GB VRAM (NVIDIA's minimum but 12GB works as well for laptops) | Task Manager → Performance → GPU |
+| GPU | **NVIDIA RTX**, at least RTX 4080-class with 16 GB VRAM (NVIDIA's minimum) | Task Manager → Performance → GPU |
 | NVIDIA driver | Windows **595.97** or newer (listed for Isaac Sim 6.1) | NVIDIA app, or `nvidia-smi` in Command Prompt |
 | Free disk space | **50 GB or more** for Isaac Sim, plus space for Ubuntu | File Explorer → This PC |
 
@@ -226,32 +226,41 @@ env -u ZENOH_CONFIG_OVERRIDE ros2 run rmw_zenoh_cpp rmw_zenohd
 
 ## 6. Connect Isaac Sim to ROS 2
 
-Isaac Sim needs the same Zenoh settings as Ubuntu. The easiest way is a small launcher file that sets them and starts Isaac Sim.
+Isaac Sim needs the same Zenoh connection setting as Ubuntu. On our working laptop, the only Windows setting is **`ZENOH_CONFIG_OVERRIDE`**, saved as a Windows user environment variable, and nothing else (no `RMW_IMPLEMENTATION` or `ROS_DISTRO` on the Windows side).
 
-**Where:** Windows, Notepad
+**Where:** Windows, PowerShell (normal, not Administrator)
 
 **Steps:**
 
-1. Create `C:\isaacsim\<YOUR PROJECT FOLDER>\start_isaacsim.bat` with this content:
+1. Save the setting once, for your Windows user:
+
+```powershell
+[Environment]::SetEnvironmentVariable('ZENOH_CONFIG_OVERRIDE', 'connect/endpoints=["tcp/127.0.0.1:7447"];listen/endpoints=["tcp/127.0.0.1:0"]', 'User')
+```
+
+Close PowerShell, open a new one, and check it:
+
+```powershell
+Get-ChildItem Env: | Where-Object Name -match 'ROS|RMW|ZENOH'
+```
+
+It should show exactly one line, `ZENOH_CONFIG_OVERRIDE`, with the value above.
+
+> Programs only see a new environment variable after they are restarted. If Isaac Sim was open, close and reopen it.
+
+2. Optional: create a launcher so Isaac Sim always starts from your project folder. Make `C:\isaacsim\<YOUR PROJECT FOLDER>\start_isaacsim.bat` with:
 
 ```bat
 @echo off
-set "ROS_DISTRO=jazzy"
-set "RMW_IMPLEMENTATION=rmw_zenoh_cpp"
-set "ZENOH_CONFIG_OVERRIDE=connect/endpoints=["tcp/127.0.0.1:7447"];listen/endpoints=["tcp/127.0.0.1:0"]"
 cd /d C:\isaacsim\<YOUR PROJECT FOLDER>
 call C:\isaacsim\isaac-sim.bat
 ```
 
-> **Check against a working laptop:** the Windows-side variables above match the Ubuntu side, but NVIDIA's docs don't describe a Zenoh setup on Windows. Ask a teammate whose setup works to run this in Command Prompt and compare:
-> ```bat
-> set | findstr /i "ROS RMW ZENOH"
-> ```
-> If their values differ, use theirs.
+Double-clicking it avoids the System32 permission problem.
 
-2. **Test the connection:**
+3. **Test the connection:**
    1. Ubuntu terminal 1: start the router (Step 5.3) and leave it running.
-   2. Windows: double-click `start_isaacsim.bat`.
+   2. Windows: start Isaac Sim (double-click `start_isaacsim.bat`, or Step 1.5).
    3. In Isaac Sim, check that the ROS 2 bridge is on: **Window → Extensions**, search **ros2**, and make sure the ROS 2 bridge extension is enabled.
    4. Open a scene with a ROS 2 graph (e.g. the team's ManiMo scene) and press **Play**.
    5. Ubuntu terminal 2:
@@ -342,7 +351,7 @@ You should see **25** links and mesh paths like `meshes/mecanum/base_link.STL`.
 env -u ZENOH_CONFIG_OVERRIDE ros2 run rmw_zenoh_cpp rmw_zenohd
 ```
 
-2. **Windows:** double-click `C:\isaacsim\<YOUR PROJECT FOLDER>\start_isaacsim.bat`, open your scene, and press **Play**.
+2. **Windows:** start Isaac Sim from your project folder (`start_isaacsim.bat`, or Step 1.5), open your scene, and press **Play**.
 3. **Ubuntu terminal 2:** check the topics, then run scripts.
 
 ```bash
@@ -363,9 +372,10 @@ RUST_LOG=off ros2 topic list --no-daemon
 | Problem | Try this |
 |---|---|
 | `ros2 topic list` hangs | `pkill -f ros2_daemon`, then always use `--no-daemon` |
-| Only `/parameter_events` and `/rosout` appear | The router isn't running, Isaac Sim was started without `start_isaacsim.bat`, or the scene isn't playing (press Play) |
+| Only `/parameter_events` and `/rosout` appear | The router isn't running, `ZENOH_CONFIG_OVERRIDE` isn't set on Windows (check with the PowerShell command in Step 6.1), Isaac Sim was opened before the variable was set, or the scene isn't playing (press Play) |
 | Lots of Zenoh clock / timestamp errors | Prefix the command with `RUST_LOG=off`. Data still flows |
 | Isaac Sim permission error on start | You started it from `System32`. Use `start_isaacsim.bat` or `cd` to your project folder first |
+| `set \| findstr ...` asks for `Name[0]:` | That's a Command Prompt command typed into PowerShell. Press `Ctrl+C` and use the PowerShell command from Step 6.1 |
 | `xacro: command not found` | `sudo apt install -y ros-jazzy-xacro` |
 | `cp: cannot stat 'LanderPi/...'` | You're in the wrong folder. The clone is in your Ubuntu home folder: `ls ~/LanderPi` |
 | A new Ubuntu terminal starts in `/mnt/c/WINDOWS/system32` | Normal when opened from Windows. `cd ~` or `cd /mnt/c/isaacsim/<YOUR PROJECT FOLDER>` |
