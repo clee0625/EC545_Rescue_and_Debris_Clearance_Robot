@@ -1,0 +1,349 @@
+#usda 1.0
+(
+    customLayerData = {
+        string creator = "URDF USD Converter v0.3.2"
+    }
+    defaultPrim = "rosmentor"
+    endTimeCode = 1000000
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    startTimeCode = 0
+    upAxis = "Z"
+)
+
+over "rosmentor" (
+    prepend apiSchemas = ["IsaacRobotAPI"]
+)
+{
+    prepend rel isaac:physics:robotJoints = [
+        </rosmentor/Physics/base_footprint_to_base_link>,
+        </rosmentor/Physics/back_shell_middle_joint>,
+        </rosmentor/Physics/wheel_left_front_joint>,
+        </rosmentor/Physics/wheel_left_back_joint>,
+        </rosmentor/Physics/wheel_right_front_joint>,
+        </rosmentor/Physics/wheel_right_back_joint>,
+        </rosmentor/Physics/imu_joint>,
+        </rosmentor/Physics/back_shell_black_joint>,
+        </rosmentor/Physics/lidar_joint>,
+        </rosmentor/Physics/joint1>,
+        </rosmentor/Physics/joint2>,
+        </rosmentor/Physics/joint3>,
+        </rosmentor/Physics/joint4>,
+        </rosmentor/Physics/joint5>,
+        </rosmentor/Physics/camera_connect_joint>,
+        </rosmentor/Physics/gripper_joint>,
+        </rosmentor/Physics/gripper_base_joint>,
+        </rosmentor/Physics/guide_rod_joint>,
+        </rosmentor/Physics/gripper_left_join>,
+        </rosmentor/Physics/gripper_right_joint>,
+        </rosmentor/Physics/left_jaw_joint>,
+        </rosmentor/Physics/right_jaw_joint>,
+        </rosmentor/Physics/depth_cam_joint>,
+    ]
+    prepend rel isaac:physics:robotLinks = [
+        </rosmentor/Geometry/base_footprint/base_link>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2/link3>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2/link3/link4>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2/link3/link4/link5>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2/link3/link4/link5/gripper_link>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2/link3/link4/link5/gripper_link/gripper_base_link>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2/link3/link4/link5/gripper_link/gripper_base_link/gripper_left_link>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2/link3/link4/link5/gripper_link/gripper_base_link/gripper_right_link>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2/link3/link4/link5/gripper_link/guide_rod_link>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2/link3/link4/link5/gripper_link/guide_rod_link/left_jaw_link>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2/link3/link4/link5/gripper_link/guide_rod_link/right_jaw_link>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2/link3/link4/camera_connect_link>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/back_shell_black_link/link1/link2/link3/link4/camera_connect_link/depth_cam_link>,
+        </rosmentor/Geometry/base_footprint/base_link/back_shell_middle_link/lidar_frame>,
+        </rosmentor/Geometry/base_footprint/base_link/wheel_left_front_link>,
+        </rosmentor/Geometry/base_footprint/base_link/wheel_left_back_link>,
+        </rosmentor/Geometry/base_footprint/base_link/wheel_right_front_link>,
+        </rosmentor/Geometry/base_footprint/base_link/wheel_right_back_link>,
+        </rosmentor/Geometry/base_footprint/base_link/imu_link>,
+    ]
+    token isaac:robotType = "Default"
+
+    over "Geometry"
+    {
+        over "base_footprint"
+        {
+            over "base_link" (
+                prepend apiSchemas = ["IsaacLinkAPI"]
+            )
+            {
+                over "back_shell_middle_link" (
+                    prepend apiSchemas = ["IsaacLinkAPI"]
+                )
+                {
+                    over "back_shell_black_link" (
+                        prepend apiSchemas = ["IsaacLinkAPI"]
+                    )
+                    {
+                        over "link1" (
+                            prepend apiSchemas = ["IsaacLinkAPI"]
+                        )
+                        {
+                            over "link2" (
+                                prepend apiSchemas = ["IsaacLinkAPI"]
+                            )
+                            {
+                                over "link3" (
+                                    prepend apiSchemas = ["IsaacLinkAPI"]
+                                )
+                                {
+                                    over "link4" (
+                                        prepend apiSchemas = ["IsaacLinkAPI"]
+                                    )
+                                    {
+                                        over "link5" (
+                                            prepend apiSchemas = ["IsaacLinkAPI"]
+                                        )
+                                        {
+                                            over "gripper_link" (
+                                                prepend apiSchemas = ["IsaacLinkAPI"]
+                                            )
+                                            {
+                                                over "gripper_base_link" (
+                                                    prepend apiSchemas = ["IsaacLinkAPI"]
+                                                )
+                                                {
+                                                    over "gripper_left_link" (
+                                                        prepend apiSchemas = ["IsaacLinkAPI"]
+                                                    )
+                                                    {
+                                                    }
+
+                                                    over "gripper_right_link" (
+                                                        prepend apiSchemas = ["IsaacLinkAPI"]
+                                                    )
+                                                    {
+                                                    }
+                                                }
+
+                                                over "guide_rod_link" (
+                                                    prepend apiSchemas = ["IsaacLinkAPI"]
+                                                )
+                                                {
+                                                    over "left_jaw_link" (
+                                                        prepend apiSchemas = ["IsaacLinkAPI"]
+                                                    )
+                                                    {
+                                                    }
+
+                                                    over "right_jaw_link" (
+                                                        prepend apiSchemas = ["IsaacLinkAPI"]
+                                                    )
+                                                    {
+                                                    }
+                                                }
+                                            }
+
+                                            over "end_effector_link" (
+                                                prepend apiSchemas = ["IsaacSiteAPI"]
+                                            )
+                                            {
+                                            }
+                                        }
+
+                                        over "camera_connect_link" (
+                                            prepend apiSchemas = ["IsaacLinkAPI"]
+                                        )
+                                        {
+                                            over "depth_cam_link" (
+                                                prepend apiSchemas = ["IsaacLinkAPI"]
+                                            )
+                                            {
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    over "lidar_frame" (
+                        prepend apiSchemas = ["IsaacLinkAPI"]
+                    )
+                    {
+                    }
+                }
+
+                over "wheel_left_front_link" (
+                    prepend apiSchemas = ["IsaacLinkAPI"]
+                )
+                {
+                }
+
+                over "wheel_left_back_link" (
+                    prepend apiSchemas = ["IsaacLinkAPI"]
+                )
+                {
+                }
+
+                over "wheel_right_front_link" (
+                    prepend apiSchemas = ["IsaacLinkAPI"]
+                )
+                {
+                }
+
+                over "wheel_right_back_link" (
+                    prepend apiSchemas = ["IsaacLinkAPI"]
+                )
+                {
+                }
+
+                over "imu_link" (
+                    prepend apiSchemas = ["IsaacLinkAPI"]
+                )
+                {
+                }
+            }
+        }
+    }
+
+    over "Physics"
+    {
+        over "base_footprint_to_base_link" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "back_shell_middle_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "back_shell_black_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "lidar_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "wheel_left_front_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "wheel_left_back_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "wheel_right_front_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "wheel_right_back_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "imu_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "joint1" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "joint2" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "joint3" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "joint4" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "joint5" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "gripper_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "camera_connect_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "depth_cam_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "gripper_base_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "gripper_left_join" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "gripper_right_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "guide_rod_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "left_jaw_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "right_jaw_joint" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+    }
+}
+
