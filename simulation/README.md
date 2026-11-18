@@ -1,0 +1,137 @@
+# EC545 simulation: LanderPi in Isaac Sim
+
+Owner: Cheongjae Lee (CJ). Draft 2026-11-18. Code taken from the EC601 ManiMo repo (`SPRINT3/`, private) and focused on the EC545 side: **movement, task scheduling and perception**.
+The simulated LanderPi uses the **same ROS 2 topics and services as the real robot**, so the code that drives the sim can drive the real robot too.
+
+> This repo is private. `isaacsim/robots/` and `hiwonder_msgs_src/` are derived from Hiwonder's LanderPi files (license not checked). Keep them out of public repos.
+
+## What's here
+
+| Folder | What it does |
+|---|---|
+| `isaacsim/` | `LanderPi.usd` (robot + Aurora930 camera + 2-D lidar + IMU) and the robot payloads it loads (`robots/`). Keep both together; the scene loads `./robots/...` |
+| `ros2_bridge/` | Sim-side ROS 2 nodes, started together by `landerpi_sim.launch.py`: wheel/arm/gripper bridge, lidar range filter + Hiwonder's lidar filter, and `/kinematics/set_pose_target` (re-implements Hiwonder's IK, which is compiled for ARM only) |
+| `mission/` | Current mission. Lidar finds tables, the arm camera finds the blue cube, then approach → pick → tray → drive → place |
+| `scene_setup/` | Run in Isaac Sim's **Script Editor**: ROS 2 joint graph, sensor graph, gripper fix, random tables + cube (`generate_mission_env.py`) |
+| `tools/` | `arm_pose.py` (move arm/gripper), `mecanum_drive_test_ros.py` (drive test), `drive_diag.py`, `cube_truth.py` (true cube pose, Script Editor) |
+| `hiwonder_msgs_src/` | Hiwonder message packages (`servo_controller_msgs`, `kinematics_msgs`) to build in WSL |
+| `docs/SETUP_laptop.md` | Full first-time laptop setup (Isaac Sim, WSL, ROS 2 Jazzy, Zenoh, LanderPi import) |
+| `docs/SCC_IsaacSim_GUI_HANDOFF.md` | Isaac Sim GUI on BU SCC, for laptops without an NVIDIA RTX GPU |
+
+## Two ways to run it
+
+| | A. Laptop (main path) | B. BU SCC OnDemand Desktop |
+|---|---|---|
+| Needs | Windows + NVIDIA RTX GPU, Isaac Sim 6.2, WSL Ubuntu 24.04 + ROS 2 Jazzy + Zenoh | SCC account in project `ece601` |
+| Gives you | Full loop: scene + ROS 2 bridge + mission | Scene in the GUI: inspect, edit, play physics |
+| ROS 2 / mission | Works (CJ's laptop) | **Not set up yet.** A ROS 2 container exists (`users/clee0625/ros/isaaclab_ros.sif`), but the bridge test on SCC isn't done |
+
+## A. Laptop
+
+### One-time setup
+
+Try `docs/SETUP_laptop.md` first. It's written for Isaac Sim at `C:\isaacsim`; CJ now uses **6.2 at `C:\isaacsim-6.2`** (6.1 still works). Then:
+
+1. Clone this repo somewhere Isaac Sim can read, e.g. `C:\isaacsim\EC545` (WSL: `/mnt/c/isaacsim/EC545`).
+2. Install the lidar filters and Hiwonder's source (the launch file reads Hiwonder's lidar config from `~/LanderPi/src/peripherals/config/lidar_filters_config_ms200.yaml`):
+
+```bash
+sudo apt install -y ros-jazzy-laser-filters
+cd ~ && git clone --depth 1 https://github.com/Hiwonder/LanderPi.git
+ls ~/LanderPi/src/peripherals/config/lidar_filters_config_ms200.yaml
+```
+
+3. Build the Hiwonder message packages once:
+
+```bash
+mkdir -p ~/hiwonder_msgs_ws/src
+cp -r /mnt/c/isaacsim/EC545/simulation/hiwonder_msgs_src/* ~/hiwonder_msgs_ws/src/
+cd ~/hiwonder_msgs_ws && colcon build
+```
+
+### Every time (one Windows prompt + three WSL terminals)
+
+1. **WSL:** sync the clock (WSL drifts ahead of Windows):
+
+```bash
+sudo date -s "$(powershell.exe -NoProfile -c 'Get-Date -Format o' | tr -d '\r')"
+```
+
+2. **WSL terminal 1:** Zenoh router. Leave it running.
+
+```bash
+env -u ZENOH_CONFIG_OVERRIDE ros2 run rmw_zenoh_cpp rmw_zenohd
+```
+
+3. **Windows Command Prompt:** Isaac Sim. Start it from the repo folder (starting from System32 gave a write-permission error):
+
+```bat
+set RUST_LOG=off
+cd C:\isaacsim\EC545\simulation
+C:\isaacsim-6.2\isaac-sim.bat
+```
+
+   Wait for "app ready" → **File → Open** `isaacsim\LanderPi.usd` → **Play**. The **ROS 2 Bridge** extension must be on (Window → Extensions → search "ros2").
+
+4. **WSL terminal 2:** sim-side nodes. Restart this after every Stop → Play, because the bridge remembers its last arm target.
+
+```bash
+source ~/hiwonder_msgs_ws/install/setup.bash
+cd /mnt/c/isaacsim/EC545/simulation/ros2_bridge
+ros2 launch ./landerpi_sim.launch.py
+```
+
+5. **WSL terminal 3:** check, then run something:
+
+```bash
+source ~/hiwonder_msgs_ws/install/setup.bash
+ros2 topic list --no-daemon
+cd /mnt/c/isaacsim/EC545/simulation/tools && python3 arm_pose.py home
+cd /mnt/c/isaacsim/EC545/simulation/mission && python3 landerpi_mission.py
+```
+
+If the scene has no tables or cube: Stop the sim, open **Window → Script Editor**, run `scene_setup/generate_mission_env.py`, then Play. Running it again makes a new random layout.
+
+### Main ROS 2 interfaces (same names as the real LanderPi)
+
+| Use | Topic / service |
+|---|---|
+| Drive | `controller/cmd_vel` |
+| Arm / gripper | `/servo_controller`, `/joint_controller`, `/kinematics/set_pose_target` |
+| Joint feedback | `/controller_manager/joint_states` |
+| Lidar | `/scan_raw` → `/scan` |
+| Camera | `/ascamera/camera_publisher/{rgb0,depth0}/...` (640×400) |
+| IMU | `/ros_robot_controller/imu_raw` |
+
+Real robot only (measured 2026-11-16): the drive topic there is `/controller/cmd_vel`, and `/controller_manager/servo_states` shows **commanded**, not measured, positions.
+
+## B. BU SCC (scene in the GUI, no ROS 2 yet)
+
+Follow `docs/SCC_IsaacSim_GUI_HANDOFF.md` (written for teammates' AI agents too). Then copy this `simulation/isaacsim/` folder (scene + `robots/`, about 9 MB) into your SCC user folder and open `LanderPi.usd` with **File → Open**.
+
+## Mission pieces → EC545 FSM
+
+The EC545 FSM and owners are decided at the team meeting on Fri 2026-11-20. The current mission already splits into these pieces, which can become FSM states:
+
+| Piece (file) | Role now | Likely EC545 area |
+|---|---|---|
+| `survey_lidar.py` | Lidar finds tables; arm camera checks them | Perception |
+| `fast_grab.py`, `park_table.py` | Approach with obstacle check; table fit, odom helpers | Movement |
+| `gaze.py` | Camera model + 4-joint gaze | Perception |
+| `pick.py` | Pick / tray / place via `/kinematics/set_pose_target` + `/servo_controller` | Manipulation (EC601 side) |
+| `landerpi_mission.py` | Runs the pieces in order | Task scheduling |
+
+## Known issues
+
+- Isaac Sim runs at about 20 % of real time on CJ's laptop. The scripts use sim time, so they still work.
+- The cube slides about 2 cm on the tray while driving, and can slip out when picked back up.
+- Not checked on the real robot: the odometry topic used by `survey_lidar.py` (`ODOM_TOPIC`) and the `/scan_raw` angle convention.
+- `ros2_bridge/landerpi_sim.launch.py`'s comment shows an old folder path (`/mnt/c/isaacsim/ManiMo/code/SP3`). Use the path in step 4 above.
+- **Arena environment: not built yet.** A copy of the RASTIC arena needs its measurements (floor size, wall height, obstacle/debris positions and sizes).
+
+## For AI agents helping a teammate
+
+- Don't invent paths, topics or results. Check them with `ros2 topic list --no-daemon`, `ls`, or the files here.
+- Don't push to `main`. Work on a branch and open a PR.
+- Never paste passwords or tokens.
+- Real-robot commands are a separate matter: never move the real robot's wheels unless CJ says so.
