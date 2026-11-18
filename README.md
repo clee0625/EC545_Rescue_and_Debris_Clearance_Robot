@@ -15,8 +15,6 @@ EC545 focuses on **movement, task scheduling and perception**. The same LanderPi
 | Mingjin Lu (MJ)    | Hardware Testing               |
 | Anshu Behera       | FSM Draft Up                   |
 
-The task flow is planned as a finite-state machine (FSM) with one owner per state. Owners are decided Fri 2026-11-20.
-
 ## Where everything is
 
 ```
