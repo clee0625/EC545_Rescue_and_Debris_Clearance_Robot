@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# local scene copies / Isaac Sim output
+*.dmp
+last_frame.png
+debug_trace.csv
