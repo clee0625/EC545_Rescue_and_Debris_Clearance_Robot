@@ -58,6 +58,8 @@ ALONG_DEG = 35.0      # |angle to robot x| below this: runs along the lane
 CROSS_DEG = 55.0      # above this: crosses the lane
 LANE_W_NOM = 0.40     # m, nominal lane width (measured 39-41 cm tape centre to tape centre)
 LANE_W_OK = (0.30, 0.50)   # plausible measured width
+MIN_LANE_LINE = 0.06  # m, a blue along-line must be at least this long (a 30 mm cube base is <= 0.043) to count as a lane line (2026-11-19: a short
+                      # blue fit 13.5 cm from the real line - a cube's base or a placed cube - made a 0.13 m "lane")
 X_REF = None          # m ahead where lane offsets are read; None = middle of the seen blue points
 
 
@@ -159,10 +161,11 @@ def detect_lane(rgb, depth, K, T, encoding="32FC1", seed=0):
         found[color] = fit_lines(xy, rng) if len(xy) >= MIN_INLIERS else []
         for ln in found[color]:
             res["lines"].append({"color": color, "kind": kind(ln), "angle_deg": round(ln["angle_deg"], 2), "n": ln["n"],
+                                 "len": round(ln["s1"] - ln["s0"], 3),
                                  "p": [round(float(c), 4) for c in ln["p"]], "from_to_x": [
                                      round(float(ln["p"][0] + ln["s0"] * ln["d"][0]), 3),
                                      round(float(ln["p"][0] + ln["s1"] * ln["d"][0]), 3)]})
-    along = [ln for ln in found["blue"] if kind(ln) == "along"]
+    along = [ln for ln in found["blue"] if kind(ln) == "along" and ln["s1"] - ln["s0"] >= MIN_LANE_LINE]
     if along:
         xs = np.concatenate([[ln["p"][0] + ln["s0"] * ln["d"][0], ln["p"][0] + ln["s1"] * ln["d"][0]] for ln in along])
         x_ref = X_REF if X_REF is not None else float(np.median(xs))
@@ -204,6 +207,60 @@ def detect_lane(rgb, depth, K, T, encoding="32FC1", seed=0):
     res["far_x"] = round(min(far), 4) if far else None
     res["_pix"] = pix
     return res
+
+
+# ---------- mission helpers (cubes vs lane) ----------
+def lane_lines(lane):
+    """The fitted left/right blue lines (dicts with p, d) used for the in-lane test, from detect_lane's 'lines'."""
+    out = {}
+    for ln in lane.get("lines", []):
+        if ln["color"] != "blue" or ln["kind"] != "along" or ln.get("len", 1.0) < MIN_LANE_LINE:
+            continue
+        a = math.radians(ln["angle_deg"])
+        line = {"p": np.array(ln["p"]), "d": np.array([math.cos(a), math.sin(a)])}
+        y = y_at(line, lane.get("x_ref", 0.5))
+        if y > 0 and ("left" not in out or y < out["left"][0]):
+            out["left"] = (y, line)
+        if y <= 0 and ("right" not in out or y > out["right"][0]):
+            out["right"] = (y, line)
+    return {k: v[1] for k, v in out.items()}
+
+
+def lane_lines_all(lane):
+    """every blue line running along the robot's heading in a detect_lane result (dicts with p, d)"""
+    out = []
+    for ln in lane.get("lines", []):
+        if ln["color"] == "blue" and ln["kind"] == "along":
+            a = math.radians(ln["angle_deg"])
+            out.append({"p": np.array(ln["p"]), "d": np.array([math.cos(a), math.sin(a)])})
+    return out
+
+
+def in_lane(cube_xy_footprint, lines):
+    """Cube between the lines at its own distance (one line seen: within the nominal width of it)."""
+    x, y = cube_xy_footprint
+    L, R = lines.get("left"), lines.get("right")
+    if L and R:
+        return y_at(R, x) < y < y_at(L, x)
+    if L:
+        return y_at(L, x) - LANE_W_NOM < y < y_at(L, x)
+    if R:
+        return y_at(R, x) < y < y_at(R, x) + LANE_W_NOM
+    return False
+
+
+def pick_cube(lane, cubes, T_out):
+    """Nearest cube inside the lane (positions in base_link; the lane is in base_footprint)."""
+    lines = lane_lines(lane)
+    inv = np.linalg.inv(T_out)
+    best = None
+    for c in cubes:
+        pb = inv[:3, :3] @ np.array(c["pos"]) + inv[:3, 3]           # base_link -> base_footprint
+        c["in_lane"] = bool(lines) and in_lane(pb[:2], lines)
+        c["pos_fp"] = pb
+        if c["in_lane"] and (best is None or pb[0] < best["pos_fp"][0]):
+            best = c
+    return best, lines
 
 
 def truth_in_robot(truth, robot=None, x_ref=0.5):

@@ -10,7 +10,8 @@ import math
 
 import numpy as np
 
-from lane_detect import compare, detect_lane, truth_in_robot
+from estimate import estimate
+from lane_detect import compare, detect_lane, pick_cube, truth_in_robot
 from test_estimate import H, K, T_LOOK, W, hit_box, pitch_pose, rays
 
 COL = {"floor": (200, 200, 195), "blue": (20, 40, 220), "purple": (115, 50, 160), "green": (20, 180, 40),
@@ -64,8 +65,36 @@ def to_robot(T, rx, ry, ryaw):
     return M @ T
 
 
+# camera pose in the sim boot/home pose: tf2_echo base_footprint depth_camera_link, Isaac Sim 2026-11-19
+T_BOOT = np.array([[-0.006, -0.673, 0.740, 0.106], [-1.000, 0.002, -0.006, 0.0], [0.002, -0.740, -0.673, 0.242],
+                   [0, 0, 0, 1]])
+
+
+def test_cubes():
+    """Which cube does the mission take? Cubes inside and outside the lane, boot-pose camera."""
+    lines = arena_lines(0.30, 0.0, 0.0)
+    cases = [  # cubes (x, y, colour) in the robot frame, expected pick (colour or None)
+        ("in-lane red nearest, blue outside", [((0.55, 0.08), "cube_red"), ((0.60, -0.33), "cube_blue")], "red"),
+        ("only cube is outside (right)", [((0.55, -0.31), "cube_blue")], None),
+        ("only cube is outside (left)", [((0.58, 0.30), "cube_red")], None),
+        ("two in lane: nearer wins", [((0.70, -0.05), "cube_blue"), ((0.50, 0.04), "cube_red")], "red"),
+    ]
+    ok = 0
+    for name, cubes, want in cases:
+        rgb, depth = render(T_BOOT, lines, cubes)
+        lane = detect_lane(rgb, depth, K, T_BOOT, "32FC1")
+        found = estimate(rgb, depth, K, T_BOOT, "32FC1", colors=["red", "green", "blue"])
+        best, _ = pick_cube(lane, found, np.eye(4))
+        got = best["color"] if best else None
+        ok += got == want
+        seen = ", ".join("%s (%.2f, %+.2f) %s" % (c["color"], c["pos_fp"][0], c["pos_fp"][1], "IN" if c["in_lane"] else "out")
+                         for c in found)
+        print(f"{'PASS' if got == want else 'FAIL'}  cubes | {name:36s} | picks {got} (want {want}) | seen: {seen}")
+    return ok, len(cases)
+
+
 def main():
-    poses = {"LOOK (sim TF 2026-11-08)": T_LOOK, "45 deg down (made up)": pitch_pose(0.10, 0.30, 45)}
+    poses = {"boot pose (sim TF 2026-11-19)": T_BOOT, "LOOK (sim TF 2026-11-08)": T_LOOK, "45 deg down (made up)": pitch_pose(0.10, 0.30, 45)}
     cases = [  # lane origin (x ahead of the robot start, y, yaw deg), robot pose (x, y, yaw deg) in the same frame
         ("centred, at start", (0.30, 0.00, 0.0), (0.00, 0.00, 0.0)),
         ("lane 5 cm left, turned +5", (0.30, 0.05, 5.0), (0.00, 0.00, 0.0)),
@@ -92,6 +121,8 @@ def main():
             print(f"{'PASS' if not bad else 'FAIL'}  {pname:26s} | {cname:28s} | flags: {'; '.join(res.get('flags', [])) or '-'}")
             for r in rows:
                 print("      " + r)
+    c_ok, c_all = test_cubes()
+    n_ok, n_all = n_ok + c_ok, n_all + c_all
     print(f"\n{n_ok}/{n_all} cases pass (target_x / start_x / far_x may be out of view: reported, not required)")
 
 
