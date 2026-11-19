@@ -66,17 +66,21 @@ Same content in two places (kept for now): `InstallationGuide.md` = `simulation/
 2. Join the robot's `HW-` hotspot → `ssh pi@192.168.149.1` → `docker exec -it -u ubuntu -w /home/ubuntu MentorPi zsh`.
 3. Follow `real_demo/README.md` from section 2 (battery check) onward.
 
-## Status (2026-11-18)
+## Status (2026-11-19)
 
 | Part | State |
 |---|---|
-| LanderPi in Isaac Sim + ROS 2 bridge (laptop) | Works on CJ's laptop |
-| Mission (find, pick, tray, drive, place) | Works in sim; cube can slip on the tray |
+| LanderPi in Isaac Sim + ROS 2 bridge (laptop) | Works on CJ's laptop (sim TF from `robot_state_publisher`, arm starts in the real boot pose) |
+| Arena scene (`simulation/scene_setup/build_arena.py`) | RASTIC lane + target box from CJ's tape measurements, random shift/turn; no-tape debris-band mode for v3 |
+| Lane detection (`lane_detect.py`) | Works in sim; 19/19 synthetic cases; NOT run live on the real robot |
+| Clear-the-lane mission v0 / v1 / v2 (lane tape) | Works in sim: 3/3 cubes cleared, parks in the target box (v1 63.5 s sim vs v0 103 s) |
+| v3 (no tape: survey, cheapest route, cross a debris band) | Runs in sim (2026-11-19): survey maps 63/64 cubes, picks the cheapest route (checked against the truth file), clears it. Open: stops ~0.7 m past the band; clears cubes it could drive around |
+| FSM write-up | v2 in `simulation/mission/FSM.md`; states and owners to decide Fri 2026-11-20 |
 | Isaac Sim GUI on BU SCC | Works (scene only, no ROS 2 bridge on SCC yet) |
-| Arena (RASTIC) scene | Not built: needs floor size, wall height, obstacle/debris layout |
-| FSM states and owners | To decide Fri 2026-11-20 |
+| Earlier table mission (find, pick, tray, drive, place) | Works in sim; cube can slip on the tray |
 | Real robot: start-up, connect, step-by-step pick with `jog.py` | Done on 2026-11-16 (pick taught by jogging) |
 | Real robot: camera estimate | Done on 2026-11-17 |
+| Real robot: hardware test of v0 / v2 (`real_demo/HARDWARE_TEST_v0_v2.md`) | Written, not run |
 | Real robot: drive to cube + pick (`approach_pick.py`) | Not run (wheel tests first, only when CJ says) |
 
 ## Working in this repo
