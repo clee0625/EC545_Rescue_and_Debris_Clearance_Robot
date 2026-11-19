@@ -45,7 +45,10 @@ import argparse, csv, math, os, sys, threading, time
 import numpy as np
 import rclpy
 from rclpy.executors import SingleThreadedExecutor
-from rclpy.signals import SignalHandlerOptions
+try:                                   # rclpy on the robot (Humble) may not have it: then the default handler
+    from rclpy.signals import SignalHandlerOptions
+except ImportError:  # pragma: no cover
+    SignalHandlerOptions = None
 from rclpy.time import Time
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import CameraInfo, Image, JointState
@@ -65,6 +68,8 @@ from lane_detect import LANE_W_NOM, detect_lane, lane_lines_all, pick_cube, y_at
 
 BOOT = [500, 730, 130, 100, 500]   # real robot home/boot pose (servos 1-5), also the sim default (set_home_pose.py)
 GRIP_OPEN = 150
+REAL_GRIP_OPEN = 201   # real LanderPi: the open stop is ~201; 150 (Hiwonder's boot value) pushes on it and heats (2026-11-16)
+REAL_GRIP_CLOSE = 400  # real LanderPi: holds the 30 mm cube at 400 (gap ~12); 420 overshoots and heats (2026-11-16)
 GRASP_X = 0.165      # m ahead of base_link: cube centre for the pick (turntable axis +0.0446 + reach 0.12 = real taught spot 16.4 cm)
 BLIND_X = 0.42       # m, cube closer than this: the arm starts tracking it (boot-pose view ends at ~0.35 m)
 STEP = 0.15          # m per FOLLOW step (choice)
@@ -589,6 +594,7 @@ def handle_cube(n, picker, color, cube_o, cz, placed_o, mark):
 
 
 def main():
+    global GRIP_OPEN
     ap = argparse.ArgumentParser(description="EC545 clear-the-lane mission (sim first)")
     ap.add_argument("--steps", action="store_true", help="old step-and-look FOLLOW instead of continuous CRUISE")
     ap.add_argument("--dry", action="store_true", help="one LOOK and the decision; nothing moves")
@@ -599,7 +605,13 @@ def main():
         if input("type YES to continue: ").strip() != "YES":
             return
         S.USE_SIM_TIME = False
-    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)   # Ctrl+C -> KeyboardInterrupt, ROS stays up so
+        GRIP_OPEN = PK.GRIP_OPEN = REAL_GRIP_OPEN         # real gripper values (team rule: gripper 200-700)
+        PK.GRIP_CLOSE = REAL_GRIP_CLOSE
+        print("real robot: gripper open %d / close %d" % (GRIP_OPEN, PK.GRIP_CLOSE))
+    if SignalHandlerOptions is not None:
+        rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    else:
+        rclpy.init()   # Ctrl+C -> KeyboardInterrupt, ROS stays up so
     n = Mission()                                                # the zero-speed stop below still gets out
     ex = SingleThreadedExecutor(); ex.add_node(n)
     threading.Thread(target=ex.spin, daemon=True).start()
