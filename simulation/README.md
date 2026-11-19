@@ -11,7 +11,7 @@ The simulated LanderPi uses the **same ROS 2 topics and services as the real rob
 |---|---|
 | `isaacsim/` | `LanderPi.usd` (robot + Aurora930 camera + 2-D lidar + IMU) and the robot payloads it loads (`robots/`). Keep both together; the scene loads `./robots/...` |
 | `ros2_bridge/` | Sim-side ROS 2 nodes, started together by `landerpi_sim.launch.py`: wheel/arm/gripper bridge, lidar range filter + Hiwonder's lidar filter, and `/kinematics/set_pose_target` (re-implements Hiwonder's IK, which is compiled for ARM only) |
-| `mission/` | Current mission. Lidar finds tables, the arm camera finds the blue cube, then approach → pick → tray → drive → place |
+| `mission/` | EC545 clear-the-lane missions `clear_lane_v0.py` … `clear_lane_v3.py` (see below), and the earlier table mission `landerpi_mission.py` (lidar finds tables, the arm camera finds the blue cube, then approach → pick → tray → drive → place) |
 | `scene_setup/` | Run in Isaac Sim's **Script Editor**: ROS 2 joint graph, sensor graph, gripper fix, random tables + cube (`generate_mission_env.py`) |
 | `tools/` | `arm_pose.py` (move arm/gripper), `mecanum_drive_test_ros.py` (drive test), `drive_diag.py`, `cube_truth.py` (true cube pose, Script Editor) |
 | `hiwonder_msgs_src/` | Hiwonder message packages (`servo_controller_msgs`, `kinematics_msgs`) to build in WSL |
@@ -125,6 +125,8 @@ Follow `docs/SCC_IsaacSim_GUI_HANDOFF.md` (short version: `scc/README_SCC.md`). 
 
 Values marked "choice" in the script (tape widths, start distance, cube colours, green line position) are placeholders until measured.
 
+**No-tape debris band (test for `clear_lane_v3.py`):** set `TAPE = False` (with `FIELD = True`) at the top of the script. It then draws no tape and places a dense band of cubes across the robot's way: `FIELD_N = (50, 65)` cubes, 0.45–1.30 m ahead (`BAND_NEAR`, `BAND_DEPTH`), 2.5 m wide (`BAND_HALF_W`), cube centres ≥ 7 cm apart. One hidden straight 40 cm crossing (−30° to +30°, every 10°) keeps only `ROUTE_CUBES = (4, 6)` cubes, and every route more than 10° away from it has at least `ROUTE_MARGIN = 3` more, so the cheapest route is not an empty, visible lane. `arena_truth.json` gets a `route` entry (best heading, cubes per route, band edges). The band ends at 1.30 m because `estimate.py` ignores points more than 1.5 m from the camera (`MAX_RANGE`). Set `TAPE = True` again for the lane.
+
 The script draws no floor of its own (`FLOOR_PATCH = False`): give the ground plane a beige material for the tile look. The ground plane in `LanderPi.usd` is about 7.5 mm below z = 0 (the robot drops onto it on Play). The script looks for a ground-plane prim and puts the tape on it, otherwise it uses `GROUND_Z = -0.0075` (measured from the wheels with `scene_setup/check_wheel_contact.py`). It prints which height it used.
 
 ### Start in the real robot's home pose
@@ -153,6 +155,28 @@ Offline test, no sim needed: `python3 test_lane.py` (19/19 synthetic cases pass,
 ### Clear-the-lane mission (sim first)
 
 State-by-state description (for the EC545 FSM): `mission/FSM.md`.
+
+**v3 (`clear_lane_v3.py`): works without lane tape.** At its first look: tape seen → runs like v2 (lane mode). No tape → **corridor mode**, built to cross a dense debris band to the far side:
+
+1. **SURVEY:** robot still, the arm camera looks at 5 floor points (0.7 m ahead, turntable at −50°, −25°, 0°, +25°, +50°) and maps every cube into odometry. It uses `real_demo/robot_home/perception/estimate_all.py` (every cube of each colour per frame; `estimate.py`, which keeps only the largest blob per colour, is unchanged). Cubes cut by the image edge are skipped; same-colour sightings within 5 cm are merged.
+2. **CHOOSE:** counts the cubes reaching into each straight 40 cm route from −30° to +30° (every 10°) and takes the one with the fewest; ties → the smaller turn (= the shorter crossing).
+3. **CLEAR:** turns in place to that heading, drives straight along the 40 cm corridor (body kept inside it) and moves every cube that reaches into it to just outside its nearer edge.
+4. **GOAL:** after 1 m with no cube in the corridor, it makes sure it is 0.30 m past the farthest cube mapped on the route and stops there (the far side). A target marker, if seen (purple crossing line for now; the real marker is a team decision), wins. It no longer drives back to the start.
+
+`--truth <path>/arena_truth.json` checks the choice against `build_arena.py`'s hidden cheapest route and scores the survey map (found / missed / extra, position error).
+
+Sim result 2026-11-19 (64-cube band): survey mapped 63 of 64 cubes, 0 false, error mean 0.2 cm / max 1.1 cm, 4.8 s sim time; chose +20° (6 cubes), correct per the truth file; cleared the route. Before `estimate_all.py` the same survey mapped 10 of 64 and chose the wrong route.
+
+Open points from the 2026-11-19 run:
+- **Drives too far past the band:** it waits for 1 m with no cube before stopping (`NO_CUBE_DIST`), about 0.7 m past the band. To do: stop as soon as it is `CROSS_MARGIN` past the farthest mapped cube and nothing is seen ahead.
+- **Clears cubes it could drive around:** any cube touching the straight 40 cm corridor is removed, even where the robot (≈17 cm wide) could weave through a gap. To decide: is the goal a cleared 40 cm path (current behaviour), or getting the robot across with the least clearing (needs a path planner on the survey map)?
+- The FSM write-up (`mission/FSM.md`) covers v2 only.
+
+Try it:
+```bash
+RUST_LOG=off python3 clear_lane_v3.py --dry --truth ../isaacsim/arena_truth.json   # survey + choice, wheels don't move
+RUST_LOG=off python3 clear_lane_v3.py --truth ../isaacsim/arena_truth.json         # full run (Ctrl+C stops the wheels)
+```
 
 `mission/clear_lane_v2.py` (v2, as v1 but faster wheels, vision in its own thread, direct place), `mission/clear_lane_v1.py` (v1, continuous: base and arm move together, wrist turned to grip the cube's faces) and `mission/clear_lane_v0.py` (v0, step-and-look: stop, look, move) drive down the lane, takes each cube that sits inside the lane and puts it just outside the lane line nearer to the robot (the arm reaches sideways), then looks again from where it is and goes straight to the next cube, and stops in the target box. The robot's body never leaves the lane: every drive goal is clamped so its footprint stays inside the lane lines, parallel to the lane. The arm camera tracks the cube during the approach and watches the drop spot while carrying. States: LOOK → CRUISE (continuous driving, steering from every frame) / APPROACH (arm tracks the cube, stop-and-look) → PICK → PLACE → … → PARK → DONE; `--steps` gives the old stop-and-go FOLLOW, each printed and logged to `mission/clear_lane_v<version>_<time>.csv`. Refuses the real robot unless `--real` is given.
 
@@ -186,7 +210,8 @@ The EC545 FSM and owners are decided at the team meeting on Fri 2026-11-20. The 
 - The cube slides about 2 cm on the tray while driving, and can slip out when picked back up.
 - Not checked on the real robot: the odometry topic used by `survey_lidar.py` (`ODOM_TOPIC`) and the `/scan_raw` angle convention.
 - `ros2_bridge/landerpi_sim.launch.py`'s comment shows an old folder path (`/mnt/c/isaacsim/ManiMo/code/SP3`). Use the path in step 4 above.
-- **Arena environment: not built yet.** A copy of the RASTIC arena needs its measurements (floor size, wall height, obstacle/debris positions and sizes).
+- **Arena:** the lane and target box are built from tape measurements (2026-11-19); tape widths, start distance and the green line are still "choice" values. Floor size, walls and real debris objects are not modelled.
+- **v3 corridor mode:** stops ~0.7 m past the debris band, and clears cubes it could drive around (see the v3 open points above).
 
 ## For AI agents helping a teammate
 

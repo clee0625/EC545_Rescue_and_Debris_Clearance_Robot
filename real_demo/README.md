@@ -21,6 +21,7 @@ real_demo/
 │   ├── servo_check.py       ← test one servo at a time with read-back (jog.py imports it)
 │   └── perception/
 │       ├── estimate.py          ← object estimate from RGB + depth (colour, position, size, shape)
+│       ├── estimate_all.py      ← same, but EVERY object of each colour (estimate.py keeps one per colour); used by clear_lane_v3
 │       ├── estimate_once.py     ← grab one camera frame, run estimate.py, print + save the frame (listens only)
 │       ├── approach_pick.py     ← drive up to the cube with the camera, then replay the taught pick (MOVES WHEELS)
 │       ├── perception_node.py   ← ROS 2 "estimate now" service (Trigger + JSON)
@@ -42,6 +43,7 @@ real_demo/
 | `perception_node.py` | nothing | NOT RUN on the robot |
 | `approach_pick.py` | **wheels** + arm | **NOT RUN** (run the wheel tests first) |
 | `policy_node.py` | arm only if `shadow:=false` | NOT RUN on the robot (needs onnxruntime + `policy.onnx` from SCC) |
+| `estimate_all.py` | nothing | Sim only (clear_lane_v3 survey, 2026-11-19). NOT RUN on the robot |
 | `lane_detect.py` | nothing | Run offline on the two saved real frames (2026-11-19): it finds the real floor tape (one blue, two green lines crossing ahead). NOT RUN live on the robot |
 
 ## 1. Start the robot

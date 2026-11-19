@@ -4,6 +4,8 @@
 # placed at random spots INSIDE the lane. Run with the simulation STOPPED; running it again replaces /Arena only
 # (new random cube spots, and a new small random offset/turn of the whole lane, so the robot can't memorise it).
 # The tape is visual only (no collision): the robot drives over it like the real floor. Cubes are rigid bodies.
+# TAPE = False + FIELD = True (2026-11-19): no lane; a dense debris band (30-45 cubes, 0.45-1.30 m ahead, 2.5 m wide)
+# with one hidden cheapest crossing - clear_lane_v3 must cross it to the far side.
 #
 # Layout (measurements, 2026-11-19, photo IMG_2770; taken as tape-centre to tape-centre, TO CONFIRM):
 #
@@ -53,6 +55,23 @@ FLOOR = (0.80, 0.80, 0.78)   # light grey tiles
 BLUE, PURPLE, GREEN = (0.05, 0.18, 0.62), (0.45, 0.20, 0.62), (0.22, 0.60, 0.25)
 Z_FLOOR, Z_TAPE = 0.0002, 0.0006   # visual layers just above the ground plane
 GROUND_Z = -0.0075          # m, ground height if no ground-plane prim is found (measured from the wheels, 2026-11-19)
+TAPE = True                  # False: NO lane tape at all (tests clear_lane_v3 corridor mode); cubes are scattered
+                             # ahead, some inside the 40 cm corridor, some outside
+FIELD = True                 # with TAPE = False: a dense debris BAND across the robot's way; the robot must cross it to
+                             # the far side, clearing the route with the fewest cubes (clear_lane_v3 test)
+BAND_NEAR = 0.45             # m, band starts this far ahead of the robot (boot-pose camera sees from ~0.35 m) (choice)
+BAND_DEPTH = 0.85            # m, band depth: far edge 1.30 m; the farthest route corner is then ~1.5 m away, the
+                             # cube-estimate range (estimate.py MAX_RANGE 1.5 m from the camera) (choice)
+BAND_HALF_W = 1.25           # m, band runs +-this left/right of the robot (2.5 m wide) (choice)
+FIELD_N = (50, 65)           # number of cubes in the band (choice)
+ROUTE_W = 0.40               # m, route width (clear_lane_v3 CORRIDOR_W)
+ROUTE_HEADINGS = list(range(-30, 31, 10))   # deg, the straight crossings clear_lane_v3 compares (relative to the start
+                             # heading); +-30 keeps every route inside the band and inside the camera's range
+ROUTE_MIN_ALONG, ROUTE_LEN = 0.2, 1.6       # m, part of each route that is counted (same as clear_lane_v3)
+ROUTE_CUBES = (4, 6)         # cubes left inside the hidden cheapest crossing (choice)
+ROUTE_MARGIN = 3             # every route more than 10 deg from the hidden one has at least this many MORE cubes (choice)
+CUBE_GAP = 0.07              # m, minimum distance between cube centres
+NO_TAPE_SPREAD = 0.32        # m, cube centres up to this far left/right of the robot's line when TAPE = False (choice)
 FLOOR_PATCH = False          # False: no grey floor slab - give the ground plane its own (beige) material; only the tape
                              # and cubes are placed. True: the old grey FLOOR patch under the arena
 
@@ -146,38 +165,88 @@ lines["right_blue"] = [(0.0, -hw0), (L + T, -hwL)]
 lines["purple_cross"] = [(L, hwL + CROSS_EXTRA), (L, -hwL - CROSS_EXTRA)]
 lines["purple_side"] = [(L, left_purple_y), (L + T, left_purple_y_far)]
 lines["far_blue"] = [(L + T, hwL + CROSS_EXTRA), (L + T, -hwL - CROSS_EXTRA)]
-for name, (p0, p1) in lines.items():
+for name, (p0, p1) in (lines.items() if TAPE else []):
     mat, w = (purple_m, TAPE_PURPLE) if name.startswith("purple") else (blue_m, TAPE_BLUE)
     slab("%s/Tape_%s" % (ROOT, name), p0, p1, w, Z_TAPE, mat)
-if GREEN_LINE:
+if GREEN_LINE and TAPE:
     lines["green_mid"] = [(GREEN_SPAN[0], GREEN_Y), (GREEN_SPAN[1], GREEN_Y)]
     slab(ROOT + "/Tape_green_mid", *lines["green_mid"], TAPE_BLUE, Z_TAPE, green_m)
 
-# cubes: one per band, alternating sides at random, inside the lane
+# cubes
 cube_phys = UsdShade.Material.Define(stage, ROOT + "/Physics/CubeFriction")
 api = UsdPhysics.MaterialAPI.Apply(cube_phys.GetPrim())
 api.CreateStaticFrictionAttr().Set(0.6); api.CreateDynamicFrictionAttr().Set(0.5); api.CreateRestitutionAttr().Set(0.0)
 cubes = []
-for (name, rgb), band in zip(CUBE_COLORS.items(), CUBE_X):
-    cxa = rng.uniform(*band)
-    lim = half_w(cxa) - TAPE_BLUE / 2 - CUBE_EDGE_MARGIN
-    cya = rng.uniform(-lim, lim)
-    yaw = rng.uniform(*CUBE_YAW)
-    wx, wy = to_world(cxa, cya)
-    g = UsdGeom.Cube.Define(stage, "%s/Cube_%s" % (ROOT, name))
+
+
+def add_cube(i, name, rgb, wx, wy, yaw_deg, extra):
+    g = UsdGeom.Cube.Define(stage, "%s/Cube_%02d_%s" % (ROOT, i, name))
     g.CreateSizeAttr(1.0)
     x = UsdGeom.Xformable(g)
     x.AddTranslateOp().Set(Gf.Vec3d(wx, wy, Z0 + CUBE / 2 + 0.001))
-    x.AddRotateZOp().Set(math.degrees(ayaw) + yaw)
+    x.AddRotateZOp().Set(yaw_deg)
     x.AddScaleOp().Set(Gf.Vec3f(CUBE, CUBE, CUBE))
     UsdPhysics.CollisionAPI.Apply(g.GetPrim())
     UsdPhysics.RigidBodyAPI.Apply(g.GetPrim())
     UsdPhysics.MassAPI.Apply(g.GetPrim()).CreateMassAttr(CUBE_MASS)
     b = UsdShade.MaterialBindingAPI.Apply(g.GetPrim())
-    b.Bind(look("Cube" + name, rgb, 0.5))
+    b.Bind(looks[name])
     b.Bind(cube_phys, UsdShade.Tokens.weakerThanDescendants, "physics")
-    cubes.append({"name": name, "arena_xy": [round(cxa, 4), round(cya, 4)], "world_xy": [round(wx, 4), round(wy, 4)],
-                  "yaw_deg": round(math.degrees(ayaw) + yaw, 1)})
+    d = {"name": name, "world_xy": [round(wx, 4), round(wy, 4)], "yaw_deg": round(yaw_deg, 1)}
+    d.update(extra)
+    cubes.append(d)
+
+
+looks = {name: look("Cube" + name, rgb, 0.5) for name, rgb in CUBE_COLORS.items()}
+route = None
+if not TAPE and FIELD:
+    # dense band across the robot's heading (robot frame: x ahead, y left); one random straight crossing (ROUTE_W wide)
+    # keeps only ROUTE_CUBES cubes, every route more than 10 deg away from it has MORE (fewest-cubes choice is unique
+    # up to its direct neighbours, which may tie)
+    def in_route(p, h_deg):
+        h = math.radians(h_deg)
+        a, lat = p[0] * math.cos(h) + p[1] * math.sin(h), -p[0] * math.sin(h) + p[1] * math.cos(h)
+        return ROUTE_MIN_ALONG < a < ROUTE_LEN and abs(lat) < ROUTE_W / 2 + CUBE / 2
+
+    def route_count(pts, h_deg):
+        return sum(in_route(p, h_deg) for p in pts)
+    for attempt in range(300):
+        h_best = rng.choice(ROUTE_HEADINGS)
+        k_in = rng.randint(*ROUTE_CUBES)
+        n_tot = rng.randint(*FIELD_N)
+        pts, tries = [], 0
+        while len(pts) < n_tot and tries < 20000:
+            tries += 1
+            p = (rng.uniform(BAND_NEAR, BAND_NEAR + BAND_DEPTH), rng.uniform(-BAND_HALF_W, BAND_HALF_W))
+            if any(math.hypot(p[0] - q[0], p[1] - q[1]) < CUBE_GAP for q in pts):
+                continue
+            if in_route(p, h_best) and route_count(pts, h_best) >= k_in:
+                continue
+            pts.append(p)
+        counts = {h: route_count(pts, h) for h in ROUTE_HEADINGS}
+        if len(pts) == n_tot and counts[h_best] == k_in and all(
+                c >= k_in + ROUTE_MARGIN for h, c in counts.items() if abs(h - h_best) > 10):
+            break
+    else:
+        print("WARNING: could not make a unique cheapest crossing - check the BAND settings")
+    route = {"best_heading_rel_deg": h_best, "cubes_in_best": counts[h_best],
+             "counts_per_heading": {str(h): c for h, c in counts.items()},
+             "band_robot_frame": {"near": BAND_NEAR, "far": round(BAND_NEAR + BAND_DEPTH, 3), "half_width": BAND_HALF_W},
+             "crossing_len_best": round(BAND_DEPTH / math.cos(math.radians(h_best)), 3)}
+    cr, sr = math.cos(ryaw), math.sin(ryaw)
+    names = list(CUBE_COLORS)
+    for i, (px, py) in enumerate(pts):
+        wx, wy = rx + cr * px - sr * py, ry + sr * px + cr * py
+        add_cube(i, names[i % len(names)], CUBE_COLORS[names[i % len(names)]], wx, wy,
+                 math.degrees(ryaw) + rng.uniform(-45, 45), {"robot_xy": [round(px, 4), round(py, 4)]})
+else:
+    for i, ((name, rgb), band) in enumerate(zip(CUBE_COLORS.items(), CUBE_X)):
+        cxa = rng.uniform(*band)
+        lim = (half_w(cxa) - TAPE_BLUE / 2 - CUBE_EDGE_MARGIN) if TAPE else NO_TAPE_SPREAD
+        cya = rng.uniform(-lim, lim)
+        wx, wy = to_world(cxa, cya)
+        add_cube(i, name, rgb, wx, wy, math.degrees(ayaw) + rng.uniform(*CUBE_YAW),
+                 {"arena_xy": [round(cxa, 4), round(cya, 4)]})
 
 # ground truth for automatic scoring
 truth = {
@@ -188,7 +257,9 @@ truth = {
     "target_box_world": [list(map(lambda v: round(v, 4), to_world(*p))) for p in
                          [(L, right_far), (L, left_purple_y), (L + T, left_purple_y_far), (L + T, right_far)]],
     "cubes": cubes,
+    "tape": TAPE,                                      # False: lines_world were NOT drawn
     "floor_z": round(Z0, 4),
+    "route": route,                                    # debris band only: the hidden cheapest crossing
     "units": "m, deg; arena frame x along the lane from the start line, y left",
 }
 layer = stage.GetRootLayer().realPath
@@ -201,7 +272,13 @@ print("arena seed %d (set SEED = %d to repeat it)" % (seed_used, seed_used))
 print("ground z %+.4f m (from %s) -> tape at z %+.4f m%s" % (Z0, z_src, Z_TAPE, " | grey floor patch ON" if FLOOR_PATCH else " | no floor patch: the ground plane's own material shows"))
 print("robot at (%.2f, %.2f) yaw %.1f deg | lane turned %+.1f deg from the robot's heading" % (
     rx, ry, math.degrees(ryaw), math.degrees(ayaw - ryaw)))
-for c in cubes:
-    print("  Cube_%-5s %.2f m along the lane, %+.2f m from centre" % (c["name"], *c["arena_xy"]))
+if route is not None:
+    print("debris band %.2f-%.2f m ahead, %.1f m wide: %d cubes | hidden cheapest crossing %+d deg with %d cube(s) | "
+          "cubes per route: %s" % (BAND_NEAR, BAND_NEAR + BAND_DEPTH, 2 * BAND_HALF_W,
+        len(cubes), route["best_heading_rel_deg"], route["cubes_in_best"],
+        ", ".join("%s:%d" % (h, c) for h, c in route["counts_per_heading"].items())))
+else:
+    for c in cubes:
+        print("  Cube_%-5s %.2f m along the lane, %+.2f m from centre" % (c["name"], *c["arena_xy"]))
 print("ground truth ->", out or "(stage not saved yet: File > Save first to get arena_truth.json)")
 print("done - press Play to check; File > Save keeps this layout")
