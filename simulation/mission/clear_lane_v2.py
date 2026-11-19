@@ -50,7 +50,10 @@ import argparse, csv, math, os, sys, threading, time
 import numpy as np
 import rclpy
 from rclpy.executors import SingleThreadedExecutor
-from rclpy.signals import SignalHandlerOptions
+try:                                   # rclpy on the robot (Humble) may not have it: then the default handler
+    from rclpy.signals import SignalHandlerOptions
+except ImportError:  # pragma: no cover
+    SignalHandlerOptions = None
 from rclpy.time import Time
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import CameraInfo, Image, JointState
@@ -70,6 +73,8 @@ from lane_detect import LANE_W_NOM, detect_lane, lane_lines_all, pick_cube, y_at
 
 BOOT = [500, 730, 130, 100, 500]   # real robot home/boot pose (servos 1-5), also the sim default (set_home_pose.py)
 GRIP_OPEN = 150
+REAL_GRIP_OPEN = 201   # real LanderPi: the open stop is ~201; 150 (Hiwonder's boot value) pushes on it and heats (2026-11-16)
+REAL_GRIP_CLOSE = 400  # real LanderPi: holds the 30 mm cube at 400 (gap ~12); 420 overshoots and heats (2026-11-16)
 GRASP_X = 0.165      # m ahead of base_link: cube centre for the pick (turntable axis +0.0446 + reach 0.12 = real taught spot 16.4 cm)
 BLIND_X = 0.42       # m, cube closer than this: the arm starts tracking it (boot-pose view ends at ~0.35 m)
 STEP = 0.15          # m per FOLLOW step (choice)
@@ -379,8 +384,9 @@ def to_odom_at(pose, p):
     return np.array([x + c * p[0] - s * p[1], y + s * p[0] + c * p[1]])
 
 
-def vel_toward(n, gx, gy, gyaw, vmax=V_TRACK):
+def vel_toward(n, gx, gy, gyaw, vmax=None):
     """one velocity command toward a CLAMPED goal pose (body stays in the lane). Returns the remaining distance."""
+    vmax = V_TRACK if vmax is None else vmax           # read at call time (--speed scales it)
     gx, gy, gyaw, _ = clamp(n, gx, gy, gyaw)
     dx, dy = gx - n.pos[0], gy - n.pos[1]
     c, s = math.cos(n.yaw), math.sin(n.yaw)
@@ -673,17 +679,31 @@ def handle_cube(n, picker, color, cube_o, cz, placed_o, mark):
 
 
 def main():
+    global GRIP_OPEN
     ap = argparse.ArgumentParser(description="EC545 clear-the-lane mission (sim first)")
     ap.add_argument("--steps", action="store_true", help="old step-and-look FOLLOW instead of continuous CRUISE")
     ap.add_argument("--dry", action="store_true", help="one LOOK and the decision; nothing moves")
     ap.add_argument("--real", action="store_true", help="real robot (wall clock). Wheels move: test on a stand first")
+    ap.add_argument("--speed", type=float, default=1.0, help="scale every base speed (0.3-1.0), e.g. 0.5 for a first real run")
     a = ap.parse_args()
+    global V_MAX, V_CRUISE, V_SLOW, V_TRACK, V_MEMORY, VY_MAX, WZ_MAX
+    k = max(0.3, min(1.0, a.speed))
+    if k < 1.0:                                       # never below the motors' useful minimum V_MIN_TRACK
+        V_MAX, V_CRUISE, V_TRACK, VY_MAX, WZ_MAX = V_MAX * k, V_CRUISE * k, V_TRACK * k, VY_MAX * k, WZ_MAX * k
+        V_SLOW, V_MEMORY = max(V_MIN_TRACK, V_SLOW * k), max(V_MIN_TRACK, V_MEMORY * k)
+        print("speed x%.2f: cruise %.2f, approach/carry %.2f, go-to %.2f m/s" % (k, V_CRUISE, V_TRACK, V_MAX))
     if a.real:
         print("--real: this drives the REAL wheels. Robot on the floor, clear lane, one person at the switch.")
         if input("type YES to continue: ").strip() != "YES":
             return
         S.USE_SIM_TIME = False
-    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)   # Ctrl+C -> KeyboardInterrupt, ROS stays up so
+        GRIP_OPEN = PK.GRIP_OPEN = REAL_GRIP_OPEN         # real gripper values (team rule: gripper 200-700)
+        PK.GRIP_CLOSE = REAL_GRIP_CLOSE
+        print("real robot: gripper open %d / close %d" % (GRIP_OPEN, PK.GRIP_CLOSE))
+    if SignalHandlerOptions is not None:
+        rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    else:
+        rclpy.init()   # Ctrl+C -> KeyboardInterrupt, ROS stays up so
     n = Mission()                                                # the zero-speed stop below still gets out
     n.vision = Vision(n)                                         # v2: camera processing in its own thread
     n.vision.start()
