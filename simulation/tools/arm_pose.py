@@ -4,7 +4,8 @@ arm_pose.py - send a LanderPi arm pose through Hiwonder's servo_controller topic
 
   python3 arm_pose.py 500 600 300 300 500            # servos 1-5 in pulses (0-1000, 500 = centre)
   python3 arm_pose.py 500 600 300 300 500 --grip 500 # also servo 10 (gripper: 150 open ... 600 closed in sim)
-  python3 arm_pose.py home                           # all 500, gripper open (150)
+  python3 arm_pose.py home                           # all 500 (arm straight up), gripper open (150)
+  python3 arm_pose.py boot                           # the real robot's home/boot pose 500 730 130 100 500, gripper open
   python3 arm_pose.py ... --t 2.0                    # move duration in seconds (default 1.5)
 Needs: source ~/hiwonder_msgs_ws/install/setup.bash
 """
@@ -20,6 +21,8 @@ if "--grip" in args:
     i = args.index("--grip"); grip = float(args[i + 1]); del args[i:i + 2]
 if args == ["home"]:
     pulses, grip = [500] * 5, 150.0 if grip is None else grip
+elif args == ["boot"]:
+    pulses, grip = [500, 730, 130, 100, 500], 150.0 if grip is None else grip
 elif len(args) == 5:
     pulses = [float(a) for a in args]
 else:

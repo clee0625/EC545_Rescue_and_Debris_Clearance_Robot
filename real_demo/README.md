@@ -25,7 +25,9 @@ real_demo/
 │       ├── approach_pick.py     ← drive up to the cube with the camera, then replay the taught pick (MOVES WHEELS)
 │       ├── perception_node.py   ← ROS 2 "estimate now" service (Trigger + JSON)
 │       ├── policy_node.py       ← runs the exported RL grasp policy; shadow mode (sends nothing) by default
-│       └── test_estimate.py     ← synthetic shape test for estimate.py (runs anywhere, no robot)
+│       ├── test_estimate.py     ← synthetic shape test for estimate.py (runs anywhere, no robot)
+│       ├── lane_detect.py       ← EC545 lane: blue lane lines, purple target line, start line (listens only)
+│       └── test_lane.py         ← synthetic lane test (runs anywhere, no robot)
 ├── poses_2026-11-16.json    ← the taught "above" / "grasp" poses, for reference (the live file is ~/poses.json on the robot)
 ├── sample_frames/           ← two real camera frames (npz + png) from 2026-11-17, for offline tests
 └── docs/Real_camera_measurements_2026-11-16.md  ← measured camera accuracy, rate, blind zone
@@ -39,6 +41,7 @@ real_demo/
 | `perception_node.py` | nothing | NOT RUN on the robot |
 | `approach_pick.py` | **wheels** + arm | **NOT RUN** (needs CJ's go-ahead and wheel tests first) |
 | `policy_node.py` | arm only if `shadow:=false` | NOT RUN on the robot (needs onnxruntime + `policy.onnx` from SCC) |
+| `lane_detect.py` | nothing | Run offline on the two saved real frames (2026-11-19): it finds the real floor tape (one blue, two green lines crossing ahead). NOT RUN live on the robot |
 
 ## 1. Start the robot
 

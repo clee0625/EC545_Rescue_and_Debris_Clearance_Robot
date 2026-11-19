@@ -109,6 +109,45 @@ Real robot only (measured 2026-11-16): the drive topic there is `/controller/cmd
 
 Follow `docs/SCC_IsaacSim_GUI_HANDOFF.md` (written for teammates' AI agents too). Then copy this `simulation/isaacsim/` folder (scene + `robots/`, about 9 MB) into your SCC user folder and open `LanderPi.usd` with **File → Open**.
 
+## EC545 arena (debris-clearing lane)
+
+`scene_setup/build_arena.py` builds the RASTIC lane around the robot: blue lane lines (1.95 m long, 39–41 cm wide), the purple/blue target box at the end (40 cm long, 33–41 cm wide), a green distractor line, and three 30 mm cubes at random spots inside the lane.
+
+**Where:** Isaac Sim, with `isaacsim/LanderPi.usd` open and the simulation **stopped**
+
+**Steps:**
+
+1. Try **File → Save** once, so the script knows where to write `arena_truth.json`.
+2. **Window → Script Editor** → open `scene_setup/build_arena.py` → **Run**.
+3. Press **Play**. Each run gives new cube spots and a small random shift and turn of the lane (`SEED = <number>` repeats one layout).
+
+`arena_truth.json` (written next to the scene) holds the true lines, target box and cube positions in world coordinates. Use it to score lane and cube detection automatically.
+
+Values marked "choice" in the script (tape widths, start distance, cube colours, green line position) are placeholders until measured.
+
+### Start in the real robot's home pose
+
+`scene_setup/set_home_pose.py` sets the arm's default to the real boot pose (servos 500 / 730 / 130 / 100 / 500), so the camera sees what the real one sees at start. Run it once in the Script Editor with the simulation stopped, then **File → Save**. Check on Play that the arm looks like the real boot pose. The joint directions in sim aren't verified yet; if a joint bends the wrong way, flip its `SIGN` in the script. To move there later: `python3 tools/arm_pose.py boot` (`home` is still all 500, straight up).
+
+### Lane detection (camera only, listens only)
+
+`real_demo/robot_home/perception/lane_detect.py` finds the blue lane lines, the purple target crossing and the blue start line from the arm camera. It prints the lane offset, heading and width and the distance to the target line, and ignores green tape. It's the same file on the sim and the real robot, and needs the same TF as `estimate_once.py`.
+
+**Where:** WSL terminal 3, sim playing, bridge running
+
+**Steps:**
+
+1. Try:
+```bash
+source ~/hiwonder_msgs_ws/install/setup.bash
+cd /mnt/c/isaacsim/EC545/real_demo/robot_home/perception
+RUST_LOG=off python3 lane_detect.py --sim-time --truth /mnt/c/isaacsim/EC545/simulation/isaacsim/arena_truth.json --save lane_frames
+```
+2. Read the `vs ground truth` lines: `ok` or `CHECK` per value. The check assumes the robot hasn't moved since `build_arena.py` ran (else add `--robot-world X Y YAW_DEG`).
+3. `lane_frames/lane_<time>_overlay.png` shows what was detected (blue tape yellow, purple white, green black).
+
+Offline test, no sim needed: `python3 test_lane.py` (10/10 synthetic cases pass, 2026-11-19).
+
 ## Mission pieces → EC545 FSM
 
 The EC545 FSM and owners are decided at the team meeting on Fri 2026-11-20. The current mission already splits into these pieces, which can become FSM states:
