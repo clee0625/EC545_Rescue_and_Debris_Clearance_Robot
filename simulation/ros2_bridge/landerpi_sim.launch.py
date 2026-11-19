@@ -10,10 +10,16 @@ Starts:
                               same as on the real robot)
   4. sim_kinematics_node.py   /kinematics/set_pose_target etc. (same service as Hiwonder's kinematics node, whose
                               IK is compiled for ARM and can't run in WSL)
+  5. robot_state_publisher    /tf from Isaac Sim's /joint_states + the LanderPi URDF (isaacsim/robots/
+                              landerpi_mecanum_mass.urdf, the model the sim robot was imported from): base_footprint ...
+                              depth_cam_link, as on the real robot (camera scripts need it)
+  6. static TF                depth_cam_link -> depth_camera_link (camera optical frame, the frame_id the sim images
+                              carry): rotation only, rpy (-90, 0, -90) deg = the same axes the sim camera is built with
+                              in create_landerpi_sensor_graph.py (x = -Y, y = -Z, z = +X of the link)
 
 Run (WSL terminal 2; Zenoh router running in terminal 1, Isaac Sim playing):
   source ~/hiwonder_msgs_ws/install/setup.bash
-  cd /mnt/c/isaacsim/ManiMo/code/SP3
+  cd /mnt/c/isaacsim/EC545/simulation/ros2_bridge
   ros2 launch ./landerpi_sim.launch.py
 Ctrl+C stops all of them. Needs ros-jazzy-laser-filters (sudo apt install ros-jazzy-laser-filters).
 """
@@ -24,12 +30,13 @@ from launch_ros.actions import Node
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HIWONDER_LIDAR_FILTER = os.path.expanduser("~/LanderPi/src/peripherals/config/lidar_filters_config_ms200.yaml")
+URDF = os.path.join(HERE, "..", "isaacsim", "robots", "landerpi_mecanum_mass.urdf")
 
 
 def generate_launch_description():
     for f in (os.path.join(HERE, "landerpi_sim_bridge.py"), os.path.join(HERE, "sim_lidar_range.yaml"),
               os.path.join(HERE, "sim_kinematics_node.py"),
-              HIWONDER_LIDAR_FILTER):
+              HIWONDER_LIDAR_FILTER, URDF):
         if not os.path.exists(f):
             raise FileNotFoundError(f)
     return LaunchDescription([
@@ -44,4 +51,10 @@ def generate_launch_description():
              remappings=[("scan", "/scan_raw"), ("scan_filtered", "/scan")]),
         ExecuteProcess(cmd=["python3", os.path.join(HERE, "sim_kinematics_node.py")],
                        name="sim_kinematics", output="screen"),
+        Node(package="robot_state_publisher", executable="robot_state_publisher", name="robot_state_publisher",
+             output="screen", parameters=[{"robot_description": open(URDF).read(), "use_sim_time": True}]),
+        Node(package="tf2_ros", executable="static_transform_publisher", name="depth_camera_optical_tf",
+             output="screen", parameters=[{"use_sim_time": True}],
+             arguments=["--x", "0", "--y", "0", "--z", "0", "--roll", "-1.5707963", "--pitch", "0",
+                        "--yaw", "-1.5707963", "--frame-id", "depth_cam_link", "--child-frame-id", "depth_camera_link"]),
     ])
