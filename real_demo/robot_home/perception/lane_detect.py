@@ -332,8 +332,11 @@ def overlay(rgb, res):
 
 
 def run_frame(rgb, depth, K, T, enc, a, stamp):
+    t0 = time.perf_counter()
     res = detect_lane(rgb, depth, K, T, enc)
     print(fmt(res), flush=True)
+    print("[LANE] processing time %.0f ms (on the robot this sets how fast it can steer)" % (
+        1000 * (time.perf_counter() - t0)), flush=True)
     for ln in res.get("lines", []):
         print(f"[LANE]   {ln['color']:6s} {ln['kind']:8s} angle {ln['angle_deg']:+6.1f} deg  n {ln['n']:5d}  "
               f"x {ln['from_to_x'][0]:.2f}..{ln['from_to_x'][1]:.2f} m", flush=True)
