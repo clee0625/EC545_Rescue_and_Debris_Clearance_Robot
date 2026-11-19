@@ -125,6 +125,8 @@ Follow `docs/SCC_IsaacSim_GUI_HANDOFF.md` (written for teammates' AI agents too)
 
 Values marked "choice" in the script (tape widths, start distance, cube colours, green line position) are placeholders until measured.
 
+The script draws no floor of its own (`FLOOR_PATCH = False`): give the ground plane a beige material for the tile look. The ground plane in `LanderPi.usd` is about 7.5 mm below z = 0 (the robot drops onto it on Play). The script looks for a ground-plane prim and puts the tape on it, otherwise it uses `GROUND_Z = -0.0075` (measured from the wheels with `scene_setup/check_wheel_contact.py`). It prints which height it used.
+
 ### Start in the real robot's home pose
 
 `scene_setup/set_home_pose.py` sets the arm's default to the real boot pose (servos 500 / 730 / 130 / 100 / 500), so the camera sees what the real one sees at start. Run it once in the Script Editor with the simulation stopped, then **File → Save**. Check on Play that the arm looks like the real boot pose. The joint directions in sim aren't verified yet; if a joint bends the wrong way, flip its `SIGN` in the script. To move there later: `python3 tools/arm_pose.py boot` (`home` is still all 500, straight up).
@@ -146,7 +148,25 @@ RUST_LOG=off python3 lane_detect.py --sim-time --truth /mnt/c/isaacsim/EC545/sim
 2. Read the `vs ground truth` lines: `ok` or `CHECK` per value. The check assumes the robot hasn't moved since `build_arena.py` ran (else add `--robot-world X Y YAW_DEG`).
 3. `lane_frames/lane_<time>_overlay.png` shows what was detected (blue tape yellow, purple white, green black).
 
-Offline test, no sim needed: `python3 test_lane.py` (10/10 synthetic cases pass, 2026-11-19).
+Offline test, no sim needed: `python3 test_lane.py` (19/19 synthetic cases pass, 2026-11-19: lane in three camera poses, plus which cube the mission takes). In sim on 2026-11-19 it matched the ground truth within 1 mm and 0.05°.
+
+### Clear-the-lane mission (sim first)
+
+State-by-state description (for the EC545 FSM): `mission/FSM.md`.
+
+`mission/clear_lane_v2.py` (v2, as v1 but faster wheels, vision in its own thread, direct place), `mission/clear_lane_v1.py` (v1, continuous: base and arm move together, wrist turned to grip the cube's faces) and `mission/clear_lane_v0.py` (v0, step-and-look: stop, look, move) drive down the lane, takes each cube that sits inside the lane and puts it just outside the lane line nearer to the robot (the arm reaches sideways), then looks again from where it is and goes straight to the next cube, and stops in the target box. The robot's body never leaves the lane: every drive goal is clamped so its footprint stays inside the lane lines, parallel to the lane. The arm camera tracks the cube during the approach and watches the drop spot while carrying. States: LOOK → CRUISE (continuous driving, steering from every frame) / APPROACH (arm tracks the cube, stop-and-look) → PICK → PLACE → … → PARK → DONE; `--steps` gives the old stop-and-go FOLLOW, each printed and logged to `mission/clear_lane_v<version>_<time>.csv`. Refuses the real robot unless `--real` is given.
+
+**Where:** WSL terminal 3, with the arena built, sim playing and `landerpi_sim.launch.py` running
+
+**Steps:**
+
+1. Try a dry run first. It does one look and prints what it would do; nothing moves:
+```bash
+source ~/hiwonder_msgs_ws/install/setup.bash
+cd /mnt/c/isaacsim/EC545/simulation/mission
+RUST_LOG=off python3 clear_lane_v2.py --dry
+```
+2. Then the full mission: `RUST_LOG=off python3 clear_lane_v2.py` (or `_v1.py`, or `_v0.py` for the step version) (Ctrl+C stops the wheels).
 
 ## Mission pieces → EC545 FSM
 

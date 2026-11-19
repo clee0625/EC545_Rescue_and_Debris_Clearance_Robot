@@ -3,3 +3,4 @@ __pycache__/
 ucode.elf
 lane_frames/
 perception_frames/
+simulation/mission/clear_lane*.csv
