@@ -52,6 +52,9 @@ JITTER_YAW = 5.0             # deg, random turn of the whole lane
 FLOOR = (0.80, 0.80, 0.78)   # light grey tiles
 BLUE, PURPLE, GREEN = (0.05, 0.18, 0.62), (0.45, 0.20, 0.62), (0.22, 0.60, 0.25)
 Z_FLOOR, Z_TAPE = 0.0002, 0.0006   # visual layers just above the ground plane
+GROUND_Z = -0.0075          # m, ground height if no ground-plane prim is found (measured from the wheels, 2026-11-19)
+FLOOR_PATCH = False          # False: no grey floor slab - give the ground plane its own (beige) material; only the tape
+                             # and cubes are placed. True: the old grey FLOOR patch under the arena
 
 stage = omni.usd.get_context().get_stage()
 rng = random.Random(SEED)
@@ -64,6 +67,20 @@ M = UsdGeom.XformCache().GetLocalToWorldTransform(base)
 rx, ry = M.ExtractTranslation()[0], M.ExtractTranslation()[1]
 fwd = M.TransformDir(Gf.Vec3d(1, 0, 0))
 ryaw = math.atan2(fwd[1], fwd[0])
+
+# floor height: the tape must lie on the ground the robot and the cubes stand on. That ground is NOT always z = 0:
+# in LanderPi.usd it is ~7.5 mm lower (wheel centres settle at z 0.025 with a 0.0325 m wheel, check_wheel_contact.py,
+# 2026-11-19). First choice: a prim named like a ground plane in the stage (top of its bounds); else GROUND_Z.
+Z0, z_src = GROUND_Z, "GROUND_Z setting"
+_bb = UsdGeom.BBoxCache(0, [UsdGeom.Tokens.default_, UsdGeom.Tokens.render, UsdGeom.Tokens.guide])
+for _p in stage.Traverse():
+    if "ground" in _p.GetName().lower() and not str(_p.GetPath()).startswith(ROOT) and _p.IsA(UsdGeom.Gprim):
+        _r = _bb.ComputeWorldBound(_p).ComputeAlignedRange()
+        _z = _r.GetMax()[2] if not _r.IsEmpty() else UsdGeom.XformCache().GetLocalToWorldTransform(_p).ExtractTranslation()[2]
+        if abs(_z) < 0.1:
+            Z0, z_src = _z, str(_p.GetPath())
+            break
+Z_FLOOR, Z_TAPE = Z0 + Z_FLOOR, Z0 + Z_TAPE
 
 # arena origin: START_BACK ahead of the robot, plus the random shift/turn
 ayaw = ryaw + math.radians(rng.uniform(-JITTER_YAW, JITTER_YAW))
@@ -121,7 +138,8 @@ left_purple_y = right_far + TARGET_W_NEAR          # purple side line of the tar
 left_purple_y_far = right_far + TARGET_W_FAR       # (far end; the box is slightly wider there)
 lines = {}
 
-slab(ROOT + "/FloorPatch", (-START_BACK - 0.4, 0), (L + T + 0.4, 0), 2 * (hwL + CROSS_EXTRA + 0.3), Z_FLOOR, floor_m)
+if FLOOR_PATCH:
+    slab(ROOT + "/FloorPatch", (-START_BACK - 0.4, 0), (L + T + 0.4, 0), 2 * (hwL + CROSS_EXTRA + 0.3), Z_FLOOR, floor_m)
 lines["start_blue"] = [(0.0, hw0 + CROSS_EXTRA), (0.0, -hw0 - CROSS_EXTRA)]
 lines["left_blue"] = [(0.0, hw0), (L, hwL)]           # stops at the purple crossing: the target box's left side is purple
 lines["right_blue"] = [(0.0, -hw0), (L + T, -hwL)]
@@ -149,7 +167,7 @@ for (name, rgb), band in zip(CUBE_COLORS.items(), CUBE_X):
     g = UsdGeom.Cube.Define(stage, "%s/Cube_%s" % (ROOT, name))
     g.CreateSizeAttr(1.0)
     x = UsdGeom.Xformable(g)
-    x.AddTranslateOp().Set(Gf.Vec3d(wx, wy, CUBE / 2 + 0.001))
+    x.AddTranslateOp().Set(Gf.Vec3d(wx, wy, Z0 + CUBE / 2 + 0.001))
     x.AddRotateZOp().Set(math.degrees(ayaw) + yaw)
     x.AddScaleOp().Set(Gf.Vec3f(CUBE, CUBE, CUBE))
     UsdPhysics.CollisionAPI.Apply(g.GetPrim())
@@ -170,6 +188,7 @@ truth = {
     "target_box_world": [list(map(lambda v: round(v, 4), to_world(*p))) for p in
                          [(L, right_far), (L, left_purple_y), (L + T, left_purple_y_far), (L + T, right_far)]],
     "cubes": cubes,
+    "floor_z": round(Z0, 4),
     "units": "m, deg; arena frame x along the lane from the start line, y left",
 }
 layer = stage.GetRootLayer().realPath
@@ -179,6 +198,7 @@ if out:
         json.dump(truth, f, indent=1)
 
 print("arena seed %d (set SEED = %d to repeat it)" % (seed_used, seed_used))
+print("ground z %+.4f m (from %s) -> tape at z %+.4f m%s" % (Z0, z_src, Z_TAPE, " | grey floor patch ON" if FLOOR_PATCH else " | no floor patch: the ground plane's own material shows"))
 print("robot at (%.2f, %.2f) yaw %.1f deg | lane turned %+.1f deg from the robot's heading" % (
     rx, ry, math.degrees(ryaw), math.degrees(ayaw - ryaw)))
 for c in cubes:
