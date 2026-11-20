@@ -30,6 +30,9 @@ real_demo/
 │       ├── lane_detect.py       ← EC545 lane: blue lane lines, purple target line, start line (listens only)
 │       └── test_lane.py         ← synthetic lane test (runs anywhere, no robot)
 ├── HARDWARE_TEST_v0_v2.md  ← step-by-step real-robot test of the clear-the-lane mission (v0, then v2)
+├── code/                  ← everything that ran on the robot on 2026-11-20 in one flat folder (copies; see code/README.md)
+├── HANDOFF_SY_2026-11-20.md ← hand-off for SY: status, v4, steps from SSH
+├── CLONE_REPO.md           ← how to get this private repo onto a laptop
 ├── poses_2026-11-16.json    ← the taught "above" / "grasp" poses, for reference (the live file is ~/poses.json on the robot)
 ├── sample_frames/           ← two real camera frames (npz + png) from 2026-11-17, for offline tests
 └── docs/Real_camera_measurements_2026-11-16.md  ← measured camera accuracy, rate, blind zone
