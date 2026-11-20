@@ -178,6 +178,24 @@ RUST_LOG=off python3 clear_lane_v3.py --dry --truth ../isaacsim/arena_truth.json
 RUST_LOG=off python3 clear_lane_v3.py --truth ../isaacsim/arena_truth.json         # full run (Ctrl+C stops the wheels)
 ```
 
+**v4 (`clear_lane_v4.py`): v2 made to work on the real robot.** First real run 2026-11-20: **3/3 cubes cleared, `DONE` in ~2 min at `--speed 0.75`.** Not run in sim yet. Why v2 failed on the robot: the Pi processes one camera frame in 0.9–1.8 s (sim ~0.1 s), so v2 judged cube distances from frames 25–50 cm out of date, handed over to the arm too late and hit cubes. Changes from v2:
+
+1. **Faster vision:** every 2nd pixel (`VISION_STRIDE = 2`): lane detection 3–6× faster on real frames, cube positions unchanged within 1 mm.
+2. **Lag compensation:** each cube is put into odometry with the robot pose at the frame's time; its distance is recomputed from the current pose 20× a second. Hand-over to arm tracking at 0.65 m (`HANDOFF_X`, v2 0.42 m).
+3. **Camera still when measuring:** on the real robot the joint states are *commanded* positions, so frames taken while the arm moves get a wrong camera pose. While closing in, the arm re-aims at most once a second and frames taken during a re-aim are ignored. Approach/carry slower (`V_TRACK` 0.12 m/s).
+4. **Live grab:** the moving approach stops 10 cm from the pick spot; then still → aim the camera → fresh frame → correct the base, until the cube is within 1.2 cm of the grasp spot (v0's method, which worked on the robot). Then grasp.
+5. **Re-find and back up:** a missed aimed look tries a wide look from the boot pose; if the cube is closer than 0.30 m and not in view, back up 8 cm (twice at most); still lost, no IK, or not settled → back to LOOK (no abort).
+6. **Look after place:** arm home (waited for) + a still LOOK before cruising on (`LOOK_AFTER_PLACE`; **added after the 3/3 run, not run yet**).
+7. **Stop after N cubes** (`--cubes 3`, default); the purple target/PARK is off unless `--park`.
+8. **Recording:** `rec_v4_<time>/` next to the log: approach / live / hand-over / grab frames (png + npz with camera pose, robot pose, cube estimate) + `snapshots.csv`. With `--real`, servos 1–5 are read once at each grab (position + temperature only) and commanded vs real pulses are logged. `--no-rec` turns it off.
+
+Real robot (container; the IK service must be running, see `real_demo/README.md`):
+```bash
+cd ~/ec545/simulation/mission
+python3 clear_lane_v4.py --real --dry          # one LOOK, nothing moves
+python3 clear_lane_v4.py --real --speed 0.75   # 0.5 stalled the wheels on a low battery
+```
+
 `mission/clear_lane_v2.py` (v2, as v1 but faster wheels, vision in its own thread, direct place), `mission/clear_lane_v1.py` (v1, continuous: base and arm move together, wrist turned to grip the cube's faces) and `mission/clear_lane_v0.py` (v0, step-and-look: stop, look, move) drive down the lane, takes each cube that sits inside the lane and puts it just outside the lane line nearer to the robot (the arm reaches sideways), then looks again from where it is and goes straight to the next cube, and stops in the target box. The robot's body never leaves the lane: every drive goal is clamped so its footprint stays inside the lane lines, parallel to the lane. The arm camera tracks the cube during the approach and watches the drop spot while carrying. States: LOOK → CRUISE (continuous driving, steering from every frame) / APPROACH (arm tracks the cube, stop-and-look) → PICK → PLACE → … → PARK → DONE; `--steps` gives the old stop-and-go FOLLOW, each printed and logged to `mission/clear_lane_v<version>_<time>.csv`. Refuses the real robot unless `--real` is given.
 
 **Where:** WSL terminal 3, with the arena built, sim playing and `landerpi_sim.launch.py` running
@@ -212,6 +230,8 @@ The EC545 FSM and owners are decided at the team meeting on Fri 2026-11-20. The 
 - `ros2_bridge/landerpi_sim.launch.py`'s comment shows an old folder path (`/mnt/c/isaacsim/ManiMo/code/SP3`). Use the path in step 4 above.
 - **Arena:** the lane and target box are built from CJ's tape measurements (2026-11-19); tape widths, start distance and the green line are still "choice" values. Floor size, walls and real debris objects are not modelled.
 - **v3 corridor mode:** stops ~0.7 m past the debris band, and clears cubes it could drive around (see the v3 open points above).
+- **Real robot odometry is commanded, not measured:** Hiwonder's `odom_publisher_node.py` integrates the *commanded* `cmd_vel` into `odom_raw` (no wheel encoders); `/odom` is an EKF of that + lidar odometry (`odom_rf2o`) + IMU. If the wheels stall, `/odom` still moves (seen 2026-11-20: 0.27 m of odometry, robot didn't move). v4's still looks measure the cube with the camera, which catches this.
+- **Real robot purple target:** not detected yet; needs a real frame with the purple tape in view to set the colour range.
 
 ## For AI agents helping a teammate
 

@@ -210,13 +210,19 @@ Built-in stops: 0.05 m/s; stops if the cube is lost, the error grows, odometry d
 
 1. Quit scripts (`q` in `jog.py`, Ctrl+C elsewhere), then `exit` the container and the SSH session.
 2. If the gripper holds something, release it first over a soft surface (`grip 201`).
-3. Turn the power switch off. **UNVERIFIED:** whether to run `sudo poweroff` on the Pi first (safer for the SD card in general); ask CJ.
+3. On the Pi (not in the container): `sudo shutdown now`. Wait until the green light stops blinking (~20 s), then turn the power switch off (used 2026-11-20).
+4. Charge only with the robot **off** (Hiwonder manual: "Do not operate the robot and charge the battery at the same time"; recharge below 7.0 V).
 
 ## Troubleshooting
 
 | Symptom | What helped |
 |---|---|
-| Arm doesn't turn on / no beep; `/dev/rrc` missing | Reseat the controller board's USB cable, then power-cycle (fixed it once) |
+| Arm doesn't turn on / no beep; `/dev/rrc` missing; `sudo dmesg` shows `error -71` on `usb 1-1` | The board's USB link failed. `sudo shutdown now`, switch off, **move the board's USB cable to another USB port on the Pi** (fixed it 2026-11-20; reseating fixed it once on 11-19), power on. Tape the cable so it can't move |
+| `/ros_robot_controller` node running but `/ros_robot_controller/battery` (and `imu_raw`) silent | The board stopped sending; wheels and arm may not respond either. A Pi reboot doesn't clear it: full power cycle with the main switch (2026-11-20) |
+| Pick fails with `/kinematics/set_pose_target not available` | Hiwonder's start-up doesn't launch the IK service. Every session, in a second container shell: `ros2 launch kinematics kinematics_node.launch.py` (leave it running) |
+| Wheels don't move but `/odom` changes | `odom_raw` is the *commanded* velocity integrated (Hiwonder `odom_publisher_node.py`, no encoders). The motors stalled at ~0.06–0.08 m/s on a low battery (7.25 V): charge, use `--speed 0.75` or more (2026-11-20) |
+| A `python3 - <<'PY'` script stops at `input()` with `EOFError` | The heredoc is the script's stdin. Save it to a file (`cat > x.py <<'PY' … PY`) and run `python3 x.py` |
+| Watch the arm camera | Browser on the hotspot: `http://192.168.149.1:8080` (Hiwonder's web_video_server; adds some CPU load) |
 | Gripper warm right after boot | Boot value 150 pushes on the open stop at ~201: `grip 201` |
 | Elbow sits ~10 pulses below its command | Known weak servo (HX-06L); stable, 31–35 °C. Not a battery effect |
 | "No coloured object found" | Cube too close (blind zone below ~22 cm at boot pose): slide it forward |
@@ -230,6 +236,7 @@ Built-in stops: 0.05 m/s; stops if the cube is lost, the error grows, odometry d
 | Arm / gripper | `/servo_controller` (pulses 0–1000 = 240°) |
 | Commanded positions | `/controller_manager/servo_states` (46 Hz; commands, **not** measured) |
 | Measured positions | service `/ros_robot_controller/bus_servo/get_state` |
-| Battery | `/ros_robot_controller/battery` (mV) |
+| Battery | `/ros_robot_controller/battery` (mV; board alarm set at 6,900 in the driver, manual says recharge below 7.0 V) |
+| Arm IK | service `/kinematics/set_pose_target` (start by hand: `ros2 launch kinematics kinematics_node.launch.py`) |
 | Camera | `/ascamera/camera_publisher/{rgb0/image, depth0/image_raw, depth0/camera_info}`, 640×400, depth `mono16` in mm |
-| Lidar / odom | `/scan` (10 Hz), `/odom` (heading drifts ~0.6°/min parked) |
+| Lidar / odom | `/scan` (10 Hz), `/odom` (heading drifts ~0.6°/min parked). `/odom` = EKF of `odom_raw` (commanded velocity integrated, not encoders) + `odom_rf2o` (lidar) + IMU |
