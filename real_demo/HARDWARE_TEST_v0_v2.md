@@ -62,6 +62,7 @@ ros2 topic list | grep -E "cmd_vel|servo_controller|joint_states|^/odom$|ascamer
 ros2 service list | grep set_pose_target
 ```
    Pass: `/controller/cmd_vel`, `/servo_controller`, `/controller_manager/joint_states`, `/odom`, the camera topics, and `/kinematics/set_pose_target` are all there.
+   `/kinematics/set_pose_target` missing (it was on 2026-11-20): start it in a second container shell with `ros2 launch kinematics kinematics_node.launch.py` and leave it running.
 2. Check TF from the floor frame to the camera, and to the wrist (used for the wrist turn):
 ```bash
 ros2 run tf2_ros tf2_echo base_footprint depth_camera_link
@@ -112,7 +113,7 @@ python3 jog.py
 ```
 2. Try the right-side place pose from the sim (pulses), slowly, with a hand ready at the switch:
 ```bash
-python3 - <<'PY'
+cat > pose_check.py <<'PY'
 import time, rclpy
 from servo_controller_msgs.msg import ServosPosition, ServoPosition
 rclpy.init(); n = rclpy.create_node("pose_check")
@@ -124,6 +125,7 @@ def go(p, d):
 for pose in ([123, 217, 437, 136, 500], [500, 730, 130, 100, 500], [869, 208, 439, 138, 500], [500, 730, 130, 100, 500]):
     input("Enter = move to %s (Ctrl+C to stop) " % pose); go(pose, 3.0)
 PY
+python3 pose_check.py
 ```
    It visits: right-side place-above pose → boot → left-side place-above pose → boot, 3 s per move, asking before each.
    Pass: the arm swings out sideways with the gripper clear of the chassis and the wheels, and the turntable turns the expected way (123 = right, 869 = left). **Anything touches → switch off, stop, report.**
