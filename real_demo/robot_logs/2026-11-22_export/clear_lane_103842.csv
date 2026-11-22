@@ -1,0 +1,39 @@
+t,state,odom_x,odom_y,odom_yaw_deg,note
+204.58,INIT,0.001,-0.0,0.0,"arm to the boot pose, gripper open"
+205.24,LOOK,0.001,-0.0,0.0,"lane ok True offset -0.0076 heading -0.98 | target None | cubes: red (0.83, -0.13) IN | flags: -"
+205.24,APPROACH,0.001,-0.0,0.0,red cube at 0.83 m: step 0.15 m
+209.74,LOOK,0.151,-0.122,-1.2,"lane ok True offset 0.124 heading 0.01 | target None | cubes: red (0.69, +0.00) IN | flags: -"
+209.74,APPROACH,0.151,-0.122,-1.2,red cube at 0.69 m: step 0.15 m
+212.51,LOOK,0.294,-0.126,-1.2,"lane ok True offset 0.1264 heading 0.09 | target None | cubes: red (0.55, +0.00) IN | flags: -"
+212.51,APPROACH,0.294,-0.126,-1.2,red cube at 0.55 m: step 0.15 m
+215.21,LOOK,0.433,-0.127,-1.4,"lane ok True offset 0.1263 heading 0.26 | target None | cubes: red (0.41, +0.00) IN | flags: -"
+215.21,APPROACH,0.433,-0.127,-1.4,red cube at 0.41 m: blind drive to the grasp spot
+219.24,PICK,0.666,-0.13,-0.7,"red cube at (0.175, -0.001) base_link, z -0.043"
+222.51,PLACE,0.665,-0.13,-0.7,strafe left 0.41 m to the drop spot 0.10 m beyond the left line
+233.51,PLACE,0.687,0.275,-0.8,placed
+240.98,PLACE,0.667,-0.122,-0.5,"back in the lane, 1 cube(s) cleared"
+241.64,LOOK,0.667,-0.122,-0.5,"lane ok True offset 0.1067 heading -0.7 | target None | cubes: green (0.75, +0.19) IN | flags: -"
+241.64,APPROACH,0.667,-0.122,-0.5,green cube at 0.75 m: step 0.15 m
+247.64,LOOK,0.82,0.059,-1.1,"lane ok True offset -0.0708 heading 0.01 | target None | cubes: green (0.59, +0.02) IN | flags: -"
+247.64,APPROACH,0.82,0.059,-1.1,green cube at 0.59 m: step 0.15 m
+250.54,LOOK,0.964,0.065,-0.5,"lane ok True offset -0.0849 heading -0.46 | target None | cubes: green (0.45, +0.00) IN | flags: -"
+250.54,APPROACH,0.964,0.065,-0.5,green cube at 0.45 m: step 0.05 m
+252.31,LOOK,1.007,0.064,-1.4,"lane ok True offset -0.0759 heading 0.35 | target None | cubes: green (0.41, +0.01) IN | flags: -"
+252.31,APPROACH,1.007,0.064,-1.4,green cube at 0.41 m: blind drive to the grasp spot
+256.41,PICK,1.241,0.066,-0.8,"green cube at (0.175, -0.000) base_link, z -0.043"
+259.68,PLACE,1.24,0.065,-0.5,strafe left 0.21 m to the drop spot 0.10 m beyond the left line
+268.98,PLACE,1.252,0.269,0.3,placed
+274.88,PLACE,1.241,0.075,-0.8,"back in the lane, 2 cube(s) cleared"
+275.51,LOOK,1.241,0.075,-0.8,"lane ok True offset -0.097 heading -0.1 | target None | cubes: blue (0.69, +0.02) IN | flags: -"
+275.51,APPROACH,1.241,0.075,-0.8,blue cube at 0.69 m: step 0.15 m
+278.24,LOOK,1.385,0.087,-0.6,"lane ok True offset -0.115 heading -0.28 | target None | cubes: blue (0.54, +0.00) IN | flags: -"
+278.24,APPROACH,1.385,0.087,-0.6,blue cube at 0.54 m: step 0.14 m
+280.81,LOOK,1.522,0.088,-0.9,"lane ok True offset -0.1137 heading 0.1 | target 0.7719 | cubes: blue (0.41, +0.00) IN | flags: -"
+280.81,APPROACH,1.522,0.088,-0.9,blue cube at 0.41 m: blind drive to the grasp spot
+284.84,PICK,1.755,0.086,-0.9,"blue cube at (0.174, +0.002) base_link, z -0.043"
+288.14,PLACE,1.758,0.085,-0.8,strafe left 0.19 m to the drop spot 0.10 m beyond the left line
+296.51,PLACE,1.769,0.262,-0.3,placed
+302.18,PLACE,1.758,0.095,-1.5,"back in the lane, 3 cube(s) cleared"
+302.81,LOOK,1.758,0.095,-1.5,lane ok True offset -0.1199 heading 0.52 | target 0.5336 | cubes: none | flags: -
+302.81,PARK,1.758,0.095,-1.5,purple line 0.53 m ahead: drive 0.73 m into the target box
+311.34,DONE,2.486,-0.034,-1.1,"in the target box, 3 cube(s) cleared"

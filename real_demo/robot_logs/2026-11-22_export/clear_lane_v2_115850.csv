@@ -1,0 +1,39 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+10.51,INIT,0.001,-0.0,0.0,nan,"arm to the boot pose, gripper open"
+10.98,LOOK,0.001,-0.0,0.0,-0.008,lane ok True offset 0.0261 heading 1.69 width 0.3933 | target None | cubes: none | flags: -
+11.01,CRUISE,0.001,-0.0,0.0,-0.008,vx 0.28 vy +0.05 wz +0.04 | lane offset +0.026 heading +1.7 | no cube in the lane
+11.38,CRUISE,0.074,0.009,0.8,-0.001,vx 0.28 vy -0.00 wz +0.03 | lane offset +0.012 heading +1.1 | red cube at 0.87 m
+11.74,CRUISE,0.172,0.012,0.8,-0.0,vx 0.28 vy -0.01 wz +0.02 | lane offset +0.009 heading +0.8 | red cube at 0.78 m
+12.11,CRUISE,0.27,0.012,1.0,-0.003,vx 0.28 vy -0.01 wz +0.02 | lane offset +0.010 heading +0.7 | red cube at 0.69 m
+12.48,CRUISE,0.368,0.012,1.4,-0.007,vx 0.24 vy -0.01 wz +0.01 | lane offset +0.010 heading +0.3 | red cube at 0.59 m
+12.81,CRUISE,0.436,0.011,1.3,-0.01,vx 0.13 vy -0.01 wz +0.01 | lane offset +0.013 heading +0.3 | red cube at 0.51 m
+13.18,CRUISE,0.481,0.009,1.6,-0.014,vx 0.12 vy -0.00 wz +0.00 | lane offset +0.014 heading +0.0 | red cube at 0.47 m
+13.34,CRUISE,0.5,0.01,1.5,-0.014,stopped: cube (red cube at 0.45 m)
+13.34,APPROACH,0.5,0.01,1.5,-0.014,red cube: driving to it while the arm tracks it
+14.21,APPROACH,0.694,0.014,1.7,-0.014,red cube 0.080 m away (seen 23 times while driving): arm to pre-grasp
+14.78,PICK,0.764,0.017,1.5,-0.014,"red cube at (0.174, -0.002) base_link, z -0.039"
+15.88,PICK,0.77,0.016,1.6,-0.015,wrist turned -2 deg to grip the faces (servo 5 -> 491)
+17.41,PLACE,0.77,0.016,1.6,-0.015,"carrying the red cube to the right line (nearer, robot -0.015 m off centre)"
+17.51,PLACE,0.77,0.014,2.0,-0.016,0.075 m to the lane edge: arm to the place pose
+19.81,PLACE,0.769,-0.047,0.9,-0.077,"put down at (0.047, -0.168), 0.045 m beyond the line, jaws lifted clear"
+19.81,PLACE,0.769,-0.047,0.9,-0.077,"placed at (0.047, -0.168)"
+19.81,PLACE,0.769,-0.047,0.9,-0.077,1 cube(s) cleared - straight on to the next one
+20.88,CRUISE,0.903,0.019,1.8,-0.015,stopped: cube (green cube at 0.36 m)
+20.88,APPROACH,0.903,0.019,1.8,-0.015,green cube: driving to it while the arm tracks it
+21.48,APPROACH,1.021,0.051,2.0,0.014,green cube 0.076 m away (seen 14 times while driving): arm to pre-grasp
+22.11,PICK,1.084,0.075,2.0,0.035,"green cube at (0.170, +0.007) base_link, z -0.039"
+23.41,PICK,1.088,0.081,2.0,0.041,wrist turned +37 deg to grip the faces (servo 5 -> 653)
+24.94,PLACE,1.087,0.081,1.9,0.041,"carrying the green cube to the left line (nearer, robot +0.041 m off centre)"
+25.04,PLACE,1.087,0.083,2.4,0.043,0.049 m to the lane edge: arm to the place pose
+27.34,PLACE,1.086,0.12,2.5,0.081,"put down at (0.047, +0.167), 0.045 m beyond the line, jaws lifted clear"
+27.34,PLACE,1.086,0.12,2.5,0.081,"placed at (0.047, +0.167)"
+27.34,PLACE,1.086,0.12,2.5,0.081,2 cube(s) cleared - straight on to the next one
+28.41,CRUISE,1.217,0.062,0.8,0.019,vx 0.28 vy +0.13 wz +0.03 | lane offset -0.008 heading +1.0 | blue cube at 0.64 m
+28.78,CRUISE,1.292,0.075,2.1,0.027,vx 0.22 vy +0.08 wz -0.01 | lane offset -0.030 heading -0.3 | blue cube at 0.58 m
+29.11,CRUISE,1.356,0.096,2.5,0.046,vx 0.12 vy +0.04 wz -0.02 | lane offset -0.052 heading -0.6 | blue cube at 0.51 m
+29.44,CRUISE,1.397,0.107,2.5,0.057,vx 0.12 vy +0.02 wz -0.02 | lane offset -0.065 heading -0.8 | blue cube at 0.47 m
+29.64,CRUISE,1.418,0.109,2.4,0.06,stopped: cube (blue cube at 0.45 m)
+29.64,APPROACH,1.418,0.109,2.4,0.06,blue cube: driving to it while the arm tracks it
+30.51,APPROACH,1.614,0.125,2.1,0.07,blue cube 0.075 m away (seen 22 times while driving): arm to pre-grasp
+31.08,PICK,1.68,0.128,2.0,0.072,"blue cube at (0.174, +0.001) base_link, z -0.039"
+31.64,ABORT,1.685,0.128,2.3,0.072,Ctrl+C

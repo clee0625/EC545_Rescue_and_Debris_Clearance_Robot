@@ -1,0 +1,72 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+39.11,INIT,0.001,-0.0,0.0,nan,"arm to the boot pose, gripper open"
+39.58,MODE,0.001,-0.0,0.0,nan,"no lane tape: survey, pick the 0.40 m route with the fewest cubes, clear it"
+40.74,SURVEY,0.001,-0.0,0.0,nan,"look at 0.7 m -50 deg: 29 cubes in view, 27 new (27 mapped)"
+41.64,SURVEY,0.001,-0.0,0.0,nan,"look at 0.7 m -25 deg: 37 cubes in view, 14 new (41 mapped)"
+42.54,SURVEY,0.001,-0.0,0.0,nan,"look at 0.7 m +0 deg: 30 cubes in view, 5 new (46 mapped)"
+43.48,SURVEY,0.001,-0.0,0.0,nan,"look at 0.7 m +25 deg: 29 cubes in view, 14 new (60 mapped)"
+44.41,SURVEY,0.001,-0.0,0.0,nan,"look at 0.7 m +50 deg: 20 cubes in view, 3 new (63 mapped)"
+44.41,SURVEY,0.001,-0.0,0.0,nan,"5 looks, 63 cubes mapped, 4.8 s (sim)"
+44.41,CHOOSE,0.001,-0.0,0.0,nan,"route +20 deg (6 cube(s)) | cubes per route: -30:17, -20:15, -10:15, +0:12, +10:9, +20:6, +30:7"
+44.41,CHECK,0.001,-0.0,0.0,nan,truth: cheapest route +20 deg with 6 cube(s); chosen +20 deg has 6 in truth -> OK
+44.41,CHECK,0.001,-0.0,0.0,nan,"map: 63 cubes mapped, truth 64 | found 63, missed 1, extra 0 | error mean 0.2 cm, max 1.1 cm"
+47.01,CRUISE,0.002,0.001,18.6,0.0,vx 0.28 vy -0.00 | corridor offset +0.000 | no cube in the corridor
+47.31,CRUISE,0.027,0.009,19.6,-0.001,vx 0.12 vy +0.00 | corridor offset -0.001 | green cube at 0.46 m
+47.38,CRUISE,0.034,0.012,19.6,-0.0,stopped: cube (green cube at 0.45 m in the corridor)
+47.38,APPROACH,0.034,0.012,19.6,-0.0,green cube: driving to it while the arm tracks it
+48.41,APPROACH,0.25,0.024,18.6,-0.063,green cube 0.078 m away (seen 18 times while driving): arm to pre-grasp
+49.08,PICK,0.323,0.016,18.6,-0.095,"green cube at (0.168, -0.093) base_link, z -0.039"
+50.31,PICK,0.324,0.011,18.6,-0.1,wrist turned +33 deg to grip the faces (servo 5 -> 636)
+51.84,PLACE,0.324,0.011,18.6,-0.1,"carrying the green cube to the right line (nearer, robot -0.100 m off centre)"
+51.91,PLACE,0.324,0.011,18.6,-0.1,0.003 m to the lane edge: arm to the place pose
+54.21,PLACE,0.324,0.011,18.6,-0.1,"put down at (0.048, -0.134), 0.035 m beyond the line, jaws lifted clear"
+54.21,PLACE,0.324,0.011,18.6,-0.1,"placed at (0.048, -0.134)"
+54.21,PLACE,0.324,0.011,18.6,-0.1,1 cube(s) cleared - straight on to the next one
+54.21,CRUISE,0.324,0.011,18.6,-0.1,vx 0.28 vy +0.15 | corridor offset -0.100 | no cube in the corridor
+54.54,CRUISE,0.362,0.039,19.0,-0.087,vx 0.28 vy +0.15 | corridor offset -0.087 | no cube in the corridor
+54.81,CRUISE,0.415,0.084,20.4,-0.062,stopped: cube (blue cube at 0.23 m in the corridor)
+54.81,APPROACH,0.415,0.084,20.4,-0.062,blue cube: driving to it while the arm tracks it
+54.91,APPROACH,0.436,0.1,19.4,-0.054,blue cube 0.067 m away (seen 0 times while driving): arm to pre-grasp
+55.61,PICK,0.485,0.075,20.0,-0.095,"blue cube at (0.168, -0.022) base_link, z -0.033"
+56.84,PICK,0.488,0.073,20.1,-0.098,wrist turned -36 deg to grip the faces (servo 5 -> 349)
+58.38,PLACE,0.488,0.073,20.1,-0.098,"carrying the blue cube to the right line (nearer, robot -0.098 m off centre)"
+58.48,PLACE,0.488,0.073,20.1,-0.098,0.005 m to the lane edge: arm to the place pose
+60.78,PLACE,0.488,0.073,20.1,-0.098,"put down at (0.044, -0.137), 0.035 m beyond the line, jaws lifted clear"
+60.78,PLACE,0.488,0.073,20.1,-0.098,"placed at (0.044, -0.137)"
+60.78,PLACE,0.488,0.073,20.1,-0.098,2 cube(s) cleared - straight on to the next one
+60.78,CRUISE,0.488,0.073,20.1,-0.098,vx 0.28 vy +0.15 | corridor offset -0.098 | no cube in the corridor
+61.11,CRUISE,0.531,0.107,20.4,-0.081,vx 0.28 vy +0.15 | corridor offset -0.081 | no cube in the corridor
+61.44,CRUISE,0.602,0.169,19.9,-0.047,vx 0.28 vy +0.09 | corridor offset -0.047 | no cube in the corridor
+61.58,CRUISE,0.633,0.189,19.9,-0.038,stopped: cube (red cube at 0.44 m in the corridor)
+61.58,APPROACH,0.633,0.189,19.9,-0.038,red cube: driving to it while the arm tracks it
+62.38,APPROACH,0.807,0.247,19.7,-0.044,red cube 0.077 m away (seen 17 times while driving): arm to pre-grasp
+62.98,PICK,0.874,0.262,19.5,-0.052,"red cube at (0.174, -0.003) base_link, z -0.039"
+64.31,PICK,0.88,0.262,19.6,-0.054,wrist turned +35 deg to grip the faces (servo 5 -> 647)
+65.84,PLACE,0.88,0.262,19.6,-0.054,"carrying the red cube to the right line (nearer, robot -0.054 m off centre)"
+65.91,PLACE,0.88,0.262,19.6,-0.054,0.049 m to the lane edge: arm to the place pose
+68.24,PLACE,0.893,0.227,19.6,-0.092,"put down at (0.045, -0.146), 0.035 m beyond the line, jaws lifted clear"
+68.24,PLACE,0.893,0.227,19.6,-0.092,"placed at (0.045, -0.146)"
+68.24,PLACE,0.893,0.227,19.6,-0.092,3 cube(s) cleared - straight on to the next one
+68.24,CRUISE,0.893,0.227,19.6,-0.092,vx 0.28 vy +0.15 | corridor offset -0.092 | no cube in the corridor
+68.58,CRUISE,0.935,0.261,20.2,-0.074,vx 0.28 vy +0.15 | corridor offset -0.074 | no cube in the corridor
+68.84,CRUISE,0.993,0.311,20.6,-0.047,stopped: cube (red cube at 0.22 m in the corridor)
+68.84,APPROACH,0.993,0.311,20.6,-0.047,red cube: driving to it while the arm tracks it
+68.94,APPROACH,1.01,0.327,20.3,-0.038,red cube 0.064 m away (seen 0 times while driving): arm to pre-grasp
+69.81,PICK,1.054,0.29,19.3,-0.088,"red cube at (0.167, -0.003) base_link, z -0.041"
+70.64,PICK,1.057,0.287,19.2,-0.092,wrist turned -2 deg to grip the faces (servo 5 -> 490)
+72.18,PLACE,1.057,0.287,19.3,-0.092,"carrying the red cube to the right line (nearer, robot -0.092 m off centre)"
+72.28,PLACE,1.057,0.286,19.4,-0.093,0.011 m to the lane edge: arm to the place pose
+74.61,PLACE,1.058,0.284,19.5,-0.095,"put down at (0.117, -0.141), 0.035 m beyond the line, jaws lifted clear"
+74.61,PLACE,1.058,0.284,19.5,-0.095,"placed at (0.117, -0.141)"
+74.61,PLACE,1.058,0.284,19.5,-0.095,4 cube(s) cleared - straight on to the next one
+74.61,CRUISE,1.058,0.284,19.5,-0.095,vx 0.28 vy +0.15 | corridor offset -0.095 | no cube in the corridor
+74.94,CRUISE,1.096,0.315,20.3,-0.079,vx 0.28 vy +0.15 | corridor offset -0.079 | no cube in the corridor
+75.28,CRUISE,1.167,0.377,21.1,-0.045,vx 0.28 vy +0.09 | corridor offset -0.045 | no cube in the corridor
+75.61,CRUISE,1.244,0.426,20.4,-0.025,vx 0.28 vy +0.05 | corridor offset -0.025 | no cube in the corridor
+75.94,CRUISE,1.327,0.464,19.9,-0.017,vx 0.28 vy +0.03 | corridor offset -0.017 | no cube in the corridor
+76.28,CRUISE,1.408,0.502,19.8,-0.01,vx 0.28 vy +0.02 | corridor offset -0.010 | no cube in the corridor
+76.64,CRUISE,1.5,0.539,19.8,-0.006,vx 0.28 vy +0.01 | corridor offset -0.006 | no cube in the corridor
+76.98,CRUISE,1.585,0.572,19.7,-0.004,vx 0.28 vy +0.01 | corridor offset -0.004 | no cube in the corridor
+77.31,CRUISE,1.668,0.604,19.8,-0.003,vx 0.28 vy +0.01 | corridor offset -0.003 | no cube in the corridor
+77.64,CRUISE,1.752,0.636,20.0,-0.001,vx 0.28 vy +0.00 | corridor offset -0.001 | no cube in the corridor
+77.71,ABORT,1.769,0.642,20.1,-0.002,Ctrl+C
