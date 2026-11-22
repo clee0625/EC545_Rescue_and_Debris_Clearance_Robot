@@ -1,0 +1,5 @@
+k,tag,frame_t,robot_odom_x,robot_odom_y,robot_odom_yaw_deg,cube_color,cube_R_x,cube_R_y,cube_z,cube_odom_x,cube_odom_y,base_err,note
+1,approach_moving,1795202473.509,6.8457,1.0307,38.1,red,0.4974,0.219,-0.0385,7.1015,1.5103,,arm moving: frame ignored
+2,approach,1795202473.509,6.8457,1.0307,38.1,red,,,-0.0384,7.1015,1.5103,,NOT seen (kept the last estimate)
+3,approach,1795202475.151,6.9062,1.1383,38.2,red,,,-0.0384,7.1015,1.5103,,NOT seen (kept the last estimate)
+4,live,1795202480.71,6.9818,1.272,38.2,red,0.4973,0.2192,-0.0384,7.2371,1.7518,0.373,wide look (boot pose)

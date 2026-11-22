@@ -1,0 +1,22 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795200872.92,INIT,3.74,-0.378,-3.9,nan,"arm to the boot pose, gripper open"
+1795200875.97,LOOK,3.74,-0.378,-3.9,-0.016,"lane ok True offset -0.0227 heading -3.28 width 0.3403 | target None | cubes: green (0.75, +0.05) IN | flags: -"
+1795200881.09,CRUISE,4.141,-0.413,-6.9,-0.016,vx 0.14 vy +0.07 wz -0.09 | lane offset -0.023 heading -3.2 | green cube at 0.75 m
+1795200886.25,CRUISE,4.575,-0.474,-9.7,-0.01,stopped: cube (green cube at 0.42 m)
+1795200886.25,APPROACH,4.575,-0.474,-9.7,-0.01,green cube: driving to it while the arm tracks it
+1795200891.55,APPROACH,4.369,-0.35,-10.0,0.078,green cube 0.079 m away (seen 0 times while driving): arm to pre-grasp
+1795200891.99,PICK,4.397,-0.37,-9.2,0.063,"green cube at (0.167, +0.022) base_link, z -0.040"
+1795200892.87,PICK,4.397,-0.371,-9.5,0.063,wrist not turned (no cube heading or no TF)
+1795200894.48,PLACE,4.397,-0.371,-9.8,0.063,"carrying the green cube to the left line (nearer, robot +0.063 m off centre)"
+1795200895.39,PLACE,4.397,-0.371,-9.7,0.063,0.001 m to the lane edge: arm to the place pose
+1795200897.68,PLACE,4.397,-0.371,-8.9,0.063,"put down at (0.046, +0.153), 0.045 m beyond the line, jaws lifted clear"
+1795200897.77,PLACE,4.397,-0.371,-8.9,0.063,"placed at (0.046, +0.153)"
+1795200897.77,PLACE,4.397,-0.371,-8.9,0.063,1 cube(s) cleared - straight on to the next one
+1795200903.43,CRUISE,4.824,-0.506,-9.8,0.0,stopped: lost (no good lane frame for 2.0 s and 0.40 m on memory)
+1795200909.67,LOOK,4.824,-0.506,-10.3,-0.024,"lane ok True offset 0.0459 heading 2.2 width 0.3491 | target None | cubes: red (0.50, +0.07) IN | flags: -"
+1795200914.88,CRUISE,5.227,-0.54,-8.7,-0.0,stopped: lost (no good lane frame for 2.0 s and 0.40 m on memory)
+1795200920.08,LOOK,5.227,-0.54,-9.3,-0.011,lane ok True offset 0.0321 heading 2.81 width 0.353 | target None | cubes: none | flags: -
+1795200925.26,CRUISE,5.63,-0.575,-6.3,0.0,stopped: lost (no good lane frame for 2.0 s and 0.40 m on memory)
+1795200931.37,LOOK,5.63,-0.575,-6.5,-0.016,lane ok True offset 0.028 heading 2.16 width 0.3485 | target None | cubes: none | flags: -
+1795200934.97,CRUISE,5.914,-0.581,-4.3,-0.015,vx 0.14 vy +0.05 wz +0.05 | lane offset +0.026 heading +1.8 | no cube in the lane
+1795200939.01,ABORT,6.261,-0.581,-3.1,-0.0,Ctrl+C

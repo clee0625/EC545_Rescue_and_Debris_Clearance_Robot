@@ -84,5 +84,5 @@ Then switch the laptop to the robot's `HW-` hotspot and follow `real_demo/HANDOF
 
 - Don't push to `main`. Make your own branch (`sy/<topic>`, e.g. `git switch -c sy/v4-tests`) and open a pull request.
 - Don't commit `simulation/isaacsim/LanderPi.usd` or `arena_truth.json` changes unless agreed (they're scene state).
-- Robot logs and saved frames go in a folder **outside** the repo, e.g. `/mnt/c/isaacsim/EC545_robot_logs`.
+- Robot logs and saved frames go in a folder **outside** the repo, e.g. `/mnt/c/isaacsim/EC545_robot_logs`. Exception: exports added on purpose under `real_demo/robot_logs/` (2026-11-22_export, 216 MB).
 - Never commit passwords, tokens or keys.

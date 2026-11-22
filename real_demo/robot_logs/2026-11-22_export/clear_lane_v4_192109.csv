@@ -1,0 +1,7 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795202471.54,INIT,6.846,1.031,38.1,nan,"arm to the boot pose, gripper open"
+1795202473.58,LOOK,6.846,1.031,38.1,-0.006,"lane ok True offset 0.126 heading 11.87 width 0.3405 | target None | cubes: red (0.50, +0.22) IN, blue (0.92, +0.12) IN | flags: -"
+1795202473.58,APPROACH,6.846,1.031,38.1,-0.006,red cube: driving to it while the arm tracks it
+1795202477.09,APPROACH,6.981,1.27,38.3,0.044,red cube 0.097 m from the pick spot (seen 0 times while driving): live looks
+1795202481.44,APPROACH,6.982,1.272,38.2,-0.006,"live look 1 (wide look (boot pose)): red cube at (0.497, +0.219), base 0.373 m from the pick spot (lane edge: the arm reaches sideways)"
+1795202493.72,ABORT,7.056,1.403,40.8,0.021,Ctrl+C

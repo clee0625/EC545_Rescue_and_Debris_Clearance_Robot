@@ -196,6 +196,12 @@ python3 clear_lane_v4.py --real --dry          # one LOOK, nothing moves
 python3 clear_lane_v4.py --real --speed 0.75   # 0.5 stalled the wheels on a low battery
 ```
 
+**v5 (`clear_lane_v5.py`): v4 plus fixes from the real runs of 2026-11-22.** Last real run: **3/3 cubes cleared and parked in the target box in 1 min 39 s** (`--park`, `--speed 0.75`). Not run in sim. Speed floor in go-to moves on the real robot, wider pick tolerance, earlier stopped looks, cruise blind guard, wrist direction mirrored on the real robot, 3.5 cm lane margin, gripper close 410 with a read-back, `--park` back. Full list, run table and what the logs showed: `real_demo/RESULTS_2026-11-22.md`.
+
+```bash
+python3 -u clear_lane_v5.py --real --speed 0.75 --park
+```
+
 `mission/clear_lane_v2.py` (v2, as v1 but faster wheels, vision in its own thread, direct place), `mission/clear_lane_v1.py` (v1, continuous: base and arm move together, wrist turned to grip the cube's faces) and `mission/clear_lane_v0.py` (v0, step-and-look: stop, look, move) drive down the lane, takes each cube that sits inside the lane and puts it just outside the lane line nearer to the robot (the arm reaches sideways), then looks again from where it is and goes straight to the next cube, and stops in the target box. The robot's body never leaves the lane: every drive goal is clamped so its footprint stays inside the lane lines, parallel to the lane. The arm camera tracks the cube during the approach and watches the drop spot while carrying. States: LOOK → CRUISE (continuous driving, steering from every frame) / APPROACH (arm tracks the cube, stop-and-look) → PICK → PLACE → … → PARK → DONE; `--steps` gives the old stop-and-go FOLLOW, each printed and logged to `mission/clear_lane_v<version>_<time>.csv`. Refuses the real robot unless `--real` is given.
 
 **Where:** WSL terminal 3, with the arena built, sim playing and `landerpi_sim.launch.py` running
