@@ -1,0 +1,26 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795202246.79,INIT,6.31,0.581,42.1,nan,"arm to the boot pose, gripper open"
+1795202250.2,LOOK,6.31,0.581,42.4,0.005,"lane ok True offset -0.0504 heading -4.35 width 0.3417 | target None | cubes: red (0.66, +0.02) IN | flags: -"
+1795202250.2,APPROACH,6.31,0.581,42.4,0.005,red cube: driving to it while the arm tracks it
+1795202255.17,APPROACH,6.589,0.856,38.5,0.051,red cube 0.100 m from the pick spot (seen 0 times while driving): live looks
+1795202258.75,APPROACH,6.591,0.858,39.3,0.025,"live look 1: red cube at (0.310, +0.055), base 0.151 m from the pick spot (lane edge: the arm reaches sideways)"
+1795202266.07,APPROACH,6.673,0.973,41.0,0.059,"live look 2: red cube at (0.187, +0.026), base 0.022 m from the pick spot (lane edge: the arm reaches sideways)"
+1795202272.32,APPROACH,6.681,0.981,41.6,0.06,"live look 3: red cube at (0.176, +0.027), base 0.011 m from the pick spot (lane edge: the arm reaches sideways)"
+1795202272.32,PICK,6.681,0.981,41.6,0.06,"red cube at (0.176, +0.027) base_link, z -0.039"
+1795202273.89,PICK,6.681,0.981,41.8,0.06,wrist turned -31 deg to grip the faces (servo 5 -> 374)
+1795202274.66,PICK,6.681,0.981,41.9,0.06,"grasp pose commanded [548, 211, 297, 241, 374] | real [545, 209, 297, 234, 373] | real - commanded [-3, -2, 0, -7, 0]"
+1795202275.62,PLACE,6.681,0.981,42.0,0.06,"carrying the red cube to the left line (nearer, robot +0.060 m off centre)"
+1795202277.54,PLACE,6.681,0.981,41.3,0.06,0.001 m to the lane edge: arm to the place pose
+1795202279.83,PLACE,6.681,0.981,41.1,0.06,"put down at (0.046, +0.154), 0.045 m beyond the line, jaws lifted clear"
+1795202279.93,PLACE,6.681,0.981,41.1,0.06,"placed at (0.046, +0.154)"
+1795202279.93,PLACE,6.681,0.981,41.1,0.06,1 cube(s) cleared - straight on to the next one
+1795202280.04,CRUISE,6.689,0.98,41.1,0.055,vx 0.08 vy -0.07 wz -0.02 | vision age 0.14 s | no cube in the lane
+1795202282.08,CRUISE,6.847,1.042,40.1,-0.0,vx 0.08 vy +0.00 wz +0.01 | vision age 0.96 s | no cube in the lane
+1795202283.32,CRUISE,6.918,1.101,40.2,-0.002,stopped: cube (blue cube at 0.27 m now (vision age 2.26 s))
+1795202283.32,APPROACH,6.918,1.101,40.2,-0.002,blue cube: driving to it while the arm tracks it
+1795202283.97,APPROACH,6.963,1.102,33.3,-0.024,blue cube 0.099 m from the pick spot (seen 0 times while driving): live looks
+1795202287.48,APPROACH,6.967,1.102,33.3,-0.027,live look 1: blue cube not in view (estimate 0.248 m ahead): backing up 0.08 m (1/2)
+1795202292.18,APPROACH,6.906,1.066,30.8,-0.027,live look 2: blue cube not in view (estimate 0.322 m ahead): backing up 0.08 m (2/2)
+1795202296.0,APPROACH,6.846,1.031,30.4,-0.027,"live look 3: blue cube at (0.392, -0.084) NOT seen (last estimate), base 0.231 m from the pick spot (lane edge: the arm reaches sideways)"
+1795202296.0,PICK,6.846,1.031,30.4,-0.027,"blue cube at (0.392, -0.084) base_link, z -0.039"
+1795202296.14,ABORT,6.846,1.031,30.4,-0.027,no IK solution for the pick

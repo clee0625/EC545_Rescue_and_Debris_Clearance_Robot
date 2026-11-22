@@ -1,0 +1,10 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795201473.83,INIT,1.209,0.115,-1.4,nan,"arm to the boot pose, gripper open"
+1795201475.82,LOOK,1.209,0.115,-1.3,0.032,"lane ok True offset -0.0185 heading 1.29 width 0.3417 | target None | cubes: blue (0.52, -0.14) IN | flags: -"
+1795201475.83,APPROACH,1.209,0.115,-1.3,0.032,blue cube: driving to it while the arm tracks it
+1795201479.64,APPROACH,1.496,0.04,-0.1,-0.043,blue cube 0.079 m away (seen 0 times while driving): arm to pre-grasp
+1795201480.49,PICK,1.556,0.022,-0.4,-0.06,"blue cube at (0.173, -0.059) base_link, z -0.041"
+1795201480.96,PICK,1.556,0.022,-0.5,-0.06,wrist not turned (no cube heading or no TF)
+1795201482.56,PLACE,1.556,0.022,-0.7,-0.06,"carrying the blue cube to the right line (nearer, robot -0.060 m off centre)"
+1795201483.57,PLACE,1.556,0.022,-0.7,-0.06,0.002 m to the lane edge: arm to the place pose
+1795201484.11,ABORT,1.556,0.022,-0.4,-0.06,Ctrl+C

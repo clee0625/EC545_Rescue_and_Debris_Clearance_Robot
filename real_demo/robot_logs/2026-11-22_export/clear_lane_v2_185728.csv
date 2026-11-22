@@ -1,0 +1,7 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795201049.72,INIT,6.261,-0.581,-9.6,nan,"arm to the boot pose, gripper open"
+1795201056.34,LOOK,6.261,-0.581,-9.8,0.004,"lane ok True offset -0.0121 heading -0.67 width 0.3408 | target None | cubes: green (0.73, -0.09) IN | flags: -"
+1795201059.78,CRUISE,6.527,-0.634,-10.7,0.005,vx 0.08 vy -0.04 wz -0.02 | lane offset -0.012 heading -0.7 | green cube at 0.73 m
+1795201064.11,CRUISE,6.867,-0.707,-11.3,-0.008,vx 0.08 vy -0.04 wz -0.01 | lane offset +0.005 heading -0.2 | green cube at 0.51 m
+1795201067.68,CRUISE,7.15,-0.757,-11.7,-0.023,vx 0.08 vy +0.04 wz +0.01 | lane offset +0.027 heading +0.3 | red cube at 0.59 m
+1795201071.33,ABORT,7.431,-0.79,-11.2,-0.0,Ctrl+C

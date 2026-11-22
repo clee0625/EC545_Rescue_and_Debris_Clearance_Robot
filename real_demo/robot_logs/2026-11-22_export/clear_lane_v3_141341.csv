@@ -1,0 +1,12 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+2.41,MODE,0.001,-0.0,0.0,nan,"no lane tape: survey, pick the 0.40 m route with the fewest cubes, clear it"
+3.31,SURVEY,0.001,-0.0,0.0,nan,"look at 0.7 m -25 deg: 38 cubes in view, 36 new (36 mapped)"
+4.24,SURVEY,0.001,-0.0,0.0,nan,"look at 0.7 m +0 deg: 31 cubes in view, 6 new (42 mapped)"
+5.18,SURVEY,0.001,-0.0,0.0,nan,"look at 0.7 m +25 deg: 29 cubes in view, 13 new (55 mapped)"
+6.34,SURVEY,0.001,-0.0,0.0,nan,"look at 1.1 m -25 deg: 38 cubes in view, 0 new (55 mapped)"
+7.24,SURVEY,0.001,-0.0,0.0,nan,"look at 1.1 m +0 deg: 31 cubes in view, 0 new (55 mapped)"
+8.18,SURVEY,0.001,-0.0,0.0,nan,"look at 1.1 m +25 deg: 29 cubes in view, 0 new (55 mapped)"
+8.18,SURVEY,0.001,-0.0,0.0,nan,"6 looks, 55 cubes mapped, 5.8 s (sim)"
+8.18,CHOOSE,0.001,-0.0,0.0,nan,"route +20 deg (6 cube(s)) | cubes per route: -30:17, -20:15, -10:15, +0:12, +10:9, +20:6, +30:7"
+8.18,CHECK,0.001,-0.0,0.0,nan,truth: cheapest route +20 deg with 6 cube(s); chosen +20 deg has 6 in truth -> OK
+8.18,CHECK,0.001,-0.0,0.0,nan,"map: 55 cubes mapped, truth 64 | found 55, missed 9, extra 0 | error mean 0.2 cm, max 0.5 cm"

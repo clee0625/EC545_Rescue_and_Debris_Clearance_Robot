@@ -1,0 +1,59 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795200394.24,INIT,0.0,0.0,-3.8,nan,"arm to the boot pose, gripper open"
+1795200399.54,LOOK,0.0,0.0,-3.9,0.003,"lane ok True offset -0.0237 heading -1.92 width 0.34 | target None | cubes: green (0.60, -0.12) IN, blue (0.93, +0.05) IN | flags: -"
+1795200399.54,APPROACH,0.0,0.0,-3.9,0.003,green cube at 0.60 m: step toward it
+1795200407.38,LOOK,0.13,-0.055,-6.4,-0.034,"lane ok True offset 0.045 heading 1.06 width 0.3409 | target None | cubes: green (0.50, -0.06) IN, blue (0.83, +0.13) IN | flags: -"
+1795200407.39,APPROACH,0.13,-0.055,-6.4,-0.034,green cube at 0.50 m: step toward it
+1795200414.58,LOOK,0.216,-0.089,-5.5,-0.056,"lane ok True offset 0.0553 heading -0.11 width 0.3414 | target None | cubes: green (0.42, -0.05) IN, blue (0.75, +0.14) IN | flags: -"
+1795200414.59,APPROACH,0.216,-0.089,-5.5,-0.056,green cube at 0.42 m: tracking it with the arm camera
+1795200420.63,APPROACH,0.216,-0.089,-5.7,-0.054,"green cube at (0.429, -0.052), 0.265 m to go (lane edge: the arm will reach sideways)"
+1795200429.5,APPROACH,0.357,-0.108,-6.9,-0.058,"green cube at (0.297, -0.029), 0.131 m to go (lane edge: the arm will reach sideways)"
+1795200438.75,APPROACH,0.478,-0.125,-6.6,-0.061,"green cube at (0.189, -0.025), 0.024 m to go (lane edge: the arm will reach sideways)"
+1795200444.61,APPROACH,0.492,-0.127,-6.4,-0.061,"green cube at (0.179, -0.020), 0.014 m to go (lane edge: the arm will reach sideways)"
+1795200450.75,APPROACH,0.497,-0.127,-6.3,-0.061,"green cube at (0.174, -0.020), 0.009 m to go (lane edge: the arm will reach sideways)"
+1795200450.75,PICK,0.497,-0.127,-6.3,-0.061,"green cube at (0.174, -0.020) base_link, z -0.039"
+1795200454.01,PLACE,0.497,-0.127,-6.5,-0.061,"carrying the green cube to the right line (nearer, robot -0.061 m off centre)"
+1795200458.92,PLACE,0.497,-0.127,-6.6,-0.061,"drop spot (0.045, -0.154) robot frame, body 0.000 m from its lane limit"
+1795200463.63,PLACE,0.497,-0.127,-6.6,-0.061,"placed at (0.045, -0.154), 1 cube(s) cleared"
+1795200467.81,LOOK,0.497,-0.127,-6.7,-0.079,"lane ok True offset 0.1021 heading 2.15 width 0.344 | target None | cubes: red (0.90, +0.22) IN, blue (0.49, +0.18) IN | flags: -"
+1795200467.81,APPROACH,0.497,-0.127,-6.7,-0.079,blue cube at 0.49 m: step toward it
+1795200474.11,LOOK,0.586,-0.018,-3.7,0.004,"lane ok True offset -0.0192 heading -1.46 width 0.3445 | target None | cubes: red (0.83, +0.08) IN, blue (0.42, +0.07) IN | flags: -"
+1795200474.12,APPROACH,0.586,-0.018,-3.7,0.004,blue cube at 0.42 m: tracking it with the arm camera
+1795200479.12,APPROACH,0.586,-0.018,-3.8,0.001,"blue cube at (0.419, +0.073), 0.261 m to go (lane edge: the arm will reach sideways)"
+1795200486.69,APPROACH,0.724,0.004,-4.7,0.04,"blue cube at (0.304, +0.042), 0.141 m to go (lane edge: the arm will reach sideways)"
+1795200495.58,APPROACH,0.856,0.014,-4.3,0.06,"blue cube at (0.190, +0.018), 0.025 m to go (lane edge: the arm will reach sideways)"
+1795200503.83,APPROACH,0.872,0.013,-4.4,0.06,"blue cube at (0.178, +0.017), 0.013 m to go (lane edge: the arm will reach sideways)"
+1795200510.75,APPROACH,0.875,0.013,-4.5,0.061,"blue cube at (0.175, +0.017), 0.010 m to go (lane edge: the arm will reach sideways)"
+1795200510.75,PICK,0.875,0.013,-4.5,0.061,"blue cube at (0.175, +0.017) base_link, z -0.039"
+1795200514.0,PLACE,0.875,0.013,-4.6,0.061,"carrying the blue cube to the left line (nearer, robot +0.061 m off centre)"
+1795200518.85,PLACE,0.875,0.013,-4.6,0.061,"drop spot (0.044, +0.154) robot frame, body 0.000 m from its lane limit"
+1795200523.58,PLACE,0.875,0.013,-4.6,0.061,"placed at (0.044, +0.154), 2 cube(s) cleared"
+1795200529.3,LOOK,0.875,0.013,-4.7,0.065,"lane ok True offset -0.078 heading -1.22 width 0.3464 | target None | cubes: red (0.58, +0.03) IN | flags: -"
+1795200529.33,APPROACH,0.875,0.013,-4.7,0.065,red cube at 0.58 m: step toward it
+1795200535.06,LOOK,1.015,-0.002,-6.3,0.064,"lane ok True offset -0.0557 heading 0.8 width 0.3491 | target None | cubes: red (0.45, +0.05) IN | flags: -"
+1795200535.06,APPROACH,1.015,-0.002,-6.3,0.064,red cube at 0.45 m: step toward it
+1795200542.07,LOOK,1.06,-0.005,-6.1,0.066,"lane ok True offset -0.059 heading 0.64 width 0.3494 | target None | cubes: red (0.42, +0.04) IN | flags: -"
+1795200542.07,APPROACH,1.06,-0.005,-6.1,0.066,red cube at 0.42 m: tracking it with the arm camera
+1795200547.13,APPROACH,1.06,-0.005,-6.2,0.071,"red cube at (0.422, +0.055), 0.259 m to go (lane edge: the arm will reach sideways)"
+1795200556.7,APPROACH,1.2,-0.015,-3.4,0.069,"red cube at (0.293, +0.040), 0.128 m to go (lane edge: the arm will reach sideways)"
+1795200565.71,APPROACH,1.319,-0.024,-3.5,0.067,"red cube at (0.188, +0.038), 0.023 m to go (lane edge: the arm will reach sideways)"
+1795200574.62,APPROACH,1.333,-0.025,-3.1,0.067,"red cube at (0.174, +0.034), 0.009 m to go (lane edge: the arm will reach sideways)"
+1795200574.64,PICK,1.333,-0.025,-3.1,0.067,"red cube at (0.174, +0.034) base_link, z -0.039"
+1795200577.97,PLACE,1.333,-0.025,-3.6,0.067,"carrying the red cube to the left line (nearer, robot +0.067 m off centre)"
+1795200582.6,PLACE,1.333,-0.025,-3.7,0.067,"drop spot (0.044, +0.154) robot frame, body 0.000 m from its lane limit"
+1795200587.35,PLACE,1.333,-0.025,-3.7,0.067,"placed at (0.044, +0.154), 3 cube(s) cleared"
+1795200594.38,LOOK,1.333,-0.025,-3.8,0.077,lane ok True offset -0.0764 heading 0.06 width 0.3522 | target None | cubes: none | flags: -
+1795200594.38,FOLLOW,1.333,-0.025,-3.8,0.077,step 0.15 m toward the lane centre (offset -0.076 m)
+1795200599.44,LOOK,1.469,-0.106,-3.4,0.028,lane ok True offset -0.0289 heading -0.12 width 0.353 | target None | cubes: none | flags: -
+1795200599.44,FOLLOW,1.469,-0.106,-3.4,0.028,step 0.15 m toward the lane centre (offset -0.029 m)
+1795200606.94,LOOK,1.608,-0.142,-4.0,-0.01,lane ok True offset 0.0102 heading -0.0 width 0.3535 | target None | cubes: none | flags: -
+1795200606.94,FOLLOW,1.608,-0.142,-4.0,-0.01,step 0.15 m toward the lane centre (offset +0.010 m)
+1795200614.11,LOOK,1.749,-0.142,-3.4,-0.018,lane ok True offset 0.007 heading -1.97 width 0.354 | target None | cubes: none | flags: -
+1795200614.11,FOLLOW,1.749,-0.142,-3.4,-0.018,step 0.15 m toward the lane centre (offset +0.007 m)
+1795200619.84,LOOK,1.889,-0.143,-5.0,-0.006,lane ok True offset -0.0101 heading 3.88 width None | target None | cubes: none | flags: one_line (left only): centre from the nominal 0.40 m width
+1795200619.84,FOLLOW,1.889,-0.143,-5.0,-0.006,step 0.15 m toward the lane centre (offset -0.010 m)
+1795200625.7,LOOK,2.028,-0.165,-5.5,-0.015,lane ok False offset None heading None width None | target None | cubes: none | flags: no blue line along the robot's heading
+1795200625.7,FOLLOW,2.028,-0.165,-5.5,-0.015,step 0.15 m toward the lane centre (offset +0.000 m)
+1795200629.93,LOOK,2.167,-0.179,-5.5,-0.015,lane ok False offset None heading None width None | target None | cubes: none | flags: no blue line along the robot's heading
+1795200629.93,FOLLOW,2.167,-0.179,-5.5,-0.015,step 0.15 m toward the lane centre (offset +0.000 m)
+1795200631.26,ABORT,2.291,-0.191,-5.9,-0.016,Ctrl+C

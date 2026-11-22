@@ -1,0 +1,2 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+4.84,MODE,0.001,-0.0,0.0,-0.0,no lane tape: clearing a 0.40 m corridor straight ahead until no cubes

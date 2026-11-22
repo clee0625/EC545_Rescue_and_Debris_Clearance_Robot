@@ -1,0 +1,6 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+3.04,MODE,0.001,-0.0,0.0,nan,"no lane tape: survey, pick the 0.40 m route with the fewest cubes, clear it"
+19.24,SURVEY,0.001,-0.0,0.0,nan,"15 looks, 10 cubes mapped"
+19.24,CHOOSE,0.001,-0.0,0.0,nan,"route +30 deg (0 cube(s)) | cubes per route: -30:6, -20:7, -10:7, +0:5, +10:4, +20:2, +30:0"
+19.24,CHECK,0.001,-0.0,0.0,nan,truth: cheapest route +20 deg with 6 cube(s); chosen +30 deg has 7 in truth -> WRONG ROUTE
+19.24,CHECK,0.001,-0.0,0.0,nan,"survey: 10 cubes mapped, truth: 64 cubes in the arena"

@@ -1,0 +1,29 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795203154.53,INIT,0.0,0.0,-3.0,nan,"arm to the boot pose, gripper open"
+1795203157.94,LOOK,0.0,0.0,-3.1,0.01,"lane ok True offset 0.0526 heading 6.1 width 0.342 | target None | cubes: red (0.53, +0.15) IN | flags: -"
+1795203157.95,APPROACH,0.0,0.0,-3.1,0.01,red cube: driving to it while the arm tracks it
+1795203161.34,APPROACH,0.293,0.056,2.6,0.051,red cube 0.083 m from the pick spot (seen 0 times while driving): live looks
+1795203163.89,APPROACH,0.295,0.057,2.4,0.052,"live look 1 (aimed look): red cube at (0.281, +0.077), base 0.118 m from the pick spot (lane edge: the arm reaches sideways)"
+1795203170.22,APPROACH,0.402,0.072,2.8,0.061,"live look 2 (aimed look): red cube at (0.188, +0.065), base 0.023 m from the pick spot (lane edge: the arm reaches sideways)"
+1795203173.79,APPROACH,0.415,0.073,2.5,0.062,"live look 3 (aimed look): red cube at (0.175, +0.064), base 0.011 m from the pick spot (lane edge: the arm reaches sideways)"
+1795203173.79,PICK,0.415,0.073,2.5,0.062,"red cube at (0.175, +0.064) base_link, z -0.039"
+1795203179.88,PICK,0.415,0.073,2.4,0.062,"no IK solution for the pick at (0.175, +0.064): back to LOOK"
+1795203183.59,LOOK,0.415,0.073,2.3,0.045,"lane ok True offset -0.0645 heading -1.91 width 0.3451 | target None | cubes: blue (0.57, -0.14) IN | flags: -"
+1795203183.59,APPROACH,0.415,0.073,2.3,0.045,blue cube: driving to it while the arm tracks it
+1795203187.45,APPROACH,0.736,-0.01,0.3,-0.04,blue cube 0.094 m from the pick spot (seen 0 times while driving): live looks
+1795203191.41,APPROACH,0.75,-0.014,0.7,-0.044,"live look 1 (aimed look): blue cube at (0.269, -0.043), base 0.107 m from the pick spot (lane edge: the arm reaches sideways)"
+1795203198.98,APPROACH,0.846,-0.031,-0.2,-0.062,"live look 2 (aimed look): blue cube at (0.187, -0.019), base 0.022 m from the pick spot (lane edge: the arm reaches sideways)"
+1795203204.58,APPROACH,0.858,-0.032,-0.7,-0.063,"live look 3 (aimed look): blue cube at (0.176, -0.017), base 0.011 m from the pick spot (lane edge: the arm reaches sideways)"
+1795203204.58,PICK,0.858,-0.032,-0.7,-0.063,"blue cube at (0.176, -0.017) base_link, z -0.039"
+1795203210.65,PICK,0.858,-0.032,-1.1,-0.063,"no IK solution for the pick at (0.176, -0.017): back to LOOK"
+1795203213.91,LOOK,0.858,-0.032,-1.1,-0.059,"lane ok True offset 0.0708 heading 1.26 width 0.3464 | target None | cubes: green (0.49, +0.09) IN | flags: -"
+1795203213.91,APPROACH,0.858,-0.032,-1.1,-0.059,green cube: driving to it while the arm tracks it
+1795203216.59,APPROACH,1.089,0.025,-0.7,-0.002,green cube 0.095 m from the pick spot (seen 0 times while driving): live looks
+1795203220.87,APPROACH,1.088,0.025,-1.0,-0.023,"live look 1 (aimed look): green cube at (0.275, +0.043), base 0.119 m from the pick spot"
+1795203227.73,APPROACH,1.19,0.063,-1.0,0.007,"live look 2 (aimed look): green cube at (0.182, +0.010), base 0.021 m from the pick spot"
+1795203232.42,APPROACH,1.2,0.07,-1.2,0.013,"live look 3 (aimed look): green cube at (0.179, +0.006), base 0.015 m from the pick spot"
+1795203238.16,APPROACH,1.205,0.073,-1.3,0.016,"live look 4 (aimed look): green cube at (0.174, +0.002), base 0.010 m from the pick spot"
+1795203238.16,PICK,1.205,0.073,-1.3,0.016,"green cube at (0.174, +0.002) base_link, z -0.039"
+1795203244.2,PICK,1.205,0.073,-1.6,0.016,"no IK solution for the pick at (0.174, +0.002): back to LOOK"
+1795203247.47,LOOK,1.205,0.073,-1.6,0.027,lane ok True offset -0.0215 heading 0.53 width 0.3508 | target None | cubes: none | flags: -
+1795203248.69,ABORT,1.327,0.046,-1.0,0.002,Ctrl+C

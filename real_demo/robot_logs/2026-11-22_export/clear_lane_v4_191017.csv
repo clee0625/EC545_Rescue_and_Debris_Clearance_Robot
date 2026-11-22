@@ -1,0 +1,75 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795201819.31,INIT,3.883,0.203,3.2,nan,"arm to the boot pose, gripper open"
+1795201823.17,LOOK,3.883,0.203,3.2,0.007,"lane ok True offset -0.0156 heading -0.83 width 0.3413 | target None | cubes: blue (0.61, -0.15) IN | flags: -"
+1795201823.17,APPROACH,3.883,0.203,3.2,0.007,blue cube: driving to it while the arm tracks it
+1795201827.62,APPROACH,4.231,0.164,2.1,-0.047,blue cube 0.097 m from the pick spot (seen 0 times while driving): live looks
+1795201831.78,APPROACH,4.234,0.164,1.7,-0.048,"live look 1: blue cube at (0.290, -0.103), base 0.125 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201836.91,APPROACH,4.349,0.155,2.3,-0.061,"live look 2: blue cube at (0.192, -0.091), base 0.027 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201841.71,APPROACH,4.365,0.155,3.0,-0.062,"live look 3: blue cube at (0.179, -0.089), base 0.015 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201845.9,APPROACH,4.37,0.155,3.1,-0.062,"live look 4: blue cube at (0.175, -0.087), base 0.011 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201845.9,PICK,4.37,0.155,3.1,-0.062,"blue cube at (0.175, -0.087) base_link, z -0.039"
+1795201847.55,PICK,4.37,0.155,3.1,-0.062,wrist turned +44 deg to grip the faces (servo 5 -> 689)
+1795201848.3,PICK,4.37,0.155,3.1,-0.062,"grasp pose commanded [359, 140, 438, 187, 689] | real [355, 141, 436, 172, 685] | real - commanded [-4, 1, -2, -15, -3]"
+1795201849.25,PLACE,4.37,0.155,3.0,-0.062,"carrying the blue cube to the right line (nearer, robot -0.062 m off centre)"
+1795201851.24,PLACE,4.37,0.155,3.2,-0.062,0.000 m to the lane edge: arm to the place pose
+1795201853.53,PLACE,4.37,0.155,3.4,-0.062,"put down at (0.043, -0.155), 0.045 m beyond the line, jaws lifted clear"
+1795201853.63,PLACE,4.37,0.155,3.4,-0.062,"placed at (0.043, -0.155)"
+1795201853.63,PLACE,4.37,0.155,3.4,-0.062,1 cube(s) cleared - straight on to the next one
+1795201853.79,CRUISE,4.377,0.164,3.2,-0.054,vx 0.08 vy +0.07 wz -0.02 | vision age 0.19 s | no cube in the lane
+1795201855.84,CRUISE,4.537,0.224,2.7,0.0,vx 0.08 vy -0.00 wz -0.01 | vision age 0.74 s | no cube in the lane
+1795201857.85,CRUISE,4.699,0.231,2.2,-0.0,vx 0.08 vy +0.00 wz +0.00 | vision age 0.74 s | no cube in the lane
+1795201858.48,CRUISE,4.743,0.233,2.8,-0.015,stopped: cube (green cube at 0.37 m now (vision age 3.33 s))
+1795201858.48,APPROACH,4.743,0.233,2.8,-0.015,green cube: driving to it while the arm tracks it
+1795201860.1,APPROACH,4.856,0.283,3.0,0.03,green cube 0.097 m from the pick spot (seen 0 times while driving): live looks
+1795201864.53,APPROACH,4.859,0.284,3.6,0.032,"live look 1: green cube at (0.290, +0.144), base 0.126 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201870.55,APPROACH,4.97,0.32,2.9,0.062,"live look 2: green cube at (0.189, +0.118), base 0.024 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201875.08,APPROACH,4.984,0.322,2.9,0.063,"live look 3: green cube at (0.180, +0.115), base 0.014 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201879.23,APPROACH,4.988,0.322,2.9,0.064,"live look 4: green cube at (0.176, +0.115), base 0.010 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201879.24,PICK,4.988,0.322,2.9,0.064,"green cube at (0.176, +0.115) base_link, z -0.039"
+1795201880.86,PICK,4.988,0.322,2.9,0.064,wrist turned -38 deg to grip the faces (servo 5 -> 346)
+1795201881.63,PICK,4.988,0.322,2.9,0.064,"grasp pose commanded [671, 146, 418, 235, 346] | real [674, 153, 412, 222, 347] | real - commanded [3, 7, -6, -13, 0]"
+1795201882.66,PLACE,4.988,0.322,3.0,0.064,"carrying the green cube to the left line (nearer, robot +0.064 m off centre)"
+1795201883.77,PLACE,4.988,0.322,3.1,0.064,0.001 m to the lane edge: arm to the place pose
+1795201886.05,PLACE,4.988,0.322,3.4,0.064,"put down at (0.046, +0.154), 0.045 m beyond the line, jaws lifted clear"
+1795201886.14,PLACE,4.988,0.322,3.4,0.064,"placed at (0.046, +0.154)"
+1795201886.14,PLACE,4.988,0.322,3.4,0.064,2 cube(s) cleared - straight on to the next one
+1795201886.25,CRUISE,4.992,0.318,3.5,0.059,vx 0.08 vy -0.07 wz -0.02 | vision age 0.17 s | no cube in the lane
+1795201888.26,CRUISE,5.15,0.266,2.5,0.0,vx 0.08 vy -0.00 wz +0.00 | vision age 0.71 s | no cube in the lane
+1795201890.27,CRUISE,5.313,0.273,2.0,-0.0,vx 0.08 vy +0.00 wz +0.02 | vision age 0.71 s | no cube in the lane
+1795201890.75,CRUISE,5.346,0.274,2.1,-0.009,stopped: cube (red cube at 0.19 m now (vision age 3.17 s))
+1795201890.75,APPROACH,5.346,0.274,2.1,-0.009,red cube: driving to it while the arm tracks it
+1795201894.16,APPROACH,5.462,0.063,16.7,-0.232,red cube 0.061 m from the pick spot (seen 0 times while driving): live looks
+1795201900.97,APPROACH,5.48,0.038,19.3,-0.258,"live look 1: red cube at (0.101, +0.116) NOT seen (last estimate), base 0.212 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201906.99,APPROACH,5.406,0.157,6.4,-0.132,"live look 2: red cube at (0.167, +0.034), base 0.063 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201916.73,APPROACH,5.402,0.211,7.5,-0.077,"live look 3: red cube at (0.167, -0.025), base 0.009 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201916.74,PICK,5.402,0.211,7.5,-0.077,"red cube at (0.167, -0.025) base_link, z -0.039"
+1795201918.16,PICK,5.402,0.211,7.7,-0.077,wrist turned +3 deg to grip the faces (servo 5 -> 515)
+1795201918.91,PICK,5.402,0.211,7.6,-0.077,"grasp pose commanded [451, 242, 232, 275, 515] | real [454, 240, 231, 270, 512] | real - commanded [3, -2, -1, -5, -2]"
+1795201919.94,PLACE,5.402,0.211,7.6,-0.077,"carrying the red cube to the right line (nearer, robot -0.077 m off centre)"
+1795201922.45,PLACE,5.402,0.211,6.8,-0.077,0.009 m to the lane edge: arm to the place pose
+1795201924.76,PLACE,5.402,0.211,6.3,-0.077,"put down at (0.043, -0.145), 0.045 m beyond the line, jaws lifted clear"
+1795201924.86,PLACE,5.402,0.211,6.3,-0.077,"placed at (0.043, -0.145)"
+1795201924.86,PLACE,5.402,0.211,6.3,-0.077,3 cube(s) cleared - straight on to the next one
+1795201925.08,CRUISE,5.414,0.228,6.2,-0.062,vx 0.08 vy +0.07 wz -0.01 | vision age 0.31 s | no cube in the lane
+1795201927.08,CRUISE,5.566,0.305,4.7,-0.001,vx 0.08 vy +0.00 wz +0.02 | vision age 0.88 s | no cube in the lane
+1795201929.1,CRUISE,5.744,0.353,9.0,-0.033,vx 0.14 vy +0.07 wz +0.11 | vision age 2.29 s | no cube in the lane
+1795201931.11,CRUISE,5.905,0.414,9.2,-0.0,vx 0.08 vy +0.00 wz +0.01 | vision age 2.29 s | no cube in the lane
+1795201932.22,CRUISE,5.984,0.428,10.0,-0.067,stopped: cube (red cube at 0.06 m now (vision age 3.56 s))
+1795201932.22,APPROACH,5.984,0.428,10.0,-0.067,red cube: driving to it while the arm tracks it
+1795201936.1,APPROACH,5.791,0.345,26.9,-0.1,red cube 0.100 m from the pick spot (seen 0 times while driving): live looks
+1795201940.09,APPROACH,5.791,0.345,25.1,-0.1,"live look 1: red cube at (0.306, -0.070), base 0.152 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201947.16,APPROACH,5.917,0.407,14.8,-0.071,"live look 2: red cube at (0.195, -0.025), base 0.030 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201951.58,APPROACH,5.937,0.414,14.7,-0.069,"live look 3: red cube at (0.179, -0.025), base 0.014 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201955.89,APPROACH,5.941,0.415,15.2,-0.069,"live look 4: red cube at (0.175, -0.026), base 0.011 m from the pick spot (lane edge: the arm reaches sideways)"
+1795201955.9,PICK,5.941,0.415,15.2,-0.069,"red cube at (0.175, -0.026) base_link, z -0.039"
+1795201957.36,PICK,5.941,0.415,15.3,-0.069,wrist turned +5 deg to grip the faces (servo 5 -> 526)
+1795201958.12,PICK,5.941,0.415,15.2,-0.069,"grasp pose commanded [453, 216, 286, 246, 526] | real [451, 214, 286, 238, 524] | real - commanded [-2, -2, 0, -8, -1]"
+1795201959.08,PLACE,5.941,0.415,15.1,-0.069,"carrying the red cube to the right line (nearer, robot -0.069 m off centre)"
+1795201960.07,PLACE,5.941,0.415,15.2,-0.069,0.000 m to the lane edge: arm to the place pose
+1795201962.36,PLACE,5.941,0.415,15.5,-0.069,"put down at (0.042, -0.154), 0.045 m beyond the line, jaws lifted clear"
+1795201962.45,PLACE,5.941,0.415,15.6,-0.069,"placed at (0.042, -0.154)"
+1795201962.45,PLACE,5.941,0.415,15.6,-0.069,4 cube(s) cleared - straight on to the next one
+1795201962.56,CRUISE,5.942,0.42,15.6,-0.065,vx 0.08 vy +0.07 wz -0.03 | vision age 0.16 s | no cube in the lane
+1795201964.61,CRUISE,6.086,0.523,13.7,-0.0,vx 0.08 vy +0.00 wz +0.02 | vision age 0.77 s | no cube in the lane
+1795201966.67,CRUISE,6.243,0.564,14.4,-0.0,vx 0.08 vy +0.00 wz -0.00 | vision age 2.38 s | no cube in the lane
+1795201967.59,ABORT,6.31,0.581,14.6,0.0,Ctrl+C
