@@ -1,0 +1,54 @@
+speed x0.75: cruise 0.21, approach/carry 0.09, go-to 0.19 m/s
+--real: this drives the REAL wheels. Robot on the floor, clear lane, one person at the switch.
+type YES to continue: real robot: gripper open 201 / close 400
+recording snapshots to /home/ubuntu/ec545/simulation/mission/rec_v5_213153
+[INIT    ] arm to the boot pose, gripper open
+[LOOK    ] lane ok True offset -0.0163 heading -1.91 width 0.3682 | target None | cubes: red (0.63, -0.11) IN | flags: -
+[APPROACH] red cube: driving to it while the arm tracks it
+[APPROACH] red cube 0.144 m from the pick spot (seen 0 times while driving): live looks
+[APPROACH] live look 1 (aimed look): red cube at (0.353, -0.052), base 0.188 m from the pick spot (lane edge: the arm reaches sideways)
+[APPROACH] live look 2 (aimed look): red cube at (0.214, -0.043), base 0.050 m from the pick spot (lane edge: the arm reaches sideways)
+[APPROACH] live look 3 (aimed look): red cube at (0.172, -0.036), base 0.007 m from the pick spot (lane edge: the arm reaches sideways)
+[PICK    ] red cube at (0.172, -0.036) base_link, z -0.039
+[PICK    ] wrist turned -5 deg to grip the faces (servo 5 -> 527) | cube side 70 deg, jaws close along 75 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> 0.11 rad
+[PICK    ] grasp pose commanded [435, 218, 281, 249, 527] | real [436, 217, 280, 241, 525] | real - commanded [1, -1, -1, -8, -1]
+[PICK    ] gripper commanded 400 | real 383.0 | real - commanded -17 | temperature 25.0 C (real near the command = little squeeze; ~12 below = the hold measured on 2026-11-16)
+[PLACE   ] carrying the red cube to the right line (nearer, robot -0.047 m off centre)
+[PLACE   ] 0.000 m to the lane edge: arm to the place pose
+[PLACE   ] put down at (0.047, -0.178), 0.045 m beyond the line, jaws lifted clear
+[PLACE   ] placed at (0.047, -0.178)
+[PLACE   ] 1 cube(s) cleared - straight on to the next one
+[LOOK    ] lane ok True offset 0.0881 heading 2.95 width 0.3692 | target None | cubes: green (0.66, +0.19) IN | flags: -
+[APPROACH] green cube: driving to it while the arm tracks it
+[APPROACH] green cube 0.149 m from the pick spot (seen 0 times while driving): live looks
+[APPROACH] live look 1 (aimed look): green cube at (0.328, +0.092), base 0.164 m from the pick spot (lane edge: the arm reaches sideways)
+[APPROACH] live look 2 (aimed look): green cube at (0.195, +0.079), base 0.029 m from the pick spot (lane edge: the arm reaches sideways)
+[APPROACH] live look 3 (aimed look): green cube at (0.164, +0.079), base 0.000 m from the pick spot (lane edge: the arm reaches sideways)
+[PICK    ] green cube at (0.164, +0.079) base_link, z -0.039
+[PICK    ] wrist turned -29 deg to grip the faces (servo 5 -> 625) | cube side 5 deg, jaws close along 124 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> 0.52 rad
+[PICK    ] grasp pose commanded [639, 166, 387, 195, 625] | real [634, 163, 388, 185, 623] | real - commanded [-5, -3, 1, -10, -2]
+[PICK    ] gripper commanded 400 | real 387.0 | real - commanded -13 | temperature 26.0 C (real near the command = little squeeze; ~12 below = the hold measured on 2026-11-16)
+[PLACE   ] carrying the green cube to the left line (nearer, robot +0.051 m off centre)
+[PLACE   ] 0.000 m to the lane edge: arm to the place pose
+[PLACE   ] put down at (0.047, +0.178), 0.045 m beyond the line, jaws lifted clear
+[PLACE   ] placed at (0.047, +0.178)
+[PLACE   ] 2 cube(s) cleared - straight on to the next one
+[LOOK    ] lane ok True offset -0.0536 heading -3.0 width 0.3691 | target None | cubes: blue (0.80, -0.16) IN | flags: -
+[CRUISE  ] stopped: cube (blue cube at 0.66 m now (vision age 4.40 s))
+[APPROACH] blue cube: driving to it while the arm tracks it
+[APPROACH] blue cube 0.136 m from the pick spot (seen 0 times while driving): live looks
+[APPROACH] live look 1 (aimed look): blue cube at (0.346, -0.012), base 0.181 m from the pick spot
+[APPROACH] live look 2 (aimed look): blue cube at (0.209, -0.007), base 0.044 m from the pick spot
+[APPROACH] live look 3 (aimed look): blue cube at (0.176, +0.002), base 0.011 m from the pick spot
+[PICK    ] blue cube at (0.176, +0.002) base_link, z -0.039
+[PICK    ] wrist turned -3 deg to grip the faces (servo 5 -> 516) | cube side 89 deg, jaws close along 92 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> 0.07 rad
+[PICK    ] grasp pose commanded [503, 223, 272, 253, 516] | real [500, 221, 272, 246, 515] | real - commanded [-3, -2, 0, -7, 0]
+[PICK    ] gripper commanded 400 | real 373.0 | real - commanded -27 | temperature 26.0 C (real near the command = little squeeze; ~12 below = the hold measured on 2026-11-16)
+[PLACE   ] carrying the blue cube to the right line (nearer, robot -0.039 m off centre)
+[PLACE   ] 0.011 m to the lane edge: arm to the place pose
+[PLACE   ] put down at (0.041, -0.167), 0.045 m beyond the line, jaws lifted clear
+[PLACE   ] placed at (0.041, -0.167)
+[PLACE   ] 3 cube(s) cleared - straight on to the next one
+[DONE    ] 3 cube(s) cleared (--cubes 3): stopping here
+log: /home/ubuntu/ec545/simulation/mission/clear_lane_v5_213153.csv
+snapshots: /home/ubuntu/ec545/simulation/mission/rec_v5_213153

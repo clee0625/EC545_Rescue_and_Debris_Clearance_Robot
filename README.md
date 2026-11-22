@@ -75,6 +75,7 @@ Same content in two places (kept for now): `InstallationGuide.md` = `simulation/
 | Lane detection (`lane_detect.py`) | Works in sim; 19/19 synthetic cases. Real robot (2026-11-20): lane found at the start (width read 0.34 m); **purple target not detected** (colour range only tuned in sim); 0.9–1.8 s per frame on the Pi at full resolution |
 | Clear-the-lane mission v0 / v1 / v2 (lane tape) | Works in sim: 3/3 cubes cleared, parks in the target box (v1 63.5 s sim vs v0 103 s) |
 | **v4 (real-robot version of v2)** | **Real robot 2026-11-20: 3/3 cubes cleared, `DONE` in ~2 min at `--speed 0.75` (videos).** Not run in sim. Target off (stops after `--cubes 3`). See `simulation/README.md`, v4 |
+| **v5 (v4 + fixes from the 2026-11-22 real runs)** | **Real robot 2026-11-22: 3/3 cubes cleared and parked in the target box in 1 min 39 s (`--park`, `--speed 0.75`).** Not run in sim. Details, findings and open items: `real_demo/RESULTS_2026-11-22.md` |
 | v3 (no tape: survey, cheapest route, cross a debris band) | Runs in sim (2026-11-19): survey maps 63/64 cubes, picks the cheapest route (checked against the truth file), clears it. Open: stops ~0.7 m past the band; clears cubes it could drive around |
 | FSM write-up | v2 in `simulation/mission/FSM.md`; states and owners to decide Fri 2026-11-20 |
 | Isaac Sim GUI on BU SCC | Works (scene only, no ROS 2 bridge on SCC yet) |

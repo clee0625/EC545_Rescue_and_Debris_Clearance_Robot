@@ -1,0 +1,2 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795209955.24,LOOK,0.0,0.0,-1.6,0.007,"lane ok True offset -0.0006 heading 0.64 width 0.3696 | target None | cubes: red (0.56, -0.14) IN | flags: -"
