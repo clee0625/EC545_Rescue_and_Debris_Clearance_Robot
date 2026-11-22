@@ -48,6 +48,16 @@ LANE_COLORS = {  # name: ([(h_lo, h_hi)], s_min, v_min), H 0..180 like OpenCV
     "purple": ([(131, 165)], 80, 40),                                         # (choice) sim purple ~138
     "green": (COLORS["green"][1], COLORS["green"][2], COLORS["green"][3]),
 }
+# 2026-11-22 (CJ): the lane's side lines can be YELLOW tape. Environment variable LANE_COLOR=yellow switches the lane
+# lines to yellow; unset (or blue) = exactly the old behaviour (yellow is then not even looked for). The start line stays
+# blue and the target line purple. Yellow range from the robot's own camera (tape_test/lane_223346.npz): tape H 21-24,
+# S 140-196, V 142-174; floor S 4-26; red tape/cubes H 0-8 / 172-180; green H 50-63.
+YELLOW = ([(15, 35)], 100, 80)
+LANE_COLOR = os.environ.get("LANE_COLOR", "blue").strip().lower()
+if LANE_COLOR not in ("blue", "yellow"):
+    raise SystemExit("LANE_COLOR must be blue or yellow, got %r" % LANE_COLOR)
+if LANE_COLOR == "yellow":
+    LANE_COLORS["yellow"] = YELLOW          # last in the dict: the fits of the other colours are unchanged
 TAPE_H = 0.008        # m, |height above the floor plane| for tape pixels (cubes are 30 mm tall) (choice)
 MAX_RANGE = 2.0       # m from the camera (choice)
 LINE_TOL = 0.015      # m, RANSAC inlier distance (tape is ~2.4-4 cm wide) (choice)
@@ -165,7 +175,7 @@ def detect_lane(rgb, depth, K, T, encoding="32FC1", seed=0):
                                  "p": [round(float(c), 4) for c in ln["p"]], "from_to_x": [
                                      round(float(ln["p"][0] + ln["s0"] * ln["d"][0]), 3),
                                      round(float(ln["p"][0] + ln["s1"] * ln["d"][0]), 3)]})
-    along = [ln for ln in found["blue"] if kind(ln) == "along" and ln["s1"] - ln["s0"] >= MIN_LANE_LINE]
+    along = [ln for ln in found[LANE_COLOR] if kind(ln) == "along" and ln["s1"] - ln["s0"] >= MIN_LANE_LINE]
     if along:
         xs = np.concatenate([[ln["p"][0] + ln["s0"] * ln["d"][0], ln["p"][0] + ln["s1"] * ln["d"][0]] for ln in along])
         x_ref = X_REF if X_REF is not None else float(np.median(xs))
@@ -193,8 +203,10 @@ def detect_lane(rgb, depth, K, T, encoding="32FC1", seed=0):
             flags.append("one_line (%s only): centre from the nominal %.2f m width" % ("left" if left else "right", LANE_W_NOM))
     else:
         res["lane_ok"] = False
-        flags.append("no blue line along the robot's heading")
+        flags.append("no %s line along the robot's heading" % LANE_COLOR)
     cross_p = [ln for ln in found["purple"] if kind(ln) == "cross"]
+    if LANE_COLOR == "yellow":      # 2026-11-22 (CJ): all-yellow floor, no purple: a yellow line ACROSS the lane is the target
+        cross_p += [ln for ln in found["yellow"] if kind(ln) == "cross"]     # (a yellow START line too: clear_lane_v5b TARGET_MIN)
     xs = [x_at_axis(ln) for ln in cross_p]
     xs = [x for x in xs if np.isfinite(x) and x > 0]
     res["target_x"] = round(min(xs), 4) if xs else None
@@ -214,7 +226,7 @@ def lane_lines(lane):
     """The fitted left/right blue lines (dicts with p, d) used for the in-lane test, from detect_lane's 'lines'."""
     out = {}
     for ln in lane.get("lines", []):
-        if ln["color"] != "blue" or ln["kind"] != "along" or ln.get("len", 1.0) < MIN_LANE_LINE:
+        if ln["color"] != LANE_COLOR or ln["kind"] != "along" or ln.get("len", 1.0) < MIN_LANE_LINE:
             continue
         a = math.radians(ln["angle_deg"])
         line = {"p": np.array(ln["p"]), "d": np.array([math.cos(a), math.sin(a)])}
@@ -230,7 +242,7 @@ def lane_lines_all(lane):
     """every blue line running along the robot's heading in a detect_lane result (dicts with p, d)"""
     out = []
     for ln in lane.get("lines", []):
-        if ln["color"] == "blue" and ln["kind"] == "along":
+        if ln["color"] == LANE_COLOR and ln["kind"] == "along":
             a = math.radians(ln["angle_deg"])
             out.append({"p": np.array(ln["p"]), "d": np.array([math.cos(a), math.sin(a)])})
     return out
@@ -317,6 +329,8 @@ def fmt(res):
          f" m ahead | target far end (blue) {res['far_x'] if res['far_x'] is not None else 'not seen'} m" \
          f" | start line (blue) {res['start_x'] if res['start_x'] is not None else 'not seen'} m"
     s += f"\n[LANE] floor pixels blue {res['n_blue']} purple {res['n_purple']} green {res['n_green']} (green ignored)"
+    if LANE_COLOR != "blue":
+        s += f" | lane lines are {LANE_COLOR.upper()}: {res.get('n_' + LANE_COLOR)} floor pixels"
     if res.get("flags"):
         s += "\n[LANE] flags: " + "; ".join(res["flags"])
     return s
@@ -325,7 +339,7 @@ def fmt(res):
 def overlay(rgb, res):
     """Copy of the image: blue tape pixels yellow, purple tape pixels white, green tape pixels black."""
     img = rgb.copy()
-    for color, col in (("blue", (255, 230, 0)), ("purple", (255, 255, 255)), ("green", (0, 0, 0))):
+    for color, col in (("blue", (255, 230, 0)), ("purple", (255, 255, 255)), ("green", (0, 0, 0)), ("yellow", (255, 0, 255))):
         vv, uu = res["_pix"].get(color, ([], []))
         img[vv, uu] = col
     return img
