@@ -33,7 +33,7 @@ real_demo/
 ├── code/                  ← everything that ran on the robot on 2026-11-20 in one flat folder (copies; see code/README.md)
 ├── HANDOFF_SY_2026-11-20.md ← hand-off for SY: status, v4, steps from SSH
 ├── RESULTS_2026-11-22.md   ← real runs of 2026-11-22: v5, run table, what the logs showed, open items
-├── robot_logs/            ← logs and snapshots exported from the robot (2026-11-22_export: 216 MB)
+├── robot_logs/            ← logs and snapshots exported from the robot (2026-11-22_export: 216 MB, 2026-11-22_evening_export: 174 MB)
 ├── CLONE_REPO.md           ← how to get this private repo onto a laptop
 ├── poses_2026-11-16.json    ← the taught "above" / "grasp" poses, for reference (the live file is ~/poses.json on the robot)
 ├── sample_frames/           ← two real camera frames (npz + png) from 2026-11-17, for offline tests

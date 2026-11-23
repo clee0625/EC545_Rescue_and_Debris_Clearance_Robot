@@ -10,6 +10,8 @@ the originals, then refresh this folder with `bash real_demo/code/update_code.sh
 | File | What it is | Moves | Result 2026-11-20 |
 |---|---|---|---|
 | `clear_lane_v5.py` | v4 + fixes from 2026-11-22 (speed floor, cruise blind guard, wrist direction, lane margin, grip 410, `--park`). See `real_demo/RESULTS_2026-11-22.md` | wheels + arm | **2026-11-22: 3/3 cubes cleared and parked, 1 min 39 s** |
+| `clear_lane_v5b.py` | v5 + lane memory fixed (the robot left the lane on the right, run 22:40) + all-yellow floor (`LANE_COLOR=yellow`: a cross line within 1.0 m of the start is the start line, not the target). See `real_demo/RESULTS_2026-11-22.md` | wheels + arm | **2026-11-22 22:53: 3/3 cubes cleared and parked on the all-yellow lane, body stayed in the lane (one run)** |
+| `clear_lane_v6.py` | v5 + one maths thread (`OPENBLAS_NUM_THREADS=1`), approach frames no longer thrown away, re-aim only when needed, moving approach down to 3 cm from the pick spot while the cube is seen (`--final15` = as v5). See `real_demo/RESULTS_2026-11-22.md`, evening | wheels + arm | 2026-11-22 22:21, one run: 3/3 cubes and parked, no time saved yet |
 | `clear_lane_v4.py` | Clear-the-lane mission for the real robot (live grab, re-find, back-up, stop after 3 cubes, recording). See `simulation/README.md`, v4 | wheels + arm | **3/3 cubes cleared, ~2 min, `--speed 0.75`** (look-after-place added afterwards, not run yet) |
 | `clear_lane_v2.py` | Continuous version (sim-tuned) | wheels + arm | At full speed hit the blue cube, missed the green one (vision 1-2 s behind) |
 | `clear_lane_v0.py` | Step-and-look version | wheels + arm | Cleared the cubes; didn't stop at the target (purple not detected) |

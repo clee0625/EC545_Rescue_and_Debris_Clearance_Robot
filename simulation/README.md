@@ -202,6 +202,25 @@ python3 clear_lane_v4.py --real --speed 0.75   # 0.5 stalled the wheels on a low
 python3 -u clear_lane_v5.py --real --speed 0.75 --park
 ```
 
+**v5b (`clear_lane_v5b.py`): v5 plus the lane-memory fix and the all-yellow floor rule.** Real robot 2026-11-22 22:53: 3/3 cubes and parked on the yellow lane, body inside the lines (one run). Not run in sim.
+
+```bash
+LANE_COLOR=yellow python3 -u clear_lane_v5b.py --real --speed 0.75 --park
+```
+
+`LANE_COLOR=yellow` (read by `lane_detect.py`) makes the lane's side lines yellow tape; unset = blue as before.
+
+**v6 (`clear_lane_v6.py`): v5 plus four changes from the evening runs of 2026-11-22.** One real run (22:21): 3/3 cubes and parked, no time saved yet. Not run in sim. One maths thread
+(`OPENBLAS_NUM_THREADS=1`, set in the file), approach frames are no longer thrown away, the arm re-aims only when the cube
+leaves the middle of the view, and while the cube is being seen the moving approach carries on to 3 cm from the pick spot
+(`--final15` = stop at 15 cm as v5). Offline check of the approach with a fake robot (no ROS):
+`python3 approach_offline_check.py . ../../real_demo/robot_home/perception clear_lane_v6.py 0.7 0.4`. Details:
+`real_demo/RESULTS_2026-11-22.md`, evening session.
+
+```bash
+python3 -u clear_lane_v6.py --real --speed 0.75 --park
+```
+
 `mission/clear_lane_v2.py` (v2, as v1 but faster wheels, vision in its own thread, direct place), `mission/clear_lane_v1.py` (v1, continuous: base and arm move together, wrist turned to grip the cube's faces) and `mission/clear_lane_v0.py` (v0, step-and-look: stop, look, move) drive down the lane, takes each cube that sits inside the lane and puts it just outside the lane line nearer to the robot (the arm reaches sideways), then looks again from where it is and goes straight to the next cube, and stops in the target box. The robot's body never leaves the lane: every drive goal is clamped so its footprint stays inside the lane lines, parallel to the lane. The arm camera tracks the cube during the approach and watches the drop spot while carrying. States: LOOK → CRUISE (continuous driving, steering from every frame) / APPROACH (arm tracks the cube, stop-and-look) → PICK → PLACE → … → PARK → DONE; `--steps` gives the old stop-and-go FOLLOW, each printed and logged to `mission/clear_lane_v<version>_<time>.csv`. Refuses the real robot unless `--real` is given.
 
 **Where:** WSL terminal 3, with the arena built, sim playing and `landerpi_sim.launch.py` running
