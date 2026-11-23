@@ -1,0 +1,46 @@
+k,tag,frame_t,robot_odom_x,robot_odom_y,robot_odom_yaw_deg,cube_color,cube_R_x,cube_R_y,cube_z,cube_odom_x,cube_odom_y,base_err,note
+1,handoff,1795214421.662,0.0,0.0,-5.2,green,0.6045,-0.0515,-0.039,0.698,-0.1053,,"cube 0.605 m now, vision age 1.03 s"
+2,approach_moving,1795214422.608,0.0941,-0.0071,-4.3,green,0.6305,-0.0498,-0.0399,0.698,-0.1053,,arm moving: frame ignored
+3,approach,1795214422.608,0.0941,-0.0071,-4.3,green,,,-0.039,0.698,-0.1053,,NOT seen (kept the last estimate)
+4,approach_moving,1795214423.295,0.1438,-0.0152,-4.0,green,0.6084,-0.0849,0.0734,0.698,-0.1053,,arm moving: frame ignored
+5,approach,1795214423.295,0.1438,-0.0152,-4.0,green,,,-0.039,0.698,-0.1053,,NOT seen (kept the last estimate)
+6,approach_moving,1795214423.564,0.1676,-0.0194,-3.5,green,0.5791,-0.069,0.0248,0.698,-0.1053,,arm moving: frame ignored
+7,approach,1795214423.564,0.1676,-0.0194,-3.5,green,,,-0.039,0.698,-0.1053,,NOT seen (kept the last estimate)
+8,approach_moving,1795214423.773,0.1861,-0.0227,-3.5,green,0.5576,-0.0654,-0.0305,0.698,-0.1053,,arm moving: frame ignored
+9,approach,1795214423.773,0.1861,-0.0227,-3.5,green,,,-0.039,0.698,-0.1053,,NOT seen (kept the last estimate)
+10,approach_moving,1795214424.246,0.2281,-0.0302,-3.1,green,0.5097,-0.0695,-0.0389,0.698,-0.1053,,arm moving: frame ignored
+11,approach,1795214424.246,0.2281,-0.0302,-3.1,green,,,-0.039,0.698,-0.1053,,NOT seen (kept the last estimate)
+12,approach_moving,1795214424.653,0.2641,-0.0366,-3.8,green,0.4837,-0.0524,-0.0385,0.698,-0.1053,,arm moving: frame ignored
+13,approach,1795214424.653,0.2641,-0.0366,-3.8,green,,,-0.039,0.698,-0.1053,,NOT seen (kept the last estimate)
+14,approach_moving,1795214425.127,0.3061,-0.044,-2.9,green,0.4337,-0.0503,-0.0392,0.698,-0.1053,,arm moving: frame ignored
+15,approach,1795214425.127,0.3061,-0.044,-2.9,green,,,-0.039,0.698,-0.1053,,NOT seen (kept the last estimate)
+16,live,1795214427.363,0.3913,-0.0594,-2.8,green,0.3559,-0.0356,-0.0392,0.7451,-0.1123,0.193,aimed look
+17,live,1795214432.663,0.5317,-0.0864,-6.3,green,0.2248,0.0051,-0.0392,0.7557,-0.1062,0.0599,aimed look
+18,live,1795214435.592,0.5838,-0.092,-4.8,green,0.177,0.0036,-0.0389,0.7605,-0.1031,0.0121,aimed look
+19,grab,1795214438.511,0.5838,-0.092,-4.7,green,0.177,0.0034,-0.0389,0.7605,-0.1031,,"arm at grasp pose; commanded [506, 219, 281, 249, 654] real [503.0, 217.0, 280.0, 241.0, 651.0]"
+20,handoff,1795214445.392,0.5838,-0.092,-4.1,red,0.6389,0.0881,-0.0382,1.3422,0.0264,,"cube 0.639 m now, vision age 1.15 s"
+21,approach_moving,1795214446.401,0.6885,-0.0482,-1.1,red,0.6845,0.1036,-0.0402,1.3422,0.0264,,arm moving: frame ignored
+22,approach,1795214446.401,0.6885,-0.0482,-1.1,red,,,-0.0382,1.3422,0.0264,,NOT seen (kept the last estimate)
+23,approach_moving,1795214447.763,0.7987,-0.0317,0.1,red,0.5871,0.0724,-0.0386,1.3422,0.0264,,arm moving: frame ignored
+24,approach,1795214447.763,0.7987,-0.0317,0.1,red,,,-0.0382,1.3422,0.0264,,NOT seen (kept the last estimate)
+25,approach_moving,1795214448.843,0.8949,-0.0173,0.3,red,0.495,0.054,-0.0388,1.3422,0.0264,,arm moving: frame ignored
+26,approach,1795214448.843,0.8949,-0.0173,0.3,red,,,-0.0382,1.3422,0.0264,,NOT seen (kept the last estimate)
+27,approach_moving,1795214449.316,0.9369,-0.011,0.3,red,0.4806,0.0513,-0.0398,1.3422,0.0264,,arm moving: frame ignored
+28,approach,1795214449.316,0.9369,-0.011,0.3,red,,,-0.0382,1.3422,0.0264,,NOT seen (kept the last estimate)
+29,live,1795214451.555,1.0286,0.0031,0.9,red,0.3755,0.0398,-0.0391,1.4035,0.0489,0.2145,aimed look
+30,live,1795214454.493,1.1704,0.0337,1.0,red,0.2469,0.0206,-0.0392,1.4169,0.0585,0.0849,aimed look
+31,live,1795214458.489,1.2417,0.0549,0.7,red,0.175,0.0113,-0.039,1.4165,0.0685,0.0126,aimed look
+32,grab,1795214461.142,1.2417,0.0549,0.6,red,0.175,0.0116,-0.039,1.4165,0.0685,,"arm at grasp pose; commanded [520, 224, 270, 255, 544] real [517.0, 221.0, 268.0, 248.0, 541.0]"
+33,handoff,1795214468.487,1.2417,0.0549,0.9,blue,0.6514,-0.1314,-0.0408,1.9283,-0.1818,,"cube 0.651 m now, vision age 0.55 s"
+34,approach_moving,1795214468.89,1.2767,0.019,-2.9,blue,0.6755,-0.2151,-0.0401,1.9283,-0.1818,,arm moving: frame ignored
+35,approach,1795214468.89,1.2767,0.019,-2.9,blue,,,-0.0408,1.9283,-0.1818,,NOT seen (kept the last estimate)
+36,approach,1795214469.502,1.3205,-0.0034,-6.9,blue,,,-0.0408,1.9283,-0.1818,,NOT seen (kept the last estimate)
+37,approach,1795214469.717,1.3388,-0.0096,-7.7,blue,,,-0.0408,1.9283,-0.1818,,NOT seen (kept the last estimate)
+38,approach_moving,1795214469.991,1.3622,-0.0174,-8.9,blue,0.6162,-0.1163,0.0378,1.9283,-0.1818,,arm moving: frame ignored
+39,approach,1795214469.991,1.3622,-0.0174,-8.9,blue,,,-0.0408,1.9283,-0.1818,,NOT seen (kept the last estimate)
+40,approach_moving,1795214470.597,1.4139,-0.0348,-10.1,blue,0.5718,-0.0514,-0.0386,1.9283,-0.1818,,arm moving: frame ignored
+41,approach,1795214470.597,1.4139,-0.0348,-10.1,blue,,,-0.0408,1.9283,-0.1818,,NOT seen (kept the last estimate)
+42,live,1795214474.253,1.6267,-0.1053,-11.1,blue,0.3632,-0.0237,-0.0392,1.9785,-0.1986,0.1998,aimed look
+43,live,1795214478.333,1.7628,-0.1504,-11.1,blue,0.2287,-0.0178,-0.0393,1.9838,-0.2117,0.0664,aimed look
+44,live,1795214482.816,1.8123,-0.1768,-11.1,blue,0.1771,-0.0042,-0.039,1.9852,-0.2148,0.0131,aimed look
+45,grab,1795214485.539,1.8123,-0.1768,-11.2,blue,0.1771,-0.0039,-0.039,1.9852,-0.2148,,"arm at grasp pose; commanded [492, 218, 281, 249, 506] real [491.0, 217.0, 281.0, 241.0, 505.0]"

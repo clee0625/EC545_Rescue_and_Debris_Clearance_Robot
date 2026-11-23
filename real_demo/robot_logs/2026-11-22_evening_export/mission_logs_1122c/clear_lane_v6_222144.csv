@@ -1,0 +1,59 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795213305.49,INIT,0.0,0.0,-1.5,nan,"arm to the boot pose, gripper open"
+1795213307.42,LOOK,0.0,0.0,-1.5,-0.007,lane ok True offset -0.0039 heading -0.99 width 0.3687 | target None | cubes: none | flags: -
+1795213308.91,CRUISE,0.157,-0.0,-3.0,-0.007,vx 0.21 vy -0.01 wz -0.03 | vision age 1.55 s | 0.16 m since the newest frame (WAITING for the camera) | no cube in the lane
+1795213309.73,CRUISE,0.157,-0.0,-1.8,-0.007,stopped: target (purple line 0.22 m ahead)
+1795213311.48,LOOK,0.157,-0.0,-1.8,-0.007,lane ok True offset -0.0033 heading -0.97 width 0.368 | target None | cubes: none | flags: -
+1795213312.15,CRUISE,0.215,0.002,-2.6,-0.007,stopped: target (purple line 0.28 m ahead)
+1795213313.12,LOOK,0.215,0.002,-2.7,-0.009,lane ok True offset 0.0076 heading -0.15 width 0.3678 | target None | cubes: none | flags: -
+1795213313.59,CRUISE,0.261,0.006,-3.1,-0.009,vx 0.21 vy +0.02 wz -0.00 | vision age 0.53 s | 0.05 m since the newest frame | no cube in the lane
+1795213315.7,CRUISE,0.532,0.062,-3.5,0.021,stopped: cube (blue cube at 0.68 m now (vision age 0.55 s))
+1795213315.7,APPROACH,0.532,0.062,-3.5,0.021,blue cube: driving to it while the arm tracks it
+1795213320.13,APPROACH,0.926,0.048,-3.0,0.028,"blue cube 0.146 m from the pick spot (seen 2 times while driving, 3 re-aims, newest used frame 2.7 s old): live looks"
+1795213322.48,APPROACH,0.928,0.048,-2.6,0.03,"live look 1 (aimed look): blue cube at (0.324, +0.024), base 0.160 m from the pick spot"
+1795213327.92,APPROACH,1.067,0.058,0.0,0.027,"live look 2 (aimed look): blue cube at (0.193, -0.000), base 0.030 m from the pick spot"
+1795213332.19,APPROACH,1.087,0.064,-2.7,0.037,"live look 3 (aimed look): blue cube at (0.178, +0.003), base 0.014 m from the pick spot"
+1795213332.19,PICK,1.087,0.064,-2.7,0.037,"blue cube at (0.178, +0.003) base_link, z -0.039"
+1795213333.6,PICK,1.087,0.064,-2.7,0.037,"wrist turned -4 deg to grip the faces (servo 5 -> 519) | cube side 89 deg, jaws close along 92 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> 0.08 rad"
+1795213334.37,PICK,1.087,0.064,-2.8,0.037,"grasp pose commanded [506, 214, 290, 245, 519] | real [502, 211, 291, 237, 512] | real - commanded [-4, -3, 1, -8, -6]"
+1795213335.3,PICK,1.087,0.064,-2.8,0.037,gripper commanded 410 | real 393.0 | real - commanded -17 | temperature 25.0 C -> holding
+1795213335.41,PLACE,1.087,0.064,-2.8,0.037,"carrying the blue cube to the left line (nearer, robot +0.037 m off centre)"
+1795213337.77,PLACE,1.091,0.249,1.3,0.222,0.013 m to the lane edge: arm to the place pose
+1795213339.84,PLACE,1.088,0.088,-3.2,0.061,"gripper real 400.0 (command 410, 10 below) at the lane edge (log only)"
+1795213341.33,PLACE,1.088,0.088,-3.6,0.061,"put down at (0.044, +0.168), 0.045 m beyond the line, jaws lifted clear"
+1795213341.43,PLACE,1.088,0.088,-3.6,0.061,"placed at (0.044, +0.168)"
+1795213342.73,PLACE,1.088,0.088,-3.7,0.061,1 cube(s) cleared - straight on to the next one
+1795213343.63,LOOK,1.088,0.088,-3.9,0.074,"lane ok True offset -0.064 heading 0.93 width 0.3666 | target None | cubes: red (0.54, -0.17) IN | flags: -"
+1795213343.63,APPROACH,1.088,0.088,-3.9,0.074,red cube: driving to it while the arm tracks it
+1795213347.38,APPROACH,1.4,-0.027,-2.8,-0.025,"red cube 0.116 m from the pick spot (seen 3 times while driving, 3 re-aims, newest used frame 2.1 s old): live looks"
+1795213349.38,APPROACH,1.404,-0.029,-3.3,-0.026,"live look 1 (aimed look): red cube at (0.255, -0.080), base 0.092 m from the pick spot (lane edge: the arm reaches sideways)"
+1795213352.54,APPROACH,1.484,-0.055,-3.4,-0.048,"live look 2 (aimed look): red cube at (0.175, -0.061), base 0.009 m from the pick spot (lane edge: the arm reaches sideways)"
+1795213352.54,PICK,1.484,-0.055,-3.4,-0.048,"red cube at (0.175, -0.061) base_link, z -0.039"
+1795213354.01,PICK,1.484,-0.055,-3.4,-0.048,"wrist turned +12 deg to grip the faces (servo 5 -> 454) | cube side 78 deg, jaws close along 66 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> -0.19 rad"
+1795213354.78,PICK,1.484,-0.055,-3.4,-0.048,"grasp pose commanded [395, 166, 387, 195, 454] | real [395, 164, 388, 189, 451] | real - commanded [0, -2, 1, -6, -2]"
+1795213355.75,PICK,1.484,-0.055,-3.4,-0.048,gripper commanded 410 | real 392.0 | real - commanded -18 | temperature 26.0 C -> holding
+1795213355.85,PLACE,1.484,-0.055,-3.4,-0.048,"carrying the red cube to the right line (nearer, robot -0.048 m off centre)"
+1795213357.78,PLACE,1.484,-0.055,-3.4,-0.048,0.002 m to the lane edge: arm to the place pose
+1795213357.94,PLACE,1.484,-0.055,-3.3,-0.048,"gripper real 396.0 (command 410, 14 below) at the lane edge (log only)"
+1795213360.07,PLACE,1.484,-0.055,-3.3,-0.048,"put down at (0.046, -0.180), 0.045 m beyond the line, jaws lifted clear"
+1795213360.17,PLACE,1.484,-0.055,-3.3,-0.048,"placed at (0.046, -0.180)"
+1795213361.48,PLACE,1.484,-0.055,-3.3,-0.048,2 cube(s) cleared - straight on to the next one
+1795213362.7,LOOK,1.484,-0.055,-3.4,-0.039,"lane ok True offset 0.076 heading 3.6 width 0.3712 | target 0.8888 | cubes: green (0.58, +0.17) IN | flags: -"
+1795213362.7,APPROACH,1.484,-0.055,-3.4,-0.039,green cube: driving to it while the arm tracks it
+1795213365.97,APPROACH,1.759,0.007,1.3,0.021,"green cube 0.150 m from the pick spot (seen 1 times while driving, 3 re-aims, newest used frame 3.4 s old): live looks"
+1795213367.65,APPROACH,1.77,0.009,0.3,0.024,"live look 1 (aimed look): green cube at (0.336, +0.102), base 0.174 m from the pick spot (lane edge: the arm reaches sideways)"
+1795213371.75,APPROACH,1.912,0.034,0.6,0.047,"live look 2 (aimed look): green cube at (0.207, +0.091), base 0.042 m from the pick spot (lane edge: the arm reaches sideways)"
+1795213375.47,APPROACH,1.946,0.038,0.7,0.051,"live look 3 (aimed look): green cube at (0.169, +0.083), base 0.004 m from the pick spot (lane edge: the arm reaches sideways)"
+1795213375.47,PICK,1.946,0.038,0.7,0.051,"green cube at (0.169, +0.083) base_link, z -0.039"
+1795213376.98,PICK,1.946,0.038,0.5,0.051,"wrist turned -15 deg to grip the faces (servo 5 -> 567) | cube side 19 deg, jaws close along 124 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> 0.28 rad"
+1795213377.74,PICK,1.946,0.038,0.5,0.051,"grasp pose commanded [639, 133, 454, 166, 567] | real [640, 133, 455, 157, 564] | real - commanded [1, 0, 1, -9, -2]"
+1795213378.6,PICK,1.946,0.038,0.5,0.051,gripper commanded 410 | real 394.0 | real - commanded -16 | temperature 27.0 C -> holding
+1795213378.69,PLACE,1.946,0.038,0.5,0.051,"carrying the green cube to the left line (nearer, robot +0.051 m off centre)"
+1795213379.73,PLACE,1.946,0.038,0.5,0.051,0.001 m to the lane edge: arm to the place pose
+1795213379.91,PLACE,1.946,0.038,0.5,0.051,"gripper real 400.0 (command 410, 10 below) at the lane edge (log only)"
+1795213382.0,PLACE,1.946,0.038,0.6,0.051,"put down at (0.045, +0.179), 0.045 m beyond the line, jaws lifted clear"
+1795213382.1,PLACE,1.946,0.038,0.6,0.051,"placed at (0.045, +0.179)"
+1795213383.41,PLACE,1.946,0.038,0.6,0.051,3 cube(s) cleared - straight on to the next one
+1795213384.74,LOOK,1.946,0.038,0.5,0.018,lane ok True offset -0.0426 heading -2.38 width 0.376 | target 0.4871 | cubes: none | flags: -
+1795213384.74,PARK,1.946,0.038,0.5,0.018,purple line 0.49 m ahead: drive 0.69 m into the target box
+1795213388.77,DONE,2.627,0.002,-1.9,0.004,"in the target box, 3 cube(s) cleared"
