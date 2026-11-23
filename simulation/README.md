@@ -154,7 +154,7 @@ Offline test, no sim needed: `python3 test_lane.py` (19/19 synthetic cases pass,
 
 ### Clear-the-lane mission (sim first)
 
-State-by-state description (for the EC545 FSM): `mission/FSM.md`.
+State-by-state description (for the EC545 FSM): `mission/FSM_v5.md` (v5, the version on the robot: diagram, states, failure paths); `mission/FSM.md` covers v2.
 
 **v3 (`clear_lane_v3.py`): works without lane tape.** At its first look: tape seen → runs like v2 (lane mode). No tape → **corridor mode**, built to cross a dense debris band to the far side:
 
