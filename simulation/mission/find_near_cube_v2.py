@@ -1,0 +1,353 @@
+#!/usr/bin/env python3
+"""
+find_near_cube_v2.py (CJ 2026-11-25) = find_near_cube.py + hand-over to SY's r6_run.py (--runner r6, the default here): our scan / confirm /
+base nudge find the cube, then r6_run.py --obj x y runs r6 with SY's servo-1 rule and stability guard (r6_run's own survey is skipped).
+With --runner r6 the policy box is r6_run's staging window (x 0.17-0.225, |y| <= 0.05 m); --obj-x / --tol-x / --tol-y change it.
+r6_run.py is NOT changed: it is called as a separate program (it asks Enter and `go` itself in live mode). Its log goes next to this file.
+  python3 -u find_near_cube_v2.py --real --no-drive                  # find + r6_run SHADOW (nothing sent by r6_run)
+  python3 -u find_near_cube_v2.py --real --no-drive --policy live    # find + r6_run --live (asks GRAB here, then Enter / go in r6_run)
+  --runner policy_node = find_near_cube.py behaviour (ft5 through policy_node.py, needs --onnx).
+Below: the find_near_cube.py description, unchanged.
+
+find_near_cube.py (CJ 2026-11-24) - EC601: find a cube that is CLOSE to the LanderPi (right in front or beside it, possibly in the
+boot-pose blind zone < ~0.22 m), put it where the grasp policy was trained, then hand over to the model (policy_node.py).
+Built from clear_lane_v5b.py (imported, not changed): its still look (stop -> settle -> fresh frame -> estimate.py in base_link),
+camera aiming (gaze.py), the v4 LIVE GRAB loop (aim -> fresh look -> correct, wide look from the boot pose if the aimed look misses,
+back up if too close), and drive_to5 (go-to-pose with the v5 speed floor on the real robot).
+
+States (printed and logged to find_near_cube_<time>.csv):
+  SCAN     arm only, wheels still. Boot-pose wide look (sees ~0.28-0.95 m ahead), then the camera is aimed (gaze.py) at floor
+           points around the turntable: a near ring (r 0.15 m, bearings -45..+45 deg) and a far ring (r 0.26 m, -90..+90 deg).
+           Stops at the first cube on the floor (or scans everything with --full-scan and takes the nearest).
+  CONFIRM  aimed look at the cube (v5b live look). Cube inside the policy box (base_link x OBJ_X +- TOL_X, |y| <= TOL_Y)?
+           -> HANDOFF. Not inside -> POSITION. Not seen -> wide look from the boot pose -> back up BACKUP_STEP if it is closer
+           than NEAR_X -> else FAIL.
+  POSITION base turns to face the cube and moves so the cube lands at (OBJ_X, 0) in base_link (drive_to5), then CONFIRM again.
+           At most MAX_FIX corrections and MAX_MOVE metres per move. --no-drive: never moves the wheels (reports and stops).
+  HANDOFF  writes find_near_cube_<time>.json (cube in base_link) and runs policy_node.py with object_source:=param and that
+           position (the policy then holds it, as in training with the camera blind zone on). Arm left at the confirm pose;
+           policy_node moves it to straight-up first (live mode only).
+Policy box: ft5 was trained with the cube at x 0.20 +- 0.04, y +- 0.06 m (cam_ft5.qsub LP_OBJX=0.20, cfg_lift.py pose_range,
+ft5's LP_OBJY_HALF default 0.06). TOL_X / TOL_Y are tighter to leave room for the camera and odometry errors (choice).
+
+Run (robot container, IK service not needed; the ft5 ONNX on the robot):
+  python3 -u find_near_cube.py --real --no-drive                         # scan + confirm only, wheels never move, no policy
+  python3 -u find_near_cube.py --real --onnx ~/policy.onnx               # + base nudge + policy_node in SHADOW mode (sends nothing)
+  python3 -u find_near_cube.py --real --onnx ~/policy.onnx --policy live # policy_node LIVE (asks again before it starts)
+Sim (WSL, Isaac Sim playing, landerpi_sim.launch.py): python3 find_near_cube.py --onnx /path/policy.onnx
+REAL ROBOT: --real asks for YES (the arm moves; the wheels move unless --no-drive). Gripper open 201 (team range 200-700).
+UNVERIFIED: the sweep poses have not been run on the real arm or in sim; first run on the stand with --no-drive.
+"""
+import argparse, csv, json, math, os, subprocess, sys, threading, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import clear_lane_v5b as CL          # noqa: E402  (sets OPENBLAS_NUM_THREADS=1 before numpy, adds the perception paths)
+import numpy as np                   # noqa: E402
+import rclpy                         # noqa: E402
+from rclpy.executors import SingleThreadedExecutor   # noqa: E402
+from rclpy.time import Time          # noqa: E402
+
+S, P, PK, G = CL.S, CL.P, CL.PK, CL.G
+
+OBJ_X = 0.20            # m, base_link x where the policy expects the cube (ft5 training nominal)
+TOL_X, TOL_Y = 0.025, 0.04   # m, accepted |x - OBJ_X| and |y| before the hand-over (training range +-0.04 / +-0.06) (choice)
+FLOOR_Z = -0.039        # m, cube centre on the floor in base_link (30 mm cube, base_link 0.054 m up; policy_node default)
+NEAR_RING = (0.15, (-45, -20, 0, 20, 45))          # (radius from the turntable axis m, bearings deg) (choice)
+FAR_RING = (0.26, (-90, -60, -30, 0, 30, 60, 90))  # (choice)
+MAX_FIX = 3             # POSITION -> CONFIRM rounds (choice)
+MAX_MOVE = 0.60         # m, refuse a base move longer than this: the cube is meant to be close (choice)
+FACE_MIN = math.radians(8)   # turn to face the cube only if it is more than this off straight ahead (choice)
+BACKUP_STEP, NEAR_X, MAX_BACKUPS = CL.BACKUP_STEP, CL.NEAR_X, 2   # v5b values (0.08 m, 0.30 m)
+LIVE_GATE, WIDE_GATE = CL.LIVE_GATE, CL.WIDE_GATE                  # v5b values (0.15 m, 0.30 m)
+R6_RUN = os.path.expanduser("~/ec545/r6_test/r6_run.py")   # v2: SY's r6 runner (on the robot)
+R6_BOX = (0.1975, 0.0275, 0.05)                              # v2: r6_run.py staging window x 0.17-0.225, |y| <= 0.05 (SY's defaults) as (x, tol_x, tol_y)
+POLICY_NODE = os.path.join(HERE, "..", "..", "real_demo", "robot_home", "perception", "policy_node.py")
+ROBOT_HOME = os.path.join(HERE, "..", "..", "real_demo", "robot_home")   # servo_check.py (policy_node joint_source:=service)
+
+
+class Finder(CL.Mission):
+    """v5b Mission with a cube-only look (no lane detection: faster on the Pi)."""
+
+    def __init__(self, colors):
+        super().__init__()
+        self.colors = colors
+
+    def process(self, r, d):
+        try:
+            try:
+                tr = self.tfb.lookup_transform("base_footprint", d.header.frame_id, Time.from_msg(d.header.stamp))
+            except Exception:  # noqa: BLE001
+                tr = self.tfb.lookup_transform("base_footprint", d.header.frame_id, Time())
+            to = self.tfb.lookup_transform("base_link", "base_footprint", Time())
+        except Exception:  # noqa: BLE001
+            return None
+        T, _ = CL.to_optical(CL.quat_to_T(tr.transform.translation, tr.transform.rotation))
+        T_out = CL.quat_to_T(to.transform.translation, to.transform.rotation)
+        K = np.array(self.cinfo.k, float).reshape(3, 3)
+        rgb, dep = CL.img_to_np(r), CL.img_to_np(d)
+        s_ = CL.VISION_STRIDE                                 # every 2nd pixel, K scaled (v4)
+        if s_ > 1:
+            rgb, dep, K = rgb[::s_, ::s_], dep[::s_, ::s_], K.copy()
+            K[0, 0] /= s_; K[1, 1] /= s_
+            K[0, 2] = (K[0, 2] + 0.5) / s_ - 0.5; K[1, 2] = (K[1, 2] + 0.5) / s_ - 0.5
+        cubes = CL.estimate(rgb, dep, K, T, d.encoding, colors=self.colors, T_out_base=T_out, out_frame="base_link")
+        return {}, [c for c in cubes if c["pos"][2] < 0.0], T_out       # floor only (as v5b match_gate)
+
+
+def scan_points():
+    pts = []
+    for r, bearings in (NEAR_RING, FAR_RING):
+        for b in bearings:
+            a = math.radians(b)
+            pts.append(("r%.2f %+d deg" % (r, b), (G.AX + r * math.cos(a), r * math.sin(a), FLOOR_Z)))
+    return pts
+
+
+def in_box(c):
+    return abs(c[0] - OBJ_X) <= TOL_X and abs(c[1]) <= TOL_Y
+
+
+def scan(n, mark, full):
+    """SCAN: boot-pose wide look, then aimed looks around the turntable. Returns (colour, cube odom xy, z, detection) or None."""
+    found = []
+
+    def take(where, cubes):
+        for c in cubes:
+            found.append((math.hypot(c["pos"][0], c["pos"][1]), c["color"], P.to_odom(n, c["pos"][:2]), c["pos"][2], c))
+            mark("SCAN", "%s: %s cube at (%.3f, %+.3f, %.3f) base_link" % (where, c["color"], *c["pos"][:3]))
+
+    n.boot_pose()
+    r = n.look()
+    take("boot-pose wide look", r[1] if r else [])
+    if found and not full:
+        return min(found, key=lambda f: f[0])[1:]
+    for name, pt in scan_points():
+        if not n.aim(pt):
+            mark("SCAN", "%s: no camera pose (gaze.py) - skipped" % name)
+            continue
+        r = n.look()
+        if r is None:
+            mark("SCAN", "%s: no frame / TF" % name)
+            continue
+        take("aimed at " + name, r[1])
+        if not r[1]:
+            mark("SCAN", "%s: nothing" % name)
+        if found and not full:
+            break
+    return min(found, key=lambda f: f[0])[1:] if found else None
+
+
+def confirm(n, mark, color, cube_o, cz, drive_ok):
+    """v5b LIVE look: aim at the cube, fresh still frame, same colour within LIVE_GATE; wide look; back up if close.
+    Returns (cube odom xy, z, detection) or None."""
+    backups = 0
+    while True:
+        cube_R = P.to_robot(n, cube_o)
+        seen, how = None, "aimed look"
+        if n.aim((cube_R[0], cube_R[1], cz)):
+            r = n.look()
+            seen = CL.match_gate(r[1], color, cube_R, LIVE_GATE) if r else None
+        if seen is None:
+            n.boot_pose()
+            r = n.look()
+            seen = CL.match_gate(r[1], color, cube_R, WIDE_GATE) if r else None
+            how = "wide look (boot pose)"
+        if seen is not None:
+            mark("CONFIRM", "%s: %s cube at (%.3f, %+.3f, %.3f) base_link" % (how, color, *seen["pos"][:3]))
+            return P.to_odom(n, seen["pos"][:2]), seen["pos"][2], seen
+        if drive_ok and backups < MAX_BACKUPS and cube_R[0] < NEAR_X:
+            backups += 1
+            bx, by = n.pos[0] - BACKUP_STEP * math.cos(n.yaw), n.pos[1] - BACKUP_STEP * math.sin(n.yaw)
+            mark("CONFIRM", "%s cube not in view (estimate %.3f m ahead): backing up %.2f m (%d/%d)" % (
+                color, cube_R[0], BACKUP_STEP, backups, MAX_BACKUPS))
+            CL.drive_to5(n, bx, by, n.yaw, v_max=CL.V_MAX * 0.6)
+            continue
+        mark("CONFIRM", "%s cube not found near (%.3f, %+.3f)" % (color, cube_R[0], cube_R[1]))
+        return None
+
+
+def position(n, mark, cube_o):
+    """POSITION: turn to face the cube and move so it lands at (OBJ_X, 0) in base_link. False if refused / not reached."""
+    cube_R = P.to_robot(n, cube_o)
+    bearing = math.atan2(cube_R[1], cube_R[0])
+    dyaw = bearing if abs(bearing) > FACE_MIN else 0.0
+    gx, gy, gyaw = CL.goal_for(n, cube_R, (OBJ_X, 0.0), dyaw)
+    dist = math.hypot(gx - n.pos[0], gy - n.pos[1])
+    if dist > MAX_MOVE:
+        mark("POSITION", "move of %.2f m refused (> MAX_MOVE %.2f): cube at (%.3f, %+.3f) is not close" % (
+            dist, MAX_MOVE, cube_R[0], cube_R[1]))
+        return False
+    mark("POSITION", "cube at (%.3f, %+.3f): turn %+.0f deg, move %.3f m so it lands at (%.2f, 0)" % (
+        cube_R[0], cube_R[1], math.degrees(dyaw), dist, OBJ_X))
+    n.boot_pose()                                             # arm home (camera forward) while the base moves
+    ok = CL.drive_to5(n, gx, gy, gyaw, v_max=CL.V_MAX * 0.6)
+    n.stop()
+    return ok
+
+
+def run_r6(a, det):
+    """v2: SY's r6_run.py with the cube we found (it skips its own survey and staging with --obj)."""
+    x, y = det["pos"][0], det["pos"][1]
+    cmd = [sys.executable, os.path.abspath(os.path.expanduser(a.r6_run)), "--obj", "%.4f" % x, "%.4f" % y,
+           "--out", os.path.join(HERE, time.strftime("r6_run_%m%d_%H%M%S.csv"))]
+    if a.onnx:
+        cmd += ["--onnx", os.path.expanduser(a.onnx)]
+    if a.policy == "live":
+        cmd.append("--live")
+    print("HANDOFF:", " ".join(cmd), flush=True)
+    if a.policy == "none":
+        return 0
+    return subprocess.call(cmd, cwd=os.path.dirname(os.path.abspath(os.path.expanduser(a.r6_run))))
+
+
+def run_policy(a, det, cz, log):
+    if a.onnx is None:                                       # fix 2026-11-25: no --onnx -> nothing to run (was a TypeError)
+        print("HANDOFF: no --onnx given: policy not run. Cube for policy_node: object_xyz:=[%.4f,%.4f,%.4f]" % (
+            det["pos"][0], det["pos"][1], cz), flush=True)
+        return 0
+    x, y = det["pos"][0], det["pos"][1]
+    w, h = float(det.get("width", 0.03)), float(det.get("height", 0.03))
+    ln = float(det.get("length", w))
+    if a.cube_size > 0:                                      # fix 2026-11-25: the steep aimed look read the 30 mm cube as 28 x 15 x 30 mm
+        print("HANDOFF: camera size %.3f x %.3f x %.3f m -> using --cube-size %.3f m" % (ln, w, h, a.cube_size), flush=True)
+        ln = w = h = a.cube_size
+    cmd = [sys.executable, os.path.abspath(a.policy_node), "--ros-args", "-p", "onnx:=%s" % os.path.expanduser(a.onnx),
+           "-p", "object_source:=param", "-p", "object_xyz:=[%.4f,%.4f,%.4f]" % (x, y, cz),
+           "-p", "object_size:=[%.4f,%.4f,%.4f]" % (ln, w, h), "-p", "shadow:=%s" % ("false" if a.policy == "live" else "true")]
+    if a.real:
+        cmd += ["-p", "joint_source:=%s" % a.joint_source, "-p", "signs:=[%s]" % ",".join("%.1f" % s for s in a.signs),
+                "-p", "close_pulse:=%.1f" % CL.REAL_GRIP_CLOSE]
+    else:
+        cmd += ["-p", "use_sim_time:=true", "-p", "joint_topic:=%s" % a.joint_topic]
+    print("HANDOFF:", " ".join(cmd), flush=True)
+    log("HANDOFF", " ".join(cmd))
+    if a.policy == "none":
+        return 0
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.pathsep.join([os.path.abspath(ROBOT_HOME), os.path.dirname(os.path.abspath(a.policy_node)),
+                                         env.get("PYTHONPATH", "")])
+    return subprocess.call(cmd, env=env)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="EC601: find a close cube, place it in the policy's range, run the grasp policy")
+    ap.add_argument("--real", action="store_true", help="real robot (wall clock); asks for YES")
+    ap.add_argument("--no-drive", action="store_true", help="never move the wheels (report and stop if the cube is out of range)")
+    ap.add_argument("--full-scan", action="store_true", help="scan every pose and take the nearest cube (default: stop at the first)")
+    ap.add_argument("--colors", nargs="+", default=["red", "green", "blue"])
+    ap.add_argument("--onnx", default=None, help="policy.onnx; without it the policy is not run (the command is printed)")
+    ap.add_argument("--policy", choices=["none", "shadow", "live"], default="shadow",
+                    help="hand-over: none = print the command, shadow = policy_node computes but sends nothing (default), live")
+    ap.add_argument("--policy-node", default=POLICY_NODE)
+    ap.add_argument("--runner", choices=["r6", "policy_node"], default="r6",
+                    help="v2: r6 = SY's r6_run.py --obj x y (default); policy_node = ft5 through policy_node.py (find_near_cube.py)")
+    ap.add_argument("--r6-run", default=R6_RUN)
+    ap.add_argument("--obj-x", type=float, default=None, help="v2: m, centre of the policy box in base_link x (r6: 0.1975, policy_node: 0.20)")
+    ap.add_argument("--tol-x", type=float, default=None, help="v2: m, half length of the box in x (r6: 0.0275, policy_node: 0.025)")
+    ap.add_argument("--tol-y", type=float, default=None, help="v2: m, |y| limit (r6: 0.05, policy_node: 0.04)")
+    ap.add_argument("--cube-size", type=float, default=0.03,
+                    help="m, object size given to the policy (length = width = height). Default 0.03 = the kit cubes; 0 = use the "
+                         "camera's estimate (read 28 x 15 x 30 mm for a 30 mm cube on 2026-11-25)")
+    ap.add_argument("--joint-source", default="service", help="real robot: service (measured servo read) or topic")
+    ap.add_argument("--joint-topic", default="/joint_states", help="sim: measured joint states topic for policy_node")
+    ap.add_argument("--signs", type=float, nargs=5, default=[1.0, 1.0, 1.0, 1.0, -1.0],
+                    help="real robot joint signs for policy_node. Default: wrist roll -1 (seen 2026-11-22, RESULTS_2026-11-22.md "
+                         "finding 4); joints 1-4 +1 (UNVERIFIED joint by joint)")
+    a = ap.parse_args()
+    global OBJ_X, TOL_X, TOL_Y
+    if a.runner == "r6":
+        OBJ_X, TOL_X, TOL_Y = R6_BOX
+        if not os.path.isfile(os.path.expanduser(a.r6_run)):
+            sys.exit("r6_run.py not found at %s (--r6-run)" % a.r6_run)
+    elif a.onnx is None:
+        a.policy = "none"
+    OBJ_X = a.obj_x if a.obj_x is not None else OBJ_X
+    TOL_X = a.tol_x if a.tol_x is not None else TOL_X
+    TOL_Y = a.tol_y if a.tol_y is not None else TOL_Y
+    print("v2: runner %s | policy box x %.4f +- %.4f, |y| <= %.3f m | hand-over %s" % (a.runner, OBJ_X, TOL_X, TOL_Y, a.policy))
+    if a.real:
+        print("--real: the ARM moves%s. Robot clear, one person at the switch." % ("" if a.no_drive else " and the WHEELS move"))
+        if input("type YES to continue: ").strip() != "YES":
+            return
+        S.USE_SIM_TIME = False
+        CL.REAL = True                                    # drive_to5 speed floor (v5)
+        CL.GRIP_OPEN = PK.GRIP_OPEN = CL.REAL_GRIP_OPEN   # 201: the real open stop (team range 200-700)
+    if a.policy == "live":
+        if not a.real and input("policy LIVE in sim: type GO: ").strip() != "GO":
+            return
+        if a.real and input("the policy will run LIVE and move the arm by itself: type GRAB to allow it: ").strip() != "GRAB":
+            a.policy = "shadow"
+            print("policy stays in SHADOW mode")
+    if CL.SignalHandlerOptions is not None:
+        rclpy.init(signal_handler_options=CL.SignalHandlerOptions.NO)
+    else:
+        rclpy.init()
+    n = Finder(a.colors)
+    ex = SingleThreadedExecutor(); ex.add_node(n)
+    threading.Thread(target=ex.spin, daemon=True).start()
+    stamp = time.strftime("%H%M%S")
+    logf = open(os.path.join(HERE, "find_near_cube_v2_%s.csv" % stamp), "w", newline="")
+    log = csv.writer(logf)
+    log.writerow(["t", "state", "odom_x", "odom_y", "odom_yaw_deg", "note"])
+
+    def mark(state, note=""):
+        x, y = n.pos or (float("nan"), float("nan"))
+        log.writerow([round(n.now(), 2), state, round(x, 3), round(y, 3), round(math.degrees(n.yaw or 0.0), 1), note])
+        logf.flush()
+        print("[%-8s] %s" % (state, note), flush=True)
+
+    det = cz = None
+    try:
+        t0 = time.monotonic()
+        while (n.yaw is None or n.cinfo is None or (S.USE_SIM_TIME and n.now() == 0)) and time.monotonic() - t0 < 15:
+            time.sleep(0.1)
+        if n.yaw is None or n.cinfo is None:
+            mark("FAIL", "no odometry or camera info after 15 s"); return
+        f = scan(n, mark, a.full_scan)
+        if f is None:
+            mark("FAIL", "no cube found around the robot"); return
+        color, cube_o, cz, _ = f
+        for k in range(MAX_FIX + 1):
+            c = confirm(n, mark, color, cube_o, cz, not a.no_drive)
+            if c is None:
+                mark("FAIL", "lost the %s cube" % color); return
+            cube_o, cz, seen = c
+            cube_R = P.to_robot(n, cube_o)
+            if in_box(cube_R):
+                det = seen
+                mark("CONFIRM", "inside the policy box (x %.3f in %.3f..%.3f, |y| %.3f <= %.3f)" % (
+                    cube_R[0], OBJ_X - TOL_X, OBJ_X + TOL_X, abs(cube_R[1]), TOL_Y))
+                break
+            if a.no_drive:
+                mark("FAIL", "cube at (%.3f, %+.3f) is outside the policy box and --no-drive is set" % (cube_R[0], cube_R[1]))
+                return
+            if k == MAX_FIX or not position(n, mark, cube_o):
+                mark("FAIL", "could not bring the cube into the policy box"); return
+        if det is None:
+            return
+        out = dict(time=stamp, color=det["color"], pos_base_link=[float(v) for v in det["pos"][:3]],
+                   width=det.get("width"), height=det.get("height"), length=det.get("length"), shape=det.get("shape"))
+        with open(os.path.join(HERE, "find_near_cube_v2_%s.json" % stamp), "w") as jf:
+            json.dump(out, jf, indent=1)
+        mark("HANDOFF", "cube %s at %s base_link" % (det["color"], [round(v, 3) for v in out["pos_base_link"]]))
+    except KeyboardInterrupt:
+        mark("ABORT", "Ctrl+C")
+        det = None
+    finally:
+        n.stop()
+        logf.close()
+        ex.shutdown()
+        n.destroy_node()
+        rclpy.try_shutdown()
+    if det is not None:                                      # finder node is gone: only policy_node talks to the servos now
+        if a.runner == "r6":
+            rc = run_r6(a, det)
+            print("r6_run exit code", rc)
+        else:
+            rc = run_policy(a, det, cz, lambda s, t: None)
+            print("policy_node exit code", rc)
+
+
+if __name__ == "__main__":
+    main()
