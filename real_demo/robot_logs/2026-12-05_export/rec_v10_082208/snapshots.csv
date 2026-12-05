@@ -1,0 +1,16 @@
+k,tag,frame_t,robot_odom_x,robot_odom_y,robot_odom_yaw_deg,cube_color,cube_R_x,cube_R_y,cube_z,cube_odom_x,cube_odom_y,base_err,note
+1,approach_moving,1795249336.347,0.4567,-0.1054,8.7,block,0.6057,0.034,-0.0393,1.0523,0.0193,,arm moving: frame ignored
+2,approach,1795249336.347,0.4567,-0.1054,8.7,block,,,-0.0386,1.0523,0.0193,,NOT seen (kept the last estimate)
+3,approach,1795249336.681,0.4744,-0.1011,8.2,block,,,-0.0386,1.0523,0.0193,,NOT seen (kept the last estimate)
+4,approach,1795249336.958,0.4987,-0.0956,5.9,block,,,-0.0386,1.0523,0.0193,,NOT seen (kept the last estimate)
+5,approach,1795249337.228,0.5223,-0.09,6.0,block,,,-0.0386,1.0523,0.0193,,NOT seen (kept the last estimate)
+6,approach_moving,1795249337.501,0.5462,-0.0844,6.3,block,0.5477,0.0588,-0.0358,1.0523,0.0193,,arm moving: frame ignored
+7,approach,1795249337.501,0.5462,-0.0844,6.3,block,,,-0.0386,1.0523,0.0193,,NOT seen (kept the last estimate)
+8,approach_moving,1795249338.043,0.5937,-0.0731,7.0,block,0.5041,0.0567,-0.0395,1.0523,0.0193,,arm moving: frame ignored
+9,approach,1795249338.043,0.5937,-0.0731,7.0,block,,,-0.0386,1.0523,0.0193,,NOT seen (kept the last estimate)
+10,approach_moving,1795249338.865,0.6657,-0.0559,7.8,block,0.4277,0.0279,-0.0398,1.0523,0.0193,,arm moving: frame ignored
+11,approach,1795249338.865,0.6657,-0.0559,7.8,block,,,-0.0386,1.0523,0.0193,,NOT seen (kept the last estimate)
+12,live,1795249340.963,0.745,-0.0372,7.5,block,0.3538,0.0342,-0.0395,1.0914,0.0427,0.1915,aimed look
+13,live,1795249345.043,0.8806,0.0046,7.9,block,0.2277,0.0241,-0.0394,1.1029,0.0598,0.0629,aimed look
+14,live,1795249348.24,0.9344,0.0188,7.0,block,0.1766,0.0274,-0.0392,1.1064,0.0675,0.0117,aimed look
+15,grab,1795249351.087,0.9344,0.0188,7.0,block,0.1766,0.0273,-0.0392,1.1064,0.0675,,"arm at grasp pose; commanded [548, 209, 299, 240, 560] real [545.0, 207.0, 299.0, 232.0, 558.0]"
