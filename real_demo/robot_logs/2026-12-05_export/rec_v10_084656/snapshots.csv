@@ -1,0 +1,22 @@
+k,tag,frame_t,robot_odom_x,robot_odom_y,robot_odom_yaw_deg,cube_color,cube_R_x,cube_R_y,cube_z,cube_odom_x,cube_odom_y,base_err,note
+1,approach_moving,1795250824.326,1.8225,0.9364,-8.2,block,0.6511,0.0096,-0.0396,2.4696,0.8588,,arm moving: frame ignored
+2,approach,1795250824.326,1.8225,0.9364,-8.2,block,,,-0.0394,2.4696,0.8588,,NOT seen (kept the last estimate)
+3,approach,1795250824.595,1.839,0.934,-8.2,block,,,-0.0394,2.4696,0.8588,,NOT seen (kept the last estimate)
+4,approach,1795250824.872,1.8637,0.9305,-8.3,block,,,-0.0394,2.4696,0.8588,,NOT seen (kept the last estimate)
+5,approach,1795250825.075,1.8817,0.9279,-8.6,block,,,-0.0394,2.4696,0.8588,,NOT seen (kept the last estimate)
+6,approach,1795250825.347,1.906,0.9245,-8.9,block,,,-0.0394,2.4696,0.8588,,NOT seen (kept the last estimate)
+7,approach_moving,1795250826.366,1.9968,0.9116,-9.0,block,0.5006,0.0197,-0.039,2.4696,0.8588,,arm moving: frame ignored
+8,approach,1795250826.366,1.9968,0.9116,-9.0,block,,,-0.0394,2.4696,0.8588,,NOT seen (kept the last estimate)
+9,approach_moving,1795250827.046,2.0574,0.903,-9.0,block,0.4568,0.0174,-0.0382,2.4696,0.8588,,arm moving: frame ignored
+10,approach,1795250827.046,2.0574,0.903,-9.0,block,,,-0.0394,2.4696,0.8588,,NOT seen (kept the last estimate)
+11,live,1795250829.357,2.159,0.8887,-9.5,block,0.3397,0.0222,-0.0392,2.4977,0.8545,0.175,aimed look
+12,live,1795250832.888,2.2996,0.8691,-8.7,block,0.2186,0.0158,-0.0392,2.5181,0.8517,0.0536,aimed look
+13,live,1795250835.672,2.3423,0.8629,-7.7,block,0.1768,0.0106,-0.0391,2.5189,0.8498,0.0116,aimed look
+14,approach_moving,1795250841.109,2.3423,0.8629,-7.7,block,0.565,-0.0138,-0.0573,2.9002,0.7732,,arm moving: frame ignored
+15,approach,1795250841.109,2.3423,0.8629,-7.7,block,,,-0.0574,2.9002,0.7732,,NOT seen (kept the last estimate)
+16,approach,1795250841.53,2.374,0.8562,-10.3,block,,,-0.0574,2.9002,0.7732,,NOT seen (kept the last estimate)
+17,approach,1795250841.928,2.4091,0.8489,-11.7,block,,,-0.0574,2.9002,0.7732,,NOT seen (kept the last estimate)
+18,approach_moving,1795250842.472,2.457,0.8391,-12.0,block,0.4677,0.0611,-0.0435,2.9002,0.7732,,arm moving: frame ignored
+19,approach,1795250842.472,2.457,0.8391,-12.0,block,,,-0.0574,2.9002,0.7732,,NOT seen (kept the last estimate)
+20,approach_moving,1795250842.812,2.487,0.833,-12.3,block,0.4449,0.0539,-0.0434,2.9002,0.7732,,arm moving: frame ignored
+21,approach,1795250842.812,2.487,0.833,-12.3,block,,,-0.0574,2.9002,0.7732,,NOT seen (kept the last estimate)

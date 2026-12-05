@@ -1,0 +1,19 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795250817.82,INIT,1.822,0.936,-8.1,nan,"arm to the boot pose, gripper open"
+1795250822.32,OBSTACLE,1.822,0.936,-8.2,0.044,"OBSTACLE (92 x 18 mm): 92 x 18 mm at 0.42 m along the lane, +0.04 m across - not debris, the robot goes around it"
+1795250823.64,SURVEY,1.822,0.936,-8.2,0.044,"9 block(s) seen: 6 in the lane, 2 to its right, 0 to its left, 1 obstacle(s) | where (along, across the lane, m): lane (0.02, +0.04), lane (0.06, -0.12), obstacle (0.42, +0.04), lane (0.44, -0.12), lane (0.56, +0.04), lane (0.84, +0.14), right (0.85, -0.26), right (0.91, -0.63), lane (1.06, -0.11)"
+1795250823.64,SURVEY,1.822,0.936,-8.2,0.044,"gather spot: outside the left line, 0.10 m before the first block in the lane (odom 2.35, +0.79)"
+1795250824.38,LOOK,1.822,0.936,-8.2,0.044,"lane ok True offset -0.0503 heading -0.58 width 0.3693 | target None | cubes: block (0.65, +0.02) IN, block (0.70, -0.15) IN | flags: -"
+1795250824.38,APPROACH,1.822,0.936,-8.2,0.044,block cube: driving to it while the arm tracks it
+1795250828.19,APPROACH,2.158,0.889,-9.1,0.049,block cube 0.148 m from the pick spot (seen 0 times while driving): live looks
+1795250829.69,APPROACH,2.159,0.889,-9.5,0.048,"live look 1 (aimed look): block cube at (0.340, +0.022), base 0.175 m from the pick spot (lane edge: the arm reaches sideways)"
+1795250833.15,APPROACH,2.3,0.869,-8.7,0.05,"live look 2 (aimed look): block cube at (0.219, +0.016), base 0.054 m from the pick spot (lane edge: the arm reaches sideways)"
+1795250835.98,APPROACH,2.342,0.863,-7.7,0.051,"live look 3 (aimed look): block cube at (0.177, +0.011), base 0.012 m from the pick spot (lane edge: the arm reaches sideways)"
+1795250835.98,PICK,2.342,0.863,-7.7,0.051,"block cube at (0.177, +0.011) base_link, z -0.039"
+1795250835.98,PICK,2.342,0.863,-7.7,0.051,fingertips raised 5 mm to stay 12 mm above the floor
+1795250837.58,PICK,2.342,0.863,-7.8,0.051,"wrist turned +38 deg to grip the faces (servo 5 -> 344) | direction from live look 2 (longest view, 28 mm) | cube side 44 deg, jaws close along 96 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> -0.65 rad"
+1795250838.32,PICK,2.342,0.863,-7.8,0.051,"grasp pose commanded [519, 228, 280, 241, 344] | real [521, 218, 278, 237, 343] | real - commanded [2, -10, -2, -4, -1]"
+1795250838.83,PICK,2.342,0.863,-7.8,0.051,"arm BLOCKED on the way down (servo 2 off by -10, servo 4 by -4; limits 10 / 15): it stands on something - lifted without closing, back to LOOK"
+1795250841.15,LOOK,2.342,0.863,-7.7,0.045,"lane ok True offset -0.0976 heading -4.82 width 0.3715 | target 0.8045 | cubes: block (0.56, -0.01) IN, block (0.57, -0.17) IN, block (0.71, -0.03) IN, block (0.80, -0.16) IN | flags: -"
+1795250841.15,APPROACH,2.342,0.863,-7.7,0.045,block cube: driving to it while the arm tracks it
+1795250843.88,ABORT,2.571,0.816,-13.0,0.049,Ctrl+C
