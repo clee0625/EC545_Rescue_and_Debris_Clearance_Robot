@@ -1,0 +1,38 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795248966.91,INIT,0.0,0.0,-7.9,nan,"arm to the boot pose, gripper open"
+1795248971.08,OBSTACLE,0.0,0.0,-8.1,0.015,"OBSTACLE (111 mm long): 111 x 23 mm at 0.34 m along the lane, +0.02 m across - not debris, the robot goes around it"
+1795248971.1,OBSTACLE,0.0,0.0,-8.1,0.015,"OBSTACLE (100 mm long): 100 x 18 mm at 0.35 m along the lane, -0.14 m across - not debris, the robot goes around it"
+1795248971.1,OBSTACLE,0.0,0.0,-8.1,0.015,"OBSTACLE (93 mm long): 93 x 93 mm at 0.59 m along the lane, -0.11 m across - not debris, the robot goes around it"
+1795248971.1,OBSTACLE,0.0,0.0,-8.1,0.015,"OBSTACLE (126 mm long): 126 x 126 mm at 0.66 m along the lane, +0.08 m across - not debris, the robot goes around it"
+1795248971.1,OBSTACLE,0.0,0.0,-8.1,0.015,"OBSTACLE (99 mm long): 99 x 99 mm at 0.94 m along the lane, -0.18 m across - not debris, the robot goes around it"
+1795248972.41,SURVEY,0.0,0.0,-8.1,0.015,"12 block(s) seen: 3 in the lane, 4 to its right, 0 to its left, 5 obstacle(s) | where (along, across the lane, m): lane (-0.07, +0.04), lane (-0.02, -0.11), obstacle (0.34, +0.02), obstacle (0.35, -0.14), lane (0.39, +0.08), obstacle (0.59, -0.11), obstacle (0.66, +0.08), right (0.79, -0.25), right (0.79, -0.47), right (0.89, -0.41), obstacle (0.94, -0.18), right (0.83, -0.67)"
+1795248972.42,SURVEY,0.0,0.0,-8.1,0.015,"gather spot: outside the left line, 0.10 m before the first block in the lane (odom 0.44, -0.08)"
+1795248973.21,LOOK,0.0,0.0,-8.2,0.016,"lane ok True offset -0.0131 heading 0.33 width 0.369 | target None | cubes: block (0.54, +0.05) IN, block (0.59, -0.09) IN | flags: -"
+1795248973.21,APPROACH,0.0,0.0,-8.2,0.016,block cube: driving to it while the arm tracks it
+1795248975.86,APPROACH,0.234,-0.011,-8.5,0.038,block cube 0.143 m from the pick spot (seen 0 times while driving): live looks
+1795248977.45,APPROACH,0.235,-0.01,-8.0,0.028,"live look 1 (aimed look): block cube at (0.338, +0.043), base 0.175 m from the pick spot (lane edge: the arm reaches sideways)"
+1795248981.16,APPROACH,0.377,-0.01,-6.8,0.046,"live look 2 (aimed look): block cube at (0.214, +0.030), base 0.049 m from the pick spot (lane edge: the arm reaches sideways)"
+1795248983.95,APPROACH,0.419,-0.012,-7.3,0.05,"live look 3 (aimed look): block cube at (0.171, +0.032), base 0.006 m from the pick spot (lane edge: the arm reaches sideways)"
+1795248983.95,PICK,0.419,-0.012,-7.3,0.05,"block cube at (0.171, +0.032) base_link, z -0.039"
+1795248985.57,PICK,0.419,-0.012,-7.3,0.05,"wrist turned +40 deg to grip the faces (servo 5 -> 338) | cube side 55 deg, jaws close along 105 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> -0.68 rad"
+1795248986.32,PICK,0.419,-0.012,-7.3,0.05,"grasp pose commanded [559, 224, 269, 256, 338] | real [554, 224, 267, 249, 336] | real - commanded [-5, 0, -2, -7, -1]"
+1795248994.85,PICK,0.419,-0.012,-7.0,0.05,contact close: jaws on the block | real 367.0 | hold command 392 | temperature 28.0 C
+1795248994.94,PLACE,0.419,-0.012,-7.0,0.05,"carrying the block cube to the pile outside the left line: the gather spot (first block), 0.02 m back (robot +0.050 m off centre) | the held block will take 28 mm of the row (camera)"
+1795249001.43,PLACE,0.419,-0.012,-6.8,0.05,"arm home, then the camera turned as far back as the turntable goes (89 deg; the drop location is at 96 deg) and follows it as the base gets closer; wheels not moved yet"
+1795249001.64,PLACE,0.414,-0.012,-6.8,0.05,at the pile. Drop spot from MEMORY (first block: no pile yet) | camera re-aimed 0 time(s) on the way
+1795249001.65,PLACE,0.414,-0.012,-6.8,0.05,"gripper real 391.0 (command 410, 19 below) at the lane edge (log only)"
+1795249005.44,PLACE,0.414,-0.012,-6.7,0.05,"put down at (0.033, +0.179), 0.045 m beyond the line, jaws lifted clear"
+1795249005.53,PLACE,0.414,-0.012,-6.7,0.05,"placed at (0.033, +0.179)"
+1795249006.84,PLACE,0.414,-0.012,-6.6,0.05,1 cube(s) cleared - straight on to the next one
+1795249007.77,LOOK,0.414,-0.012,-6.6,0.039,"lane ok True offset -0.0566 heading -1.72 width 0.3726 | target None | cubes: block (0.23, -0.13) IN, block (0.57, +0.01) IN, block (0.58, -0.13) IN, block (0.62, +0.09) IN | flags: -"
+1795249007.77,APPROACH,0.414,-0.012,-6.6,0.039,block cube: driving to it while the arm tracks it
+1795249007.89,APPROACH,0.414,-0.014,-6.6,0.036,block cube 0.114 m from the pick spot (seen 0 times while driving): live looks
+1795249009.31,APPROACH,0.417,-0.02,-6.6,0.03,"live look 1 (aimed look): block cube at (0.217, -0.131), base 0.100 m from the pick spot (lane edge: the arm reaches sideways)"
+1795249012.47,APPROACH,0.457,-0.105,-9.1,-0.048,"live look 2 (aimed look): block cube at (0.163, -0.065), base 0.006 m from the pick spot (lane edge: the arm reaches sideways)"
+1795249012.47,PICK,0.457,-0.105,-9.1,-0.048,"block cube at (0.163, -0.065) base_link, z -0.039"
+1795249013.91,PICK,0.457,-0.105,-9.2,-0.048,"wrist turned -11 deg to grip ACROSS the narrow side (long block) (servo 5 -> 551) | cube side 51 deg, jaws close along 62 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> 0.21 rad"
+1795249014.68,PICK,0.457,-0.105,-9.7,-0.048,"grasp pose commanded [380, 212, 296, 240, 551] | real [381, 234, 307, 228, 548] | real - commanded [1, 22, 11, -12, -2]"
+1795249025.0,PICK,0.457,-0.105,-6.7,-0.048,contact close: NO contact up to 420: nothing in the jaws | real 414.0 | hold command 420 | temperature 28.0 C
+1795249025.0,PICK,0.457,-0.105,-6.7,-0.048,"block cube not gripped: jaws open, back to LOOK"
+1795249025.81,OBSTACLE,0.457,-0.105,-6.7,-0.048,"OBSTACLE (the jaws found nothing on it, seen 21 mm wide): 27 x 21 mm at -0.38 m along the lane, -0.12 m across - not debris, the robot goes around it | the survey had counted it as debris: one block fewer to clear"
+1795249026.3,ABORT,0.457,-0.105,-6.6,-0.048,Ctrl+C
