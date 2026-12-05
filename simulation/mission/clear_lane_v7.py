@@ -19,6 +19,15 @@ colour, shape and size (depth only) + a debris count at the start. v5b and v6 ar
      spot (over lane that is already clear, so no uncleared block is passed while carrying) and put down just
      outside the left line (DROP_SIDE); a taken spot moves the next block CLEAR_R along the line, so the pile is a
      short row. Without a survey count: beside the robot, as v5b. The body still never leaves the lane.
+  r5 (2026-12-04, after the first full sim run clear_lane_v7_220240, 5 of 5; wants the camera to decide when and where to move):
+     CONTINUOUS APPROACH. (a) In that run all 432 camera frames taken while driving to a block were thrown away as
+     "arm moving": the re-aim timer counted WALL time (TRACK_AIM_EVERY 1 s) and the settle window SIM time (0.6 s),
+     and the laptop sim runs at 0.17 x real time, so the arm was re-aimed every 0.17 s of sim time and never settled.
+     Both now use the node clock (the real robot is unchanged: there the two clocks are the same).
+     (b) While the camera has seen the block within the last TRACK_FRESH s, the base no longer stops FINAL_DIST
+     before the pick spot for a still look: it drives on to the pick spot on the camera's running estimate, then
+     ONE still look (it gives the block's direction for the wrist) and the grab. Sight lost on the way, or never
+     seen while driving (slow vision on the Pi): the stop-and-look approach of v4-v7 r4, unchanged.
   r4 (2026-12-04, after the sim run clear_lane_v7_214154: block 1 placed, block 2 "grabbed but dropped as it went
      backwards"; "grab object, go home, and move towards the pile"):
      WHEELS AND ARM NEVER MOVE TOGETHER WHILE A BLOCK IS HELD. Until r3 the base started for the pile the moment
@@ -229,6 +238,8 @@ REAL_GRIP_CLOSE = 410  # (v5 r4, grip not firm; v4 400) real LanderPi. 2026-11-1
 GRASP_X = 0.165      # m ahead of base_link: cube centre for the pick (turntable axis +0.0446 + reach 0.12 = real taught spot 16.4 cm)
 HANDOFF_X = 0.65     # m, cube closer than this: the arm starts tracking it (v4; v2 BLIND_X 0.42 was too late on the
                      # real robot: the boot-pose view ends at ~0.22 m and the Pi's frames are ~1 s old) (choice)
+TRACK_FRESH = 1.5      # s (node clock), v7 r5: a sighting of the block from a moving frame this recent = "in sight" (one
+                       # re-aim cycle is TRACK_AIM_EVERY, of which AIM_DUR + ARM_SETTLE is blind) (choice)
 TRACK_AIM_EVERY = 1.0  # s, v4: re-aim the camera at most this often while closing in (v2 AIM_EVERY 0.25 kept the arm,
                        # and so the camera, moving nearly all the time)
 AIM_DUR = 0.4        # s, v4: duration of one re-aim move
@@ -836,7 +847,8 @@ def track_pick(n, picker, color, cube_o, cz, mark):
     the camera on it; PRE_START from the spot the arm goes to pre-grasp; grasp, wrist turned to the faces, close,
     lift without waiting. Returns (ok, cz)."""
     V, dt = n.vision, 1.0 / CONTROL_HZ
-    t0, t_aim, seen_stamp, phase, seen_n, cube_yaw_o = time.monotonic(), 0.0, None, "track", 0, None
+    t0, t_aim, seen_stamp, phase, seen_n, cube_yaw_o = time.monotonic(), -1e9, None, "track", 0, None
+    t_seen, closing = -1e9, False                             # v7 r5: frame time of the last sighting; driving on past FINAL_DIST
     cube_long = False                                         # v7: long block (from the last still look)
     aim_end = -1.0                                            # v4: frames before this time (node clock) are not used
     V.start_new()
@@ -852,6 +864,7 @@ def track_pick(n, picker, color, cube_o, cz, mark):
                     c = None
                 elif c is not None:
                     cube_o, cz, seen_n = to_odom_at(pose_f, c["pos"][:2]), c["pos"][2], seen_n + 1
+                    t_seen = seen_stamp
                     if c.get("heading_out_deg") is not None:
                         cube_yaw_o = c["heading_out_deg"] + math.degrees(pose_f[2])
                 rec(n, "approach", pose=pose_f, color=color, cube_R=c["pos"][:2] if c is not None else None,
@@ -860,16 +873,27 @@ def track_pick(n, picker, color, cube_o, cz, mark):
             err = vel_toward(n, gx, gy, gyaw)
             cube_R = P.to_robot(n, cube_o)
             if phase == "track":
-                if time.monotonic() - t_aim > TRACK_AIM_EVERY:
-                    t_aim = time.monotonic()
+                if n.now() - t_aim > TRACK_AIM_EVERY:         # v7 r5: node clock, as aim_end (was wall time: see r5)
+                    t_aim = n.now()
                     Pp = G.gaze_pose([cube_R[0], cube_R[1], cz], n.pulses())
                     if Pp is not None:
                         n.send_nb(Pp, None, AIM_DUR)
                         aim_end = n.now() + AIM_DUR + ARM_SETTLE
-                if err < FINAL_DIST:                          # v4: stop trusting the moving estimate
-                    mark("APPROACH", "%s cube %.3f m from the pick spot (seen %d times while driving): live looks" % (
-                        color, err, seen_n))
+                live = n.now() - t_seen <= TRACK_FRESH        # v7 r5: the camera saw the block while driving, just now
+                if closing and (err <= SETTLE_TOL or not live):
+                    mark("APPROACH", "%s cube: %s" % (color, (
+                        "base at the pick spot on the camera's running estimate (seen %d times while driving): one still look "
+                        "before the grab" % seen_n) if live else (
+                        "sight lost %.3f m from the pick spot (seen %d times while driving): live looks" % (err, seen_n))))
                     break
+                if err < FINAL_DIST and not closing:
+                    if not live:                              # v4: stop trusting the moving estimate
+                        mark("APPROACH", "%s cube %.3f m from the pick spot (seen %d times while driving): live looks" % (
+                            color, err, seen_n))
+                        break
+                    closing = True                            # v7 r5: in sight -> no stop here
+                    mark("APPROACH", "%s cube %.3f m from the pick spot and in sight (seen %d times while driving, last %.1f s "
+                         "ago): driving on without stopping" % (color, err, seen_n, n.now() - t_seen))
             time.sleep(dt)
         V.stop_new()
         n.stop()
