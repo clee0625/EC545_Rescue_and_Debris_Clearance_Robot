@@ -1,0 +1,287 @@
+{
+ "seed": 323944,
+ "arena_origin_world": [
+  0.2968,
+  -0.0445
+ ],
+ "arena_yaw_deg": -4.1,
+ "robot_start_world": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "lines_world": {
+  "left": [
+   [
+    0.3111,
+    0.155
+   ],
+   [
+    2.2562,
+    0.0156
+   ]
+  ],
+  "right_near": [
+   [
+    0.2826,
+    -0.244
+   ],
+   [
+    1.3797,
+    -0.3226
+   ]
+  ],
+  "right_far": [
+   [
+    1.7787,
+    -0.3512
+   ],
+   [
+    2.2276,
+    -0.3834
+   ]
+  ],
+  "side_near": [
+   [
+    1.3797,
+    -0.3226
+   ],
+   [
+    1.3226,
+    -1.1206
+   ]
+  ],
+  "side_far": [
+   [
+    1.7787,
+    -0.3512
+   ],
+   [
+    1.7215,
+    -1.1492
+   ]
+  ]
+ },
+ "side_opening_world": [
+  [
+   1.3797,
+   -0.3226
+  ],
+  [
+   1.7787,
+   -0.3512
+  ]
+ ],
+ "rescue_target_world": [
+  1.5306,
+  -1.0152
+ ],
+ "stop_point_world": [
+  2.5411,
+  -0.2053
+ ],
+ "blocks": [
+  {
+   "name": "Block_main_00_box",
+   "lane": "main",
+   "shape": "box",
+   "size_m": [
+    0.05,
+    0.025,
+    0.04
+   ],
+   "mass_kg": 0.03,
+   "arena_xy": [
+    0.628,
+    0.063
+   ],
+   "world_xy": [
+    0.9277,
+    -0.0265
+   ],
+   "yaw_deg": 49.2
+  },
+  {
+   "name": "Block_main_01_box",
+   "lane": "main",
+   "shape": "box",
+   "size_m": [
+    0.04,
+    0.04,
+    0.04
+   ],
+   "mass_kg": 0.0384,
+   "arena_xy": [
+    0.7876,
+    0.0564
+   ],
+   "world_xy": [
+    1.0865,
+    -0.0446
+   ],
+   "yaw_deg": 103.0
+  },
+  {
+   "name": "Block_main_02_box",
+   "lane": "main",
+   "shape": "box",
+   "size_m": [
+    0.05,
+    0.025,
+    0.04
+   ],
+   "mass_kg": 0.03,
+   "arena_xy": [
+    0.9247,
+    0.0038
+   ],
+   "world_xy": [
+    1.2195,
+    -0.1068
+   ],
+   "yaw_deg": 75.2
+  },
+  {
+   "name": "Block_main_03_box",
+   "lane": "main",
+   "shape": "box",
+   "size_m": [
+    0.04,
+    0.04,
+    0.04
+   ],
+   "mass_kg": 0.0384,
+   "arena_xy": [
+    0.3211,
+    -0.1101
+   ],
+   "world_xy": [
+    0.6093,
+    -0.1773
+   ],
+   "yaw_deg": 134.4
+  },
+  {
+   "name": "Block_main_04_box",
+   "lane": "main",
+   "shape": "box",
+   "size_m": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "mass_kg": 0.0162,
+   "arena_xy": [
+    1.5705,
+    0.0153
+   ],
+   "world_xy": [
+    1.8644,
+    -0.1415
+   ],
+   "yaw_deg": 88.0
+  },
+  {
+   "name": "Block_side_00_box",
+   "lane": "side",
+   "shape": "box",
+   "size_m": [
+    0.04,
+    0.04,
+    0.04
+   ],
+   "mass_kg": 0.0384,
+   "arena_xy": [
+    1.2236,
+    -0.6732
+   ],
+   "world_xy": [
+    1.4692,
+    -0.8034
+   ],
+   "yaw_deg": 118.2
+  },
+  {
+   "name": "Block_side_01_box",
+   "lane": "side",
+   "shape": "box",
+   "size_m": [
+    0.05,
+    0.025,
+    0.04
+   ],
+   "mass_kg": 0.03,
+   "arena_xy": [
+    1.4317,
+    -0.6348
+   ],
+   "world_xy": [
+    1.6795,
+    -0.78
+   ],
+   "yaw_deg": 143.0
+  },
+  {
+   "name": "Block_side_02_box",
+   "lane": "side",
+   "shape": "box",
+   "size_m": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "mass_kg": 0.0162,
+   "arena_xy": [
+    1.4317,
+    -0.3961
+   ],
+   "world_xy": [
+    1.6965,
+    -0.5419
+   ],
+   "yaw_deg": 92.1
+  },
+  {
+   "name": "Block_side_03_box",
+   "lane": "side",
+   "shape": "box",
+   "size_m": [
+    0.04,
+    0.04,
+    0.04
+   ],
+   "mass_kg": 0.0384,
+   "arena_xy": [
+    1.3664,
+    -0.5725
+   ],
+   "world_xy": [
+    1.6188,
+    -0.7132
+   ],
+   "yaw_deg": 143.9
+  },
+  {
+   "name": "Block_side_04_box",
+   "lane": "side",
+   "shape": "box",
+   "size_m": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "mass_kg": 0.0162,
+   "arena_xy": [
+    1.1902,
+    -0.5186
+   ],
+   "world_xy": [
+    1.447,
+    -0.6469
+   ],
+   "yaw_deg": 48.1
+  }
+ ],
+ "floor_z": -0.0075,
+ "units": "m, deg; arena frame x along the main lane from its near end, y left (the side lane runs toward -y)"
+}
