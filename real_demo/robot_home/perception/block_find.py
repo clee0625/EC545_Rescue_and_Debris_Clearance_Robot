@@ -8,7 +8,8 @@ every block comes back with the same fields as estimate()'s objects.
 
     find_blocks(depth, K, T_base_cam, ...) -> (blocks, note)
         blocks  list of dicts, nearest first: pos / pos_b (centre, m), length, width, height, shape, heading_deg, ...
-                (see estimate.py) + n_points, range_m (from the base origin), color = "block"
+                (see estimate.py) + n_points, range_m (from the base origin), color = "block",
+                edge (2026-12-05): True = it touches where the valid depth ends (cut off: its centre and size are wrong)
         note    floor ('fitted' | 'tf'), groups, rejected {reason: count}
 
 Pipeline (one call per frame):
@@ -36,6 +37,8 @@ H_BLOCK = (0.015, 0.080)  # m: accepted height of an object's top (demo blocks a
 SIZE_MAX = 0.12          # m: longest side of an accepted footprint (demo blocks: up to 60 mm)
 CELL = 0.008             # m: grid for the grouping; blocks closer than about 2 cells edge to edge merge
 MAX_RANGE = 1.5          # m from the camera, as in estimate.py (height error grows with distance)
+EDGE_PX = 2              # px (of the image passed in): a detection this close to where the valid depth ends is cut off
+                         # (2026-12-05: the real camera's depth ends ~row 342 of 400 and ~25 px in from the sides, unevenly)
 MIN_RANGE = 0.10         # m from the camera: nearer depth is the robot's own gripper (sim frames 2026-12-04: the two jaws
                          # sit 0.061-0.073 m from the camera in the bottom corners of every image)
 
@@ -71,9 +74,15 @@ def find_blocks(depth: np.ndarray, K: np.ndarray, T_base_cam: np.ndarray, encodi
     note = {"floor": "tf", "groups": 0, "rejected": {}}
     d = depth_m(depth, encoding)
     d[(d > max_range) | (d < MIN_RANGE)] = np.nan
-    v, u = np.nonzero(np.isfinite(d))
+    fin = np.isfinite(d)
+    v, u = np.nonzero(fin)
     if len(v) == 0:
         return [], note
+    Hh, Ww = d.shape                                     # where the valid depth ends, per column and per row (edge flag)
+    e_bot = np.where(fin.any(0), Hh - 1 - np.argmax(fin[::-1], 0), -1)
+    e_top = np.where(fin.any(0), np.argmax(fin, 0), Hh)
+    e_lef = np.where(fin.any(1), np.argmax(fin, 1), Ww)
+    e_rig = np.where(fin.any(1), Ww - 1 - np.argmax(fin[:, ::-1], 1), -1)
     z = d[v, u]
     R, t = T_base_cam[:3, :3], T_base_cam[:3, 3]
     pb = np.stack([(u - K[0, 2]) * z / K[0, 0], (v - K[1, 2]) * z / K[1, 1], z], 1) @ R.T + t
@@ -84,6 +93,7 @@ def find_blocks(depth: np.ndarray, K: np.ndarray, T_base_cam: np.ndarray, encodi
         h = pb[:, 2]
     up = h > H_MIN
     p = np.c_[pb[up, :2], h[up]]                         # x, y in the base frame, z = height above the floor
+    vu = np.c_[v[up], u[up]]                             # their pixels (edge flag)
     if len(p) == 0:
         return [], note
     lab, n = _groups(p[:, :2], CELL)
@@ -95,7 +105,7 @@ def find_blocks(depth: np.ndarray, K: np.ndarray, T_base_cam: np.ndarray, encodi
     def reject(why):
         note["rejected"][why] = note["rejected"].get(why, 0) + 1
 
-    for q in np.split(p[order], cuts):
+    for q, qv in zip(np.split(p[order], cuts), np.split(vu[order], cuts)):
         if len(q) < MIN_POINTS:
             reject("few_points"); continue
         top = float(np.percentile(q[:, 2], 98))
@@ -110,7 +120,10 @@ def find_blocks(depth: np.ndarray, K: np.ndarray, T_base_cam: np.ndarray, encodi
             g["height"], g["support_z"], g["support"] = g["top_z"], 0.0, "floor"   # lowest visible point as the support:
             g["pos_b"][2] = g["top_z"] / 2.0             # from close above only the top face shows, and the centre came
                                                          # out 10 mm too high (sim run 2026-12-04: the grab was too high)
-        g.update(color="block", n_points=int(len(q)), range_m=float(np.hypot(g["pos_b"][0], g["pos_b"][1])))
+        vv, uu = qv[:, 0], qv[:, 1]
+        edge = bool(np.any(vv >= e_bot[uu] - EDGE_PX) or np.any(vv <= e_top[uu] + EDGE_PX) or
+                    np.any(uu <= e_lef[vv] + EDGE_PX) or np.any(uu >= e_rig[vv] - EDGE_PX))   # cut off by the view's edge
+        g.update(color="block", n_points=int(len(q)), range_m=float(np.hypot(g["pos_b"][0], g["pos_b"][1])), edge=edge)
         if T_out_base is None:
             g.update(pos=list(g["pos_b"]), heading_out_deg=g["heading_deg"], frame="base_footprint")
         else:
