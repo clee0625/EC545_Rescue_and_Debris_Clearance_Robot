@@ -62,6 +62,10 @@ NOT RUN YET (sim or real).
      (3) RELEASE HIGHER: the block is let go RELEASE_DROP above the height it was gripped at (it falls that far).
          (No servo check at the put-down: reading the five servos would make a push last longer; the jaws open
          0.45 s after the move anyway.)
+  r6 (2026-12-05, real run clear_lane_v10_084656): the blocked-arm check stopped a good grab on servo 2 = -10 (the
+     arm sagging a little LOWER than commanded). Every grab that landed on something was held UP: servo 2 +9..+22,
+     servo 4 -12..-24; the good ones: servo 2 -10..+1, servo 4 -12..-4. Now one-directional: blocked if servo 2 is
+     BLOCK_D2 or more ABOVE its command, or servo 4 BLOCK_D4 or more BELOW it.
   Below: the v9 description, unchanged.
 
 clear_lane_v9.py - EC545 mission v9 (CJ 2026-12-04, for the 2026-12-09 rescue demo) = v8 + STAGE B: the HELP call.
@@ -1364,10 +1368,10 @@ def track_pick(n, picker, color, cube_o, cz, mark):
                 mark("PICK", "grasp pose commanded %s | real %s | real - commanded %s" % (
                     [int(round(v)) for v in p_grasp[:5]], [None if v is None else int(v) for v in real],
                     [None if v is None else int(v - c_) for v, c_ in zip(real, p_grasp[:5])]))
-            if real is not None and None not in real[1:4] and (
-                    abs(real[1] - p_grasp[1]) >= BLOCK_D2 or abs(real[3] - p_grasp[3]) >= BLOCK_D4):   # v10 r4 (1)
+            if real is not None and None not in real[1:4] and (                                        # v10 r4 (1);
+                    real[1] - p_grasp[1] >= BLOCK_D2 or p_grasp[3] - real[3] >= BLOCK_D4):   # r6: held UP only, not sag
                 picker.send(p_pre, None, 0.4)                 # lift at once, nothing closed
-                mark("PICK", "arm BLOCKED on the way down (servo 2 off by %d, servo 4 by %d; limits %d / %d): it stands "
+                mark("PICK", "arm BLOCKED on the way down (servo 2 off by %+d, servo 4 by %+d; limits +%d / -%d): it stands "
                      "on something - lifted without closing, back to LOOK" % (
                          int(real[1] - p_grasp[1]), int(real[3] - p_grasp[3]), BLOCK_D2, BLOCK_D4))
                 return None, cz

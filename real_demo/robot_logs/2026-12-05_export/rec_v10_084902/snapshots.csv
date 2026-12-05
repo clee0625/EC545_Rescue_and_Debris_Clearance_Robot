@@ -1,0 +1,29 @@
+k,tag,frame_t,robot_odom_x,robot_odom_y,robot_odom_yaw_deg,cube_color,cube_R_x,cube_R_y,cube_z,cube_odom_x,cube_odom_y,base_err,note
+1,approach_moving,1795250952.36,2.5711,0.8158,5.1,block,0.6468,-0.185,-0.0385,3.2314,0.6889,,arm moving: frame ignored
+2,approach,1795250952.36,2.5711,0.8158,5.1,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+3,approach,1795250952.697,2.5902,0.8127,5.1,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+4,approach,1795250953.04,2.6207,0.8084,5.1,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+5,approach,1795250953.242,2.6387,0.8058,5.1,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+6,approach,1795250953.578,2.6687,0.8015,5.1,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+7,approach,1795250953.781,2.6868,0.799,5.1,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+8,approach,1795250954.055,2.7112,0.7955,5.0,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+9,approach,1795250954.26,2.7294,0.7929,5.0,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+10,approach,1795250954.465,2.7477,0.7903,5.0,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+11,approach,1795250954.805,2.778,0.7859,5.0,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+12,approach,1795250955.009,2.7962,0.7833,5.0,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+13,approach,1795250955.288,2.821,0.7798,5.0,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+14,approach,1795250955.691,2.8569,0.7746,4.9,block,,,-0.0387,3.2314,0.6889,,NOT seen (kept the last estimate)
+15,live_lost,1795250959.899,2.9228,0.7652,5.0,block,0.3007,-0.1029,-0.0387,3.2314,0.6889,,not found
+16,approach_moving,1795250962.416,2.9228,0.7652,5.0,block,0.6472,-0.1837,-0.0385,3.5837,0.6373,,arm moving: frame ignored
+17,approach,1795250962.416,2.9228,0.7652,5.0,block,,,-0.0386,3.5837,0.6373,,NOT seen (kept the last estimate)
+18,approach,1795250962.753,2.9435,0.7618,5.0,block,,,-0.0386,3.5837,0.6373,,NOT seen (kept the last estimate)
+19,approach,1795250962.961,2.9621,0.7591,5.0,block,,,-0.0386,3.5837,0.6373,,NOT seen (kept the last estimate)
+20,approach,1795250963.234,2.9864,0.7556,5.0,block,,,-0.0386,3.5837,0.6373,,NOT seen (kept the last estimate)
+21,approach,1795250963.646,3.0231,0.7503,5.0,block,,,-0.0386,3.5837,0.6373,,NOT seen (kept the last estimate)
+22,approach,1795250964.045,3.0586,0.7452,5.0,block,,,-0.0386,3.5837,0.6373,,NOT seen (kept the last estimate)
+23,approach,1795250964.384,3.0888,0.7409,5.0,block,,,-0.0386,3.5837,0.6373,,NOT seen (kept the last estimate)
+24,approach,1795250964.798,3.1257,0.7356,5.0,block,,,-0.0386,3.5837,0.6373,,NOT seen (kept the last estimate)
+25,approach,1795250965.132,3.1555,0.7313,4.9,block,,,-0.0386,3.5837,0.6373,,NOT seen (kept the last estimate)
+26,approach,1795250965.484,3.1868,0.7268,4.9,block,,,-0.0386,3.5837,0.6373,,NOT seen (kept the last estimate)
+27,approach,1795250965.954,3.2287,0.7207,4.9,block,,,-0.0386,3.5837,0.6373,,NOT seen (kept the last estimate)
+28,live_backup,1795250969.823,3.2791,0.7134,5.0,block,0.2968,-0.1022,-0.0386,3.5837,0.6373,,not seen
