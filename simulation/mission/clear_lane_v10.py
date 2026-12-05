@@ -103,6 +103,11 @@ NOT RUN YET (sim or real).
      toward the line than lane_limit (clamp lim_extra) and the drop spot moves out by the same, so the arm's reach is
      unchanged: drop 7 cm beyond the line centre, the body's side 1 cm inside the tape. (Why: the wrist is straight at
      the put-down, so a long block lies ACROSS the line and its inner end was only ~1-2 mm past the tape.)
+  r15 (2026-12-05, offline on rec_v10_095934, CJ: "make r15"): r11 kept the last whole view whenever the close look was
+     cut off. In the 09:59 frames the cut-off looks were only 5-11 mm from the whole views (the cut went through the near
+     face), while wheel odometry carried the old view 2-12 % too far forward and 1-2.4 cm too far sideways on a 4 cm slide
+     (the octagon, 45 mm, missed that way: ~9 mm of slack in the jaws). Now a cut-off look is used unless it is SEVERE:
+     its length below CUT_SEVERE (0.8) x the longest whole view's (the 08:27 half-block case). Logged either way.
   Below: the v9 description, unchanged.
 
 clear_lane_v9.py - EC545 mission v9 (CJ 2026-12-04, for the 2026-12-09 rescue demo) = v8 + STAGE B: the HELP call.
@@ -503,6 +508,8 @@ DROP_OUT = 0.045     # m, drop spot beyond the lane line's centre: tape half 0.0
 TURN_X = 0.0446      # m, turntable axis ahead of base_link (gaze.AX); the drop spot goes beside it
 HALF_W = 0.0867      # m, robot half width (fast_grab.py, measured footprint)
 TAPE_HALF = 0.012    # m, half the blue tape width (build_arena.py choice)
+CUT_SEVERE = 0.8     # v10 r15: a cut-off live look is used unless its length is below this x the longest whole view's
+                     # (09:59: mild cuts were 5-11 mm from the whole views, odometry-carried views up to 24 mm off sideways)
 PLACE_SHIFT = 0.025  # m, v10 r14 (CJ: blocks put down left were not completely out of the lane; "use its wheels to shift"):
                      # at the put-down the base slides this much nearer the line than lane_limit and the drop spot moves out
                      # the same, so the arm reaches as before. Body side then LANE_MARGIN - PLACE_SHIFT = 1 cm inside the tape.
@@ -1363,6 +1370,7 @@ def track_pick(n, picker, color, cube_o, cz, mark):
         n.stop()
         backups, left, best_dir = 0, float("inf"), None      # v10 r4: best_dir = (length, live look no.)
         full_k = None                                         # v10 r11: the last live look that saw the block whole
+        full_len = 0.0                                        # v10 r15: the longest whole view's length (m)
         for k in range(FINAL_LOOKS):                          # v4 LIVE GRAB: still -> aim -> fresh look -> correct
             ob = on_obstacle(n, cube_o)                       # v10
             if ob is not None:
@@ -1395,12 +1403,21 @@ def track_pick(n, picker, color, cube_o, cz, mark):
                     color=color, cube_R=cube_R, cz=cz, cube_o=cube_o, note="not found")
                 return None, cz
             cut = bool(seen.get("edge"))                      # v10 r11 (real 09:42, CJ: gripped half the block): a block cut
-            if cut and full_k is not None:                    # off by the view's edge has its centre moved AWAY from the robot:
-                cut_note = " | CUT OFF at the view's edge: kept the estimate from live look %d (odom)" % full_k   # keep the last whole view
+            s_len = seen.get("length") or 0.0                 # off by the view's edge has its centre moved AWAY from the robot.
+            severe = cut and full_k is not None and s_len < CUT_SEVERE * full_len   # r15: only a SEVERE cut keeps the old view
+            if severe:                                        # (odometry carried it: 1-2.4 cm off after a slide, 09:59)
+                cut_note = " | CUT OFF badly at the view's edge (%.0f mm long, whole view %.0f mm): kept the estimate from live look %d (odom)" % (
+                    1000 * s_len, 1000 * full_len, full_k)
             else:
-                cut_note = " | cut off at the view's edge, no whole view yet: used" if cut else ""
                 if not cut:
-                    full_k = k + 1
+                    cut_note = ""
+                elif full_k is None:
+                    cut_note = " | cut off at the view's edge, no whole view yet: used"
+                else:
+                    cut_note = " | cut off at the view's edge but mildly (%.0f mm long, whole view %.0f mm): used (fresher than odometry)" % (
+                        1000 * s_len, 1000 * full_len)
+                if not cut:
+                    full_k, full_len = k + 1, max(full_len, s_len)
                 cube_o, cz = P.to_odom(n, seen["pos"][:2]), seen["pos"][2]
                 if seen.get("heading_out_deg") is not None and (best_dir is None or (seen.get("length") or 0.0) > best_dir[0]):
                     best_dir = ((seen.get("length") or 0.0), k + 1)   # v10 r4: the LONGEST view decides (least cut off)
