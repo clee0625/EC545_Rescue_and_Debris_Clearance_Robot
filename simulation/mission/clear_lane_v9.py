@@ -29,6 +29,16 @@ v8 is unchanged (sim 2026-12-04: 5 of 5 blocks, the pile placed by the camera). 
      then waits at the limit and follows over the last centimetres (offline, arm model: from 6 cm before the stop).
      So small, slow arm moves happen again while the wheels turn (v7 r4 forbade all of them; the drops that rule
      answered came from the jaws having no friction). Home, the first aim and the put-down still wait for the wheels.
+  2c. r4, HELP BY VOICE (--voice, real robot): the LanderPi's WonderEcho Pro firmware only knows
+     "Hello Hiwonder" and cannot learn a word ("Study wake" got no answer), and it gives no direction. Its microphone
+     is also a USB sound card ("USB PnP Audio Device", 48 kHz, 2 channels), so voice_listener() records it and Vosk
+     (offline, small English model, grammar limited to "help" + [unk]) recognizes the word. ONE "help" = the call.
+     Robot test 2026-12-05 (Vosk installed in the MentorPi container from the laptop: no internet on the robot):
+     5 of 5 "help" heard; "health" and "yelp" were also taken as "help", "hello" was not (one "help" is enough,
+     the room will be quiet). The keyboard still works next to it.
+  2d. r5, --real: the camera aims never turn the turntable past REAL_J1_MAX = 869. The carry camera
+     (2b) went to the limit 979, and only 869 was checked on the real robot (side-pose test 2026-11-20). Applies to every
+     gaze.py aim and to the HELP drop (G.P_LIM); the IK poses of the pick and the put-down are unchanged.
   3. WHERE THE TARGET IS: sim = the rescue marker of
      arena_truth_v2.json (--truth), turned into odometry with the start pose stored there; or --target X Y (m in
      odometry, from the start pose) for the real robot until the microphone gives a direction.
@@ -313,6 +323,7 @@ CONTACT_LAG = 8.0    # pulses: servo reading this far behind the command = the j
 CONTACT_SQUEEZE = 25.0   # pulses past the contact reading for the hold (choice: the 30 mm cube gets 410 - 385)
 CONTACT_LIMIT = 420.0    # the gripper is never commanded past this (420 overshot and heated on the cube, 2026-11-16)
 GRIP_OPEN = 150
+REAL_J1_MAX = 869    # v9 r5, --real: turntable (servo 1) pulse limit for camera aims; 869 = left side pose checked 2026-11-20
 REAL_GRIP_OPEN = 201   # real LanderPi: the open stop is ~201; 150 (Hiwonder's boot value) pushes on it and heats (2026-11-16)
 REAL_GRIP_CLOSE = 410  # (v5 r4, grip not firm; v4 400) real LanderPi. 2026-11-16: 400 holds the 30 mm cube (gap ~12), 420
                        # overshoots and heats. 2026-11-22 at 400: 13-31 below the command at the close, 2-5 below seconds later
@@ -1472,6 +1483,39 @@ def help_listener(n):
             return
 
 
+def voice_listener(n, model_dir):
+    """v9 r4 (thread, --voice): records the voice box's USB microphone and sets the HELP call the first time Vosk hears
+    "help" (header, v9 item 2c). pyaudio / numpy / vosk are imported here, so runs without --voice never need them."""
+    try:
+        import json as _json
+        import numpy as _np
+        import pyaudio
+        from vosk import KaldiRecognizer, Model, SetLogLevel
+        SetLogLevel(-1)
+        rec = KaldiRecognizer(Model(model_dir), 16000, '["help", "[unk]"]')
+        p = pyaudio.PyAudio()
+        dev = [i for i in range(p.get_device_count()) if p.get_device_info_by_index(i)["maxInputChannels"] > 0
+               and "USB PnP" in p.get_device_info_by_index(i)["name"]]
+        if not dev:
+            print("[HELP    ] --voice: no 'USB PnP' microphone found - keyboard only", flush=True)
+            return
+        st = p.open(format=pyaudio.paInt16, channels=2, rate=48000, input=True, input_device_index=dev[0],
+                    frames_per_buffer=4800)
+    except Exception as e:  # noqa: BLE001
+        print("[HELP    ] --voice could not start (%s) - keyboard only" % e, flush=True)
+        return
+    print("[HELP    ] voice: listening for \"help\" (microphone %d)" % dev[0], flush=True)
+    while not n.help_evt.is_set():
+        a = _np.frombuffer(st.read(4800, exception_on_overflow=False), _np.int16).reshape(-1, 2).mean(1)
+        x = a[: len(a) // 3 * 3].reshape(-1, 3).mean(1).astype(_np.int16)   # 48 kHz stereo -> 16 kHz mono
+        if rec.AcceptWaveform(x.tobytes()) and "help" in _json.loads(rec.Result()).get("text", "").split():
+            n.help_t = time.monotonic()
+            n.help_evt.set()
+            print("[HELP    ] call received by voice", flush=True)
+    st.close()
+    p.terminate()
+
+
 def rescue_target_odom(a):
     """v9: (rescue target (x, y) in odometry, where it came from) or (None, why not). Odometry counts from the start pose,
     so the arena file's target is turned by the start pose stored in the same file (as block_find_once.py does)."""
@@ -1652,6 +1696,9 @@ def main():
                     "m in odometry (from the start pose). Default in the sim: the rescue marker of --truth")
     ap.add_argument("--truth", default=os.path.join(HERE, "..", "isaacsim", "arena_truth_v2.json"), help="v9 (sim): arena file "
                     "written by build_arena_v2.py; the rescue target is read from it")
+    ap.add_argument("--voice", action="store_true", help="v9 r4 (real robot): the word \"help\" heard by the voice box's "
+                    "microphone is the HELP call (Vosk, offline; the keyboard still works)")
+    ap.add_argument("--voice-model", default="/home/ubuntu/vosk_pi/vosk-model-small-en-us-0.15", help="v9 r4: Vosk model folder")
     a = ap.parse_args()
     global V_MAX, V_CRUISE, V_SLOW, V_TRACK, V_MEMORY, VY_MAX, WZ_MAX, PARK_SEE, REAL, LINE_CHECK, TARGET_MIN
     LINE_CHECK = bool(a.linecheck)
@@ -1679,6 +1726,8 @@ def main():
         if a.grip is not None:                            # v5 r2: try a firmer close without editing the file
             PK.GRIP_CLOSE = max(380, min(420, a.grip))
         print("real robot: gripper open %d / close %d" % (GRIP_OPEN, PK.GRIP_CLOSE))
+        G.P_LIM[0] = (G.P_LIM[0][0], min(G.P_LIM[0][1], REAL_J1_MAX))   # v9 r5
+        print("real robot: camera aims keep the turntable at or below pulse %d" % G.P_LIM[0][1])
     if SignalHandlerOptions is not None:
         rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     else:
@@ -1686,10 +1735,13 @@ def main():
     n = Mission()                                                # the zero-speed stop below still gets out
     n.help_evt, n.help_busy, n.holding, n.help_t = threading.Event(), False, False, 0.0   # v9
     target_o, target_src = rescue_target_odom(a)
-    print("HELP call: type  help  + Enter in this terminal at any time | rescue target: %s" % (
+    print("HELP call: type  help  + Enter in this terminal at any time%s | rescue target: %s" % (
+        ", or say \"help\" (--voice)" if a.voice else "",
         "odom (%.2f, %+.2f) from %s" % (target_o[0], target_o[1], target_src) if target_o else "NONE (%s)" % target_src))
     if not a.dry:
         threading.Thread(target=help_listener, args=(n,), daemon=True).start()
+        if a.voice:
+            threading.Thread(target=voice_listener, args=(n, a.voice_model), daemon=True).start()
     n.jaw = {}                                                   # v7 r3 (sim): jaw joint positions from Isaac Sim's joint_states
     if not a.real:
         n.create_subscription(JointState, "joint_states", lambda m: n.jaw.update(zip(m.name, m.position)), 10)
