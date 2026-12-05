@@ -4,3 +4,4 @@ ucode.elf
 lane_frames/
 perception_frames/
 simulation/mission/clear_lane*.csv
+simulation/mission/rec_v*/
