@@ -1,0 +1,22 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795259226.78,INIT,0.286,-0.787,178.1,nan,"arm to the boot pose, gripper open"
+1795259231.11,COW,0.286,-0.787,177.3,-0.009,"found the cow in the survey look: odom (-0.95, -0.21), 1.36 m from base_link at -22 deg | top 84 mm, 98 x 25 mm, white 0.19"
+1795259232.42,SURVEY,0.286,-0.787,177.1,-0.009,"10 block(s) seen: 8 in the lane, 2 to its right, 0 to its left, 0 obstacle(s) | where (along, across the lane, m): lane (-0.06, -0.03), lane (0.15, -0.00), lane (0.15, -0.08), right (0.07, -0.71), lane (0.41, -0.06), lane (0.57, -0.07), right (0.75, -0.35), lane (0.80, -0.03), lane (0.90, -0.14), lane (1.01, -0.04)"
+1795259232.42,SURVEY,0.286,-0.787,177.1,-0.009,no --cubes given: the mission stops after 8 block(s) cleared from the lane
+1795259233.49,LOOK,0.286,-0.787,177.1,-0.007,"lane ok True offset 0.0062 heading -0.13 width 0.3707 | target None | cubes: block (0.38, +0.00) IN, block (0.53, +0.01) IN, block (0.73, -0.04) IN, block (0.74, +0.05) IN | flags: -"
+1795259233.49,APPROACH,0.286,-0.787,177.1,-0.007,block cube: driving to it while the arm tracks it
+1795259234.23,APPROACH,0.222,-0.785,176.8,-0.006,block cube 0.149 m from the pick spot (seen 0 times while driving): live looks
+1795259236.47,APPROACH,0.223,-0.785,176.6,-0.01,"live look 1 (aimed look): block cube at (0.313, +0.011), base 0.148 m from the pick spot"
+1795259240.93,APPROACH,0.079,-0.787,176.9,-0.006,"live look 2 (aimed look): block cube at (0.187, +0.003), base 0.023 m from the pick spot | cut off at the view's edge but mildly (33 mm long, whole view 33 mm): used (fresher than odometry)"
+1795259243.76,APPROACH,0.061,-0.79,176.6,-0.004,"live look 3 (aimed look): block cube at (0.176, +0.002), base 0.011 m from the pick spot | cut off at the view's edge but mildly (31 mm long, whole view 33 mm): used (fresher than odometry)"
+1795259243.76,PICK,0.061,-0.79,176.6,-0.004,"block cube at (0.176, +0.002) base_link, z -0.033"
+1795259243.8,PICK,0.061,-0.79,176.6,-0.004,servo 2 +8 pulses at the grasp pose (it sags 7-8 below its command: fingertips ~4-5 mm low)
+1795259245.17,PICK,0.061,-0.79,176.6,-0.004,"wrist turned -0 deg to grip the faces (servo 5 -> 505) | direction from live look 1 (longest view, 33 mm) | cube side 2 deg, jaws close along 92 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> 0.02 rad"
+1795259245.92,PICK,0.061,-0.79,176.6,-0.004,"grasp pose commanded [504, 243, 269, 245, 505] | real [500, 241, 269, 234, 503] | real - commanded [-4, -2, 0, -11, -1]"
+1795259252.15,PICK,0.061,-0.79,176.4,-0.004,"contact close: jaws on the block (touched at 291, pressing: hold 366, servo at 339.0 (27 below), hold raised 5 time(s)) | real 339.0 | hold command 366 | temperature 29.0 C"
+1795259252.16,PICK,0.061,-0.79,176.4,-0.004,"jaws touched 47 mm apart (no narrow side is wider than 46 mm): gripping along the LONG side - open, lift, wrist 90 deg round (servo 5 504 -> 129), again"
+1795259254.82,PICK,0.061,-0.79,176.3,-0.004,"grasp pose commanded [504, 243, 269, 245, 130] | real [500, 241, 269, 234, 127] | real - commanded [-4, -2, 0, -11, -2]"
+1795259260.06,PICK,0.061,-0.79,176.3,-0.004,"contact close: jaws on the block (touched at 266, pressing: hold 361, servo at 335.0 (26 below), hold raised 7 time(s)) | real 335.0 | hold command 361 | temperature 30.0 C"
+1795259260.06,PICK,0.061,-0.79,176.3,-0.004,"turned grip touched 51 mm, wider than the first (47 mm): open, lift, wrist back (servo 5 129 -> 504), grip the first way"
+1795259262.73,PICK,0.061,-0.79,176.1,-0.004,"grasp pose commanded [504, 243, 269, 245, 505] | real [502, 235, 266, 240, 502] | real - commanded [-2, -8, -3, -5, -2]"
+1795259267.56,PICK,0.061,-0.79,176.0,-0.004,contact close: NO contact up to 450: nothing in the jaws | real 448.0 | hold command 450 | temperature 31.0 C

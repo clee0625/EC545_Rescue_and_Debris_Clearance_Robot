@@ -1,0 +1,48 @@
+--- /mnt/c/isaacsim/lander_pi_project/ec545_repo/simulation/mission/clear_lane_v10.py	2026-12-05 17:23:16.342775900 -0500
++++ clear_lane_v10_sy.py	2026-12-05 17:25:51.099657500 -0500
+@@ -504,7 +504,9 @@
+ STEP = 0.15          # m per FOLLOW step (choice)
+ APPROACH_STEP = 0.15 # m, max forward move per APPROACH step (choice)
+ V_MAX = 0.25         # m/s for go-to-pose moves (v2; v1 0.18, v0 0.12)
+-DROP_OUT = 0.045     # m, drop spot beyond the lane line's centre: tape half 0.012 + cube half 0.015 + 0.018 (choice)
++DROP_OUT = 0.080     # m, drop spot beyond the lane line's centre (SY 2026-12-05, TASK_225: 0.045 left the blocks ON the yellow
++                     # tape in real runs 2-3 although odometry put them 42 mm past it; +35 mm, --drop-out M; was: tape half
++                     # 0.012 + cube half 0.015 + 0.018)
+ TURN_X = 0.0446      # m, turntable axis ahead of base_link (gaze.AX); the drop spot goes beside it
+ HALF_W = 0.0867      # m, robot half width (fast_grab.py, measured footprint)
+ TAPE_HALF = 0.012    # m, half the blue tape width (build_arena.py choice)
+@@ -1753,7 +1755,7 @@
+             rec(n, "place_look", raw=getattr(n, "_last_look_raw", None) if r2 else None, pose=(n.pos[0], n.pos[1], n.yaw),
+                 color=color, cube_R=P.to_robot(n, drop_o), cz=cz, cube_o=drop_o, note=line_note.strip(" |"))
+         drop_R = P.to_robot(n, drop_o)
+-        for out in (DROP_OUT, 0.035, 0.030):                 # straight down from where the arm already is
++        for out in (DROP_OUT, 0.060, 0.045):                 # straight down from where the arm already is (SY: fallbacks were 0.035, 0.030)
+             R2 = np.array([drop_R[0], drop_R[1] - sgn * (DROP_OUT - out)])
+             tz = getattr(n, "grasp_tip_z", None)              # v10 r5: RELEASE_DROP above the height it was gripped at
+             tip = [R2[0] - G.AX, R2[1], (tz + G.ZOFF + RELEASE_DROP) if tz is not None else
+@@ -2231,7 +2233,7 @@
+ 
+ 
+ def main():
+-    global GRIP_OPEN, CONTACT_SQUEEZE, J2_OFFSET, PLACE_SHIFT   # (r7: --squeeze, r13: --j2-offset, r14: --place-shift)
++    global GRIP_OPEN, CONTACT_SQUEEZE, J2_OFFSET, PLACE_SHIFT, DROP_OUT   # (SY: --drop-out) (r7: --squeeze, r13: --j2-offset, r14: --place-shift)
+     ap = argparse.ArgumentParser(description="EC545 clear-the-lane mission (sim first)")
+     ap.add_argument("--steps", action="store_true", help="old step-and-look FOLLOW instead of continuous CRUISE")
+     ap.add_argument("--dry", action="store_true", help="one LOOK and the decision; nothing moves")
+@@ -2250,6 +2252,7 @@
+     ap.add_argument("--place-shift", type=float, default=None, help="v10 r14: m the base slides further toward the line for "
+                     "a put-down, with the drop spot moved out the same (default %.3f; 0 .. %.3f so the body stays in the lane)" % (
+                         PLACE_SHIFT, LANE_MARGIN - 0.005))
++    ap.add_argument("--drop-out", type=float, default=None, help="SY: m from the line centre to the drop spot before the PLACE_SHIFT slide (default %.3f; 0.030 .. 0.100)" % DROP_OUT)
+     ap.add_argument("--j2-offset", type=int, default=None, help="v10 r13, --real: pulses added to servo 2 at the grasp pose "
+                     "(default %d; + = fingertips higher, about 0.5 mm per pulse; allowed -10..20)" % J2_OFFSET)
+     ap.add_argument("--squeeze", type=float, default=None, help="v10 r7, --real: gripper pulses past the first touch for the "
+@@ -2309,6 +2312,8 @@
+     target_o, target_src = rescue_target_odom(a)
+     if a.place_shift is not None:                                # v10 r14
+         PLACE_SHIFT = max(0.0, min(LANE_MARGIN - 0.005, a.place_shift))
++    if a.drop_out is not None:                                   # SY (TASK_225)
++        DROP_OUT = max(0.030, min(0.100, a.drop_out))
+     print("put-down: the base slides %.3f m further toward the line (body %.3f m inside the tape), drop spot %.3f m beyond "
+           "the line centre" % (PLACE_SHIFT, LANE_MARGIN - PLACE_SHIFT, DROP_OUT + PLACE_SHIFT))
+     print("HELP call: type  help  + Enter in this terminal at any time%s | rescue target: %s" % (

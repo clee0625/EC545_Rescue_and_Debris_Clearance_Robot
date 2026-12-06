@@ -1,0 +1,100 @@
+--- clear_lane_v10_sy.py	2026-12-05 17:25:51.099657500 -0500
++++ clear_lane_v10_sy2.py	2026-12-05 17:41:31.502668100 -0500
+@@ -466,6 +466,8 @@
+ SAME_MM = 3.0        # mm, v10 r7: two touches this close = the same width (round or square block)
+ WIDE_MM = 46.0       # mm, v10 r4: a long block touched wider than this was taken along its length (narrow sides
+                      # 28-40 mm, lengths 47-62 mm, CJ's measurements; real contacts: 42-44 mm right, 52 mm wrong)
++SQUARE_TOL = 0.008   # m, SY (TASK_229 b): a turned grip (attempt 2) within this of the first width that presses = a roughly
++                     # SQUARE object: keep the turned grip (2026-12-05 17:36: 47 / 51 mm, the rule turned back and crashed). --square-tol M
+ PRESS_STEP = 10.0    # pulses, v10 r3: the hold is raised by this until the jaws press
+ CONTACT_LAG = 8.0    # pulses: servo reading this far behind the command = the jaws are on the block
+ CONTACT_SQUEEZE = 25.0   # pulses past the contact reading for the hold (choice: the 30 mm cube gets 410 - 385)
+@@ -1312,6 +1314,8 @@
+     first = widths[0]
+     if first is None or wide <= first + SAME_MM:
+         return "keep"                                         # narrower, or about the same (round / square): keep
++    if attempt == 2 and wide <= first + 1000.0 * SQUARE_TOL:  # SY (TASK_229 b): a little wider = roughly square: keep
++        return "square"
+     return "back"
+ 
+ 
+@@ -1468,6 +1472,9 @@
+         else:
+             mark("PICK", "wrist not turned (no cube heading or no TF)")
+         widths, q5_first = [], p_grasp[4]                     # v10 r7: jaw width at each grip, the first wrist pulse
++        no_turn = getattr(n, "regrip_relooks", 0) >= 1        # SY (TASK_229 c): after one no-touch re-grip, keep the first grip
++        if no_turn:
++            mark("PICK", "SY: a re-grip already lost this block once: the first grip is kept whatever its width")
+         for attempt in (1, 2, 3):                             # v10 r4 (3): a 2nd try with the wrist turned 90 deg (r7: a 3rd = back)
+             picker.send(p_grasp, None, PK.T_DOWN)
+             real = read_arm(n)                                    # v4: does the arm reach the commanded grasp pose?
+@@ -1520,12 +1527,24 @@
+             wide = None                                       # v10 r4 (3): width at the touch (r7: every grip, not only
+             if has and getattr(n, "grip_contact", None) is not None:   # blocks the camera called long)
+                 wide = 30.0 + (CONTACT_REF - n.grip_contact) / CONTACT_PER_MM
+-            step = wrist_step(attempt, wide, widths)
++            step = "keep" if no_turn else wrist_step(attempt, wide, widths)   # SY (TASK_229 c)
+             widths.append(wide)
++            if attempt > 1 and wide is None:                  # SY (TASK_229 c): no touch on a re-grip (block moved?):
++                n.regrip_relooks = getattr(n, "regrip_relooks", 0) + 1   # open, lift, re-detect (as BLOCKED), once per block
++                picker.send(None, PK.GRIP_OPEN, 0.4)
++                n.holding = False
++                picker.send(p_pre, None, 0.4)
++                mark("PICK", "SY: re-grip %d touched nothing (widths %s mm): open, lift, back to LOOK to find the block again" % (
++                    attempt, " / ".join("n/a" if x is None else "%.0f" % x for x in widths)))
++                return None, cz
++            if step == "square":                              # SY (TASK_229 b): keep the turned grip, no wrist back
++                mark("PICK", "object is roughly square (%s mm): kept this grip" % (
++                    " / ".join("n/a" if x is None else "%.0f" % x for x in widths)))
++                break
+             if step == "keep":
+-                if attempt > 1:
+-                    mark("PICK", "jaws touched %s mm apart over the tries: kept this grip (%.0f mm)" % (
+-                        " / ".join("%.0f" % x for x in widths if x is not None), wide))
++                if attempt > 1:                               # SY (TASK_229 a): a width may be None -> "n/a"
++                    mark("PICK", "jaws touched %s mm apart over the tries: kept this grip (%s mm)" % (
++                        " / ".join("%.0f" % x for x in widths if x is not None), "n/a" if wide is None else "%.0f" % wide))
+                 break
+             if step == "back":
+                 q5 = q5_first
+@@ -1547,6 +1566,7 @@
+             n.holding = False
+             return None, cz
+         n.send_nb(p_pre, None, PK.T_LIFT)                     # lift straight up (v7 r4: carry_place waits for it before anything else moves)
++        n.regrip_relooks = 0                                  # SY (TASK_229 c): a block is in the jaws: the next block starts afresh
+         return True, cz
+     finally:
+         V.stop_new()
+@@ -2233,7 +2253,7 @@
+ 
+ 
+ def main():
+-    global GRIP_OPEN, CONTACT_SQUEEZE, J2_OFFSET, PLACE_SHIFT, DROP_OUT   # (SY: --drop-out) (r7: --squeeze, r13: --j2-offset, r14: --place-shift)
++    global GRIP_OPEN, CONTACT_SQUEEZE, J2_OFFSET, PLACE_SHIFT, DROP_OUT, SQUARE_TOL, WIDE_MM   # (SY: --drop-out, --square-tol, --wide-mm) (r7: --squeeze, r13: --j2-offset, r14: --place-shift)
+     ap = argparse.ArgumentParser(description="EC545 clear-the-lane mission (sim first)")
+     ap.add_argument("--steps", action="store_true", help="old step-and-look FOLLOW instead of continuous CRUISE")
+     ap.add_argument("--dry", action="store_true", help="one LOOK and the decision; nothing moves")
+@@ -2253,6 +2273,10 @@
+                     "a put-down, with the drop spot moved out the same (default %.3f; 0 .. %.3f so the body stays in the lane)" % (
+                         PLACE_SHIFT, LANE_MARGIN - 0.005))
+     ap.add_argument("--drop-out", type=float, default=None, help="SY: m from the line centre to the drop spot before the PLACE_SHIFT slide (default %.3f; 0.030 .. 0.100)" % DROP_OUT)
++    ap.add_argument("--square-tol", type=float, default=None, help="SY: m; a turned grip within this of the first width "
++                    "is kept as a roughly square object (default %.3f; 0 .. 0.015)" % SQUARE_TOL)
++    ap.add_argument("--wide-mm", type=float, default=None, help="SY: mm; a first touch wider than this = gripped along the "
++                    "long side -> turn the wrist (default %.0f; 40 .. 54)" % WIDE_MM)
+     ap.add_argument("--j2-offset", type=int, default=None, help="v10 r13, --real: pulses added to servo 2 at the grasp pose "
+                     "(default %d; + = fingertips higher, about 0.5 mm per pulse; allowed -10..20)" % J2_OFFSET)
+     ap.add_argument("--squeeze", type=float, default=None, help="v10 r7, --real: gripper pulses past the first touch for the "
+@@ -2314,6 +2338,12 @@
+         PLACE_SHIFT = max(0.0, min(LANE_MARGIN - 0.005, a.place_shift))
+     if a.drop_out is not None:                                   # SY (TASK_225)
+         DROP_OUT = max(0.030, min(0.100, a.drop_out))
++    if a.square_tol is not None:                                 # SY (TASK_229 b)
++        SQUARE_TOL = max(0.0, min(0.015, a.square_tol))
++    if a.wide_mm is not None:                                    # SY (TASK_229 d)
++        WIDE_MM = max(40.0, min(54.0, a.wide_mm))
++    print("re-grip: turn when the first touch is wider than %.0f mm; a turned grip within %.0f mm of the first is kept "
++          "(roughly square)" % (WIDE_MM, 1000 * SQUARE_TOL))
+     print("put-down: the base slides %.3f m further toward the line (body %.3f m inside the tape), drop spot %.3f m beyond "
+           "the line centre" % (PLACE_SHIFT, LANE_MARGIN - PLACE_SHIFT, DROP_OUT + PLACE_SHIFT))
+     print("HELP call: type  help  + Enter in this terminal at any time%s | rescue target: %s" % (
