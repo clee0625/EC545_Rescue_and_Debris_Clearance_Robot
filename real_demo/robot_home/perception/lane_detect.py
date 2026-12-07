@@ -59,6 +59,11 @@ if LANE_COLOR not in ("blue", "yellow"):
 if LANE_COLOR == "yellow":
     LANE_COLORS["yellow"] = YELLOW          # last in the dict: the fits of the other colours are unchanged
 TAPE_H = 0.008        # m, |height above the floor plane| for tape pixels (cubes are 30 mm tall) (choice)
+OBJ_H = 0.015         # m (2026-12-07): a pixel this high above the floor belongs to an object standing on it
+OBJ_RING = 8          # px at 640 px image width (2026-12-07, the YELLOW printed block was not picked; lane detection
+                      # is colour-based): tape-coloured pixels this close to an object are NOT tape. The colour and depth
+                      # images are a few px apart (~4 px measured 2026-12-05), so a yellow object's outline gets floor depth;
+                      # in yellow mode such pixels could bend the lane fit or be read as a cross line (= the target).
 MAX_RANGE = 2.0       # m from the camera (choice)
 LINE_TOL = 0.015      # m, RANSAC inlier distance (tape is ~2.4-4 cm wide) (choice)
 MIN_INLIERS = 40      # points for a line (choice)
@@ -141,6 +146,19 @@ def kind(line):
     return "along" if a < ALONG_DEG else "cross" if a > CROSS_DEG else "diagonal"
 
 
+def _dilate(m, r):
+    """Square binary dilation by r px (numpy only, separable)."""
+    out = m.copy()
+    for k in range(1, r + 1):
+        out[:, k:] |= m[:, :-k]
+        out[:, :-k] |= m[:, k:]
+    m2 = out.copy()
+    for k in range(1, r + 1):
+        out[k:, :] |= m2[:-k, :]
+        out[:-k, :] |= m2[k:, :]
+    return out
+
+
 def detect_lane(rgb, depth, K, T, encoding="32FC1", seed=0):
     """rgb uint8 (H,W,3), depth (H,W), K 3x3, T 4x4 base_footprint <- camera OPTICAL frame (see estimate_once.to_optical)."""
     rng = np.random.default_rng(seed)
@@ -159,7 +177,10 @@ def detect_lane(rgb, depth, K, T, encoding="32FC1", seed=0):
     else:
         h = pb @ plane[0] + plane[1]
     hsv = rgb_to_hsv(rgb)
-    floor = np.abs(h) < TAPE_H
+    tall = np.zeros(d.shape, bool)                       # 2026-12-07: pixels of objects standing on the floor ...
+    tall[v[h > OBJ_H], u[h > OBJ_H]] = True
+    near_obj = _dilate(tall, max(1, int(round(OBJ_RING * d.shape[1] / 640.0))))   # ... and a ring around them
+    floor = (np.abs(h) < TAPE_H) & ~near_obj[v, u]
     res = {"flags": flags, "lines": []}
     found = {}
     pix = {}
