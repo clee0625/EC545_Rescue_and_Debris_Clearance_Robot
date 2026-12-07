@@ -5,6 +5,9 @@
 # Then: File > Open  $PROJ/EC545/simulation/isaacsim/LanderPi_rescue.usd  -> Play.
 PROJ=/projectnb/ece601/EC601_Manimo
 HERE=$(cd "$(dirname "$0")" && pwd)
+# run_vulkan.sh starts the container with --contain (a private /dev/shm): ROS 2 (Fast DDS) then puts its data where the
+# ROS container cannot see it (2026-12-07: topics listed, no message arrived). Share the node's /dev/shm.
+export SINGULARITY_BIND=/dev/shm APPTAINER_BIND=/dev/shm
 exec $PROJ/scripts/isaacsim_gui_vulkan.sh bash -c "
   source $HERE/ros_env.sh
   export ROS_DISTRO=jazzy
