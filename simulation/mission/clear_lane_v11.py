@@ -12,6 +12,15 @@ sy3 = v10 r15 + SY's edits, each marked "SY" in the code (see sy_work/README.md 
   v11 itself only renames the logs (clear_lane_v11_<time>.csv, rec_v11_<time>/) and the start line.
   The bar must lie ALONG the lane near one line (bar centre 9.6-16.2 cm from the lane centre at a 0.37 m lane), or the
   detour is refused and the mission stops (lane_limit 0.051 m, OBST_MARGIN 0.04 m, HALF_W 0.0867 m).
+  r1 (2026-12-07, sim run clear_lane_v11_175339 against arena_truth_v3.json, CJ: "start with 1 and 2"):
+     (1) SIM: the jaws found EMPTY after the lift (arm home) or during the carry = the grab FAILED: gripper open, back to
+         LOOK, the object gets its one retry (kind "dropped": wrist and position re-found by the camera). Before, this
+         was log only and the object was marked placed; grab 1 fell back into the lane, the robot later pushed it into
+         dark_wood_2 and grab 3 closed on nothing. The real robot is unchanged (its servo reading cannot tell, see v5 r4).
+     (2) The grip DIRECTION and the long/short call come only from a live look that saw the block WHOLE (not cut off
+         at the view's edge). Grab 1's only live look was cut off: 36 mm across looked like the long side, the jaws
+         closed along the real 50 mm side and one jaw came down on top. At the pick spot with no whole view yet: back
+         up BACKUP_STEP once and look again; still none -> the longest cut-off view, as before (logged).
 
 Below: the v10 description (r1-r15), unchanged.
 
@@ -1080,6 +1089,7 @@ RETRY_PLAN = {"no_touch": "same wrist, position re-localised by the camera",
               "blocked": "wrist turned 90 deg (jaws across the other side) and fingertips +3 mm, position re-localised",
               "no_press": "same wrist, hold limit unchanged, position re-localised",
               "lost_carry": "position re-localised around the pick spot, same wrist",
+              "dropped": "wrist and position re-found by the camera (the block fell: it may lie turned)",   # v11 r1 (1)
               "other": "position re-localised, same wrist"}
 
 
@@ -1229,6 +1239,8 @@ def fail_kind(reason):
     r = (reason or "").lower()
     if "blocked" in r:
         return "blocked"
+    if "dropped" in r:                                        # v11 r1 (1)
+        return "dropped"
     if "no press" in r:
         return "no_press"
     if "no touch" in r:
@@ -1248,6 +1260,8 @@ def retry_q5(kind, q5_now, q5_first):
     the other kinds -> the first try's wrist (same wrist)."""
     if kind == "blocked":
         return q5_now + (RETRY_TURN if q5_now < 500 else -RETRY_TURN)
+    if kind == "dropped":                                     # v11 r1 (1): the wrist as computed now
+        return None
     if kind is not None and q5_first is not None:
         return q5_first
     return None
@@ -1744,6 +1758,7 @@ def track_pick(n, picker, color, cube_o, cz, mark):
         V.stop_new()
         n.stop()
         backups, left, best_dir = 0, float("inf"), None      # v10 r4: best_dir = (length, live look no.)
+        cut_dir, dir_backup = None, False                     # v11 r1 (2): longest CUT-OFF view (fallback); backed up for a whole view
         full_k = None                                         # v10 r11: the last live look that saw the block whole
         full_len = 0.0                                        # v10 r15: the longest whole view's length (m)
         for k in range(FINAL_LOOKS):                          # v4 LIVE GRAB: still -> aim -> fresh look -> correct
@@ -1796,11 +1811,13 @@ def track_pick(n, picker, color, cube_o, cz, mark):
                 if not cut:
                     full_k, full_len = k + 1, max(full_len, s_len)
                 cube_o, cz = P.to_odom(n, seen["pos"][:2]), seen["pos"][2]
-                if seen.get("heading_out_deg") is not None and (best_dir is None or (seen.get("length") or 0.0) > best_dir[0]):
-                    best_dir = ((seen.get("length") or 0.0), k + 1)   # v10 r4: the LONGEST view decides (least cut off)
-                    cube_yaw_o = seen["heading_out_deg"] + math.degrees(n.yaw)
-                    cube_long = bool(seen.get("heading_ok"))      # v7
-                    n.held = (seen.get("length"), seen.get("width"), bool(seen.get("heading_ok")))   # v8: for its place in the pile
+                if seen.get("heading_out_deg") is not None:   # v11 r1 (2): (length, look no., heading odom, long, held size)
+                    view = ((seen.get("length") or 0.0), k + 1, seen["heading_out_deg"] + math.degrees(n.yaw),
+                            bool(seen.get("heading_ok")), (seen.get("length"), seen.get("width"), bool(seen.get("heading_ok"))))
+                    if not cut and (best_dir is None or view[0] > best_dir[0]):
+                        best_dir = view                       # v10 r4: the LONGEST WHOLE view decides (r1: whole only)
+                    elif cut and (cut_dir is None or view[0] > cut_dir[0]):
+                        cut_dir = view
             gx, gy, gyaw = pick_goal(n, cube_o)
             left, clamped = gap(n, gx, gy, gyaw)
             cube_R = P.to_robot(n, cube_o)
@@ -1808,6 +1825,14 @@ def track_pick(n, picker, color, cube_o, cz, mark):
                 k + 1, how, color, cube_R[0], cube_R[1], left, " (lane edge: the arm reaches sideways)" if clamped else "", cut_note))
             rec(n, "live", raw=getattr(n, "_last_look_raw", None), pose=(n.pos[0], n.pos[1], n.yaw), color=color,
                 cube_R=cube_R, cz=cz, cube_o=cube_o, err=left, note=how)
+            if left < GRASP_TOL and best_dir is None and not dir_backup:   # v11 r1 (2): never seen whole -> back up once
+                dir_backup = True
+                yaw = n.lane_o[2] if n.lane_o else n.yaw
+                bx, by = n.pos[0] - BACKUP_STEP * math.cos(yaw), n.pos[1] - BACKUP_STEP * math.sin(yaw)
+                mark("APPROACH", "live look %d: at the pick spot, but no live look saw the %s cube WHOLE (grip direction "
+                     "unknown): backing up %.2f m to see it whole" % (k + 1, color, BACKUP_STEP))
+                drive(n, bx, by, yaw, slow=True)
+                continue
             if left < GRASP_TOL:
                 break
             drive(n, gx, gy, gyaw, max_step=APPROACH_STEP, slow=True)
@@ -1839,14 +1864,18 @@ def track_pick(n, picker, color, cube_o, cz, mark):
             p_grasp[1] += J2_OFFSET
             mark("PICK", "servo 2 %+d pulses at the grasp pose (it sags 7-8 below its command: fingertips ~4-5 mm low)" % J2_OFFSET)
         picker.send(p_pre, PK.GRIP_OPEN, PK.T_PRE)           # v4: from the camera-aim pose to pre-grasp
+        d_use = best_dir or cut_dir                           # v11 r1 (2): a whole view first; a cut-off one only if none
+        if d_use is not None:
+            cube_yaw_o, cube_long, n.held = d_use[2], d_use[3], d_use[4]
         w = wrist_for_faces(n, None if cube_yaw_o is None else cube_yaw_o - math.degrees(n.yaw), cube_long)
         if w is not None:
             p_pre, p_grasp = list(p_pre), list(p_grasp)
             p_pre[4] = p_grasp[4] = w[0]
             picker.send(p_pre, None, 0.25 + abs(w[1]) / 180.0)
-            mark("PICK", "wrist turned %+.0f deg to grip %s (servo 5 -> %.0f) | direction from live look %s (longest view, %.0f mm) | %s" % (
+            mark("PICK", "wrist turned %+.0f deg to grip %s (servo 5 -> %.0f) | direction from live look %s (longest %s view, %.0f mm) | %s" % (
                 w[1], "ACROSS the narrow side (long block)" if cube_long else "the faces", w[0],
-                best_dir[1] if best_dir else "-", 1000 * best_dir[0] if best_dir else 0, getattr(n, "wrist_dbg", "")))
+                d_use[1] if d_use else "-", "whole" if best_dir else "CUT-OFF (no whole view)", 1000 * d_use[0] if d_use else 0,
+                getattr(n, "wrist_dbg", "")))
         else:
             mark("PICK", "wrist not turned (no cube heading or no TF)")
         q5r = retry_q5(sy_kind, p_grasp[4], getattr(n, "sy_q5", None))   # SY (TASK_231 B): the retry's wrist
@@ -2042,6 +2071,11 @@ def carry_place(n, picker, color, cz, placed_o, mark):
         "the camera turned as far back as the turntable goes (%.0f deg; the drop location is at %.0f deg) and follows it as the "
         "base gets closer" % (j1_lim, bear),
         ": " + n.sim_grip_note if gp is None and has is not None else ""))
+    if gp is None and has is False:                           # v11 r1 (1) (sim): EMPTY after the lift = the grab failed
+        mark("PLACE", "sim: NOTHING in the jaws after the lift - the grab failed: gripper open, back to LOOK (retry)")
+        n.holding = False
+        n.sy_fail = "dropped after the lift (sim: jaws empty)"
+        return None, None, None
     b0 = behind((n.pos[0], n.pos[1], n.yaw))
     t0, seen_stamp, line_note, lost, xy0 = time.monotonic(), None, "", False, (n.pos[0], n.pos[1])
     looked, n_frames = False, 0
@@ -2065,6 +2099,9 @@ def carry_place(n, picker, color, cz, placed_o, mark):
                     lost = True
                     mark("PLACE", "sim: the block LEFT the jaws %.3f m into the drive (jaws now %.1f mm apart)" % (
                         math.hypot(n.pos[0] - xy0[0], n.pos[1] - xy0[1]), 1000 * g[0]))
+                    n.holding = False                         # v11 r1 (1) (sim): the carry failed -> back to LOOK (retry)
+                    n.sy_fail = "dropped during the carry (sim: jaws empty)"
+                    return None, None, None
             new, L = None, V.latest
             if L is not None and L[0] != seen_stamp:
                 seen_stamp = L[0]
