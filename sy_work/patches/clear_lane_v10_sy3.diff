@@ -1,0 +1,672 @@
+--- clear_lane_v10_sy2.py	2026-12-05 17:41:31.502668100 -0500
++++ clear_lane_v10_sy3.py	2026-12-05 18:14:28.173876500 -0500
+@@ -1008,6 +1008,14 @@
+         ob["side"] = inside[0] if len(inside) == 1 else (1.0 if abs(box[3] - lr) <= abs(lr - box[2]) else -1.0)
+     side = ob["side"]
+     s_lat = box[3] + 0.01 if side > 0 else box[2] - 0.01
++    if abs(s_lat) > lane_limit(n) + 1e-3:                     # SY (TASK_231 D): the user's rule - the body never leaves the
++        if not ob.get("refused"):                             # lane: no detour that needs more than lane_limit; the caller
++            ob["refused"] = True                              # stops instead (side 0.0 = refused)
++            msg = "DETOUR refused: body would leave the lane (obstacle %s; going round on the %s needs the robot centre at %+.2f m, " \
++                  "lane limit %.2f m)" % (ob["why"], "left" if side > 0 else "right", s_lat, lane_limit(n))
++            mk = getattr(n, "mark", None)
++            mk("DETOUR", msg) if mk else print("[DETOUR  ] " + msg, flush=True)
++        return n.pos[0], n.pos[1], (0.0, s_lat, ob)
+     beside = lr >= box[3] - 0.005 if side > 0 else lr <= box[2] + 0.005
+     wa = (box[1] + 0.02 if ag > ar else box[0] - 0.02) if beside else ar   # slide sideways first, then drive past
+     wx, wy = lane_to_odom(n, wa, s_lat)
+@@ -1019,6 +1027,8 @@
+     if det is None:
+         return
+     side, s_lat, ob = det
++    if side == 0.0:                                           # SY (TASK_231 D): refused, already logged by detour_goal
++        return
+     if ob.get("told") != side:
+         ob["told"] = side
+         half = n.lane_o[3] / 2 if n.lane_o is not None else float("nan")
+@@ -1029,6 +1039,344 @@
+         mk("DETOUR", msg) if mk else print("[DETOUR  ] " + msg, flush=True)
+ 
+ 
++# ---------------------------------------------------------------------------------------------------------------------
++# SY (TASK_231 A/B/C): OBJECT MEMORY, RETRY ONCE, CAMERA FIRST.
++# Every in-lane object seen (survey + every still LOOK + a cruise hand-off) is one entry: odom position (shown as along /
++# across the CURRENT lane: the lane's reference point moves with every look, an odom point does not), colour, z, size,
++# status pending / retry1 / done / skipped / gone / obstacle, tries (0 or 1), failure kind, first wrist pulse.
++# The mission picks the open entry (pending / retry1) lowest along the lane first (behind / beside the robot included),
++# a failed object gets exactly ONE retry, and before a retry or a remembered object the camera locates it again.
++SY_MEM = True          # SY: on by default; --no-memory = sy2 behaviour (frame-only targets, no retry, no MEMORY lines)
++MEM_MERGE = 0.030      # m, SY: detections closer than this along AND across the lane = the same object (TASK_231)
++MEM_SEEN = 0.06        # m, SY: a pending object counts as seen in a still look if a detection is this close (choice)
++MEM_SKIP_GATE = 0.06   # m, SY: a detection this close to a skipped object IS that object: never a target again (choice)
++MEM_GONE_R = 0.60      # m, SY: a pending object in view, closer than this and not seen in a still look -> gone (TASK_231)
++MEM_VIEW_XMIN = 0.25   # m, SY: "in view" starts this far ahead of base_link (choice: nearest still-LOOK block 0.23 m, run 17:46)
++MEM_FOV_K = 0.8        # SY: share of the camera's half field of view counted as "in view" (choice)
++MEM_HIDE = 0.04        # m, SY: a nearer detection within this (sideways, at its range) hides an object: it stays pending
++MEM_LOOKS = 3          # SY (C): aimed still looks before a retry / a remembered object (TASK_231)
++MEM_RELOC_GATE = 0.10  # m, SY (C): in those looks, the same-colour detection nearest the remembered spot within this = it
++MEM_SEE_X = 0.12       # m, SY: an object less than this ahead of base_link (or behind) -> drive back first, then look
++MEM_BACK_X = 0.40      # m, SY: ... back along the lane centre until it lies this far ahead
++MEM_SWEEP = 0.03       # m, SY: margin around the body when checking the back-drive path for remembered objects
++RETRY_UP = 0.003       # m, SY (B): fingertips this much higher on the retry after BLOCKED (TASK_231)
++RETRY_TURN = 375       # pulses, SY (B): 90 deg wrist turn on the retry after BLOCKED (= the re-grip's 90 deg, 0.24 deg/pulse)
++RETRY_PLAN = {"no_touch": "same wrist, position re-localised by the camera",
++              "blocked": "wrist turned 90 deg (jaws across the other side) and fingertips +3 mm, position re-localised",
++              "no_press": "same wrist, hold limit unchanged, position re-localised",
++              "lost_carry": "position re-localised around the pick spot, same wrist",
++              "other": "position re-localised, same wrist"}
++
++
++def mem_list(n):
++    """SY: the memory (created on first use)"""
++    if getattr(n, "mem", None) is None:
++        n.mem = []
++    return n.mem
++
++
++def mem_lane(n, e):
++    """SY: (along, across) of an entry in the CURRENT lane frame"""
++    if n.lane_o is None:
++        return float("nan"), float("nan")
++    return lane_coords(n, e["o"][0], e["o"][1])
++
++
++def mem_open(n):
++    """SY: entries still to be handled (pending or waiting for their retry)"""
++    return [e for e in mem_list(n) if e["status"] in ("pending", "retry1")]
++
++
++def mem_count(n, status):
++    return sum(1 for e in mem_list(n) if e["status"] == status)
++
++
++def mem_log(n, mark, why):
++    """SY (A): one MEMORY line at every decision"""
++    mark("MEMORY", "MEMORY: %d pending / %d done / %d skipped (%d of the pending waiting for their retry, %d gone) | %s" % (
++        len(mem_open(n)), mem_count(n, "done"), mem_count(n, "skipped"), mem_count(n, "retry1"), mem_count(n, "gone"), why))
++
++
++def mem_add(n, o, color, cz, size, src):
++    """SY (A): one in-lane detection (odom o) into the memory. Near a skipped / obstacle entry (MEM_SKIP_GATE) = that
++    entry (no new target); closer than MEM_MERGE along AND across to an open or gone entry = that entry (position
++    updated; gone -> pending again); a done entry is never matched (its object was put down outside the lane).
++    Otherwise a new pending entry. Returns the entry."""
++    L = mem_list(n)
++    a, c = lane_coords(n, o[0], o[1]) if n.lane_o is not None else (o[0], o[1])
++    for e in L:
++        if e["status"] in ("skipped", "obstacle") and math.hypot(e["o"][0] - o[0], e["o"][1] - o[1]) < MEM_SKIP_GATE:
++            return e
++    best = None
++    for e in L:
++        if e["status"] not in ("pending", "retry1", "gone"):
++            continue
++        ea, ec = lane_coords(n, *e["o"]) if n.lane_o is not None else e["o"]
++        da, dc = abs(ea - a), abs(ec - c)
++        if da < MEM_MERGE and dc < MEM_MERGE and (best is None or da + dc < best[0]):
++            best = (da + dc, e)
++    if best is not None:
++        e = best[1]
++        e["o"], e["cz"], e["seen"] = (float(o[0]), float(o[1])), cz, e["seen"] + 1
++        if size:
++            e["size"] = size
++        if e["status"] == "gone":
++            e["status"], e["reason"] = "pending", ""
++        e["look"] = getattr(n, "mem_look_id", 0)
++        return e
++    e = dict(id=len(L) + 1, o=(float(o[0]), float(o[1])), color=color, cz=cz, size=size, status="pending", tries=0,
++             reason="", kind=None, q5=None, src=src, seen=1, look=getattr(n, "mem_look_id", 0))
++    L.append(e)
++    return e
++
++
++def mem_half_fov(n):
++    """SY: half the camera's horizontal field of view (rad) from camera_info, or None"""
++    ci = getattr(n, "cinfo", None)
++    try:
++        return math.atan2(ci.width / 2.0, float(ci.k[0]))
++    except Exception:  # noqa: BLE001
++        return None
++
++
++def mem_feed(n, cubes, mark, src="look"):
++    """SY (A): the detections (base_link, robot pose NOW) of a STILL look into the memory, then the gone check: a pending
++    entry inside the view, closer than MEM_GONE_R, with no detection near it and not hidden behind a nearer detection
++    -> gone. Only detections inside the lane (|across| < half the lane width, as the survey) and not on an obstacle."""
++    if n.lane_o is None or n.pos is None:
++        return []
++    n.mem_look_id = getattr(n, "mem_look_id", 0) + 1
++    half = n.lane_o[3] / 2
++    seen = []
++    for c in cubes:
++        o = P.to_odom(n, c["pos"][:2])
++        if abs(lane_coords(n, o[0], o[1])[1]) >= half or on_obstacle(n, o) is not None:
++            continue
++        seen.append(mem_add(n, o, c["color"], c["pos"][2], max(c.get("length") or 0.0, c.get("width") or 0.0), src))
++    fov = mem_half_fov(n)
++    if fov is None:
++        return seen
++    dets = [(float(c["pos"][0]), float(c["pos"][1])) for c in cubes]
++    for e in mem_list(n):
++        if e["status"] != "pending" or any(e is s for s in seen):
++            continue
++        R = P.to_robot(n, e["o"])
++        rng, ang = math.hypot(R[0], R[1]), math.atan2(R[1], R[0])
++        if not (R[0] > MEM_VIEW_XMIN and rng < MEM_GONE_R and abs(ang) < MEM_FOV_K * fov):
++            continue
++        if any(math.hypot(d[0] - R[0], d[1] - R[1]) < MEM_SEEN for d in dets):
++            continue                                          # seen, a little off: stays pending
++        if any(math.hypot(*d) < rng - 0.01 and abs(math.atan2(d[1], d[0]) - ang) < math.atan2(MEM_HIDE, math.hypot(*d))
++               for d in dets):
++            continue                                          # behind another object: stays pending
++        a_, c_ = mem_lane(n, e)
++        e["status"], e["reason"] = "gone", "not seen although in view %.2f m ahead" % rng
++        mark("MEMORY", "object %d at (%.2f, %+.2f) not seen although in view %.2f m ahead: gone" % (e["id"], a_, c_, rng))
++    return seen
++
++
++def mem_unskipped(n, cubes, pose=None):
++    """SY (A): the detections (base_link; pose = robot odom pose of the frame, None = now) that are NOT a skipped /
++    obstacle entry -> pick_cube never chooses a skipped object again"""
++    bad = [e["o"] for e in mem_list(n) if e["status"] in ("skipped", "obstacle")]
++    if not bad:
++        return cubes
++    keep = []
++    for c in cubes:
++        o = to_odom_at(pose, c["pos"][:2]) if pose is not None else P.to_odom(n, c["pos"][:2])
++        if all(math.hypot(o[0] - b[0], o[1] - b[1]) >= MEM_SKIP_GATE for b in bad):
++            keep.append(c)
++    return keep
++
++
++def mem_next(n):
++    """SY (A): the next object: an entry waiting for its retry first (the robot is still next to it), else the open entry
++    lowest along the lane (behind / beside the robot before anything ahead; same line 0.4 / 0.5 / 0.6 -> in that order)"""
++    op = mem_open(n)
++    if not op:
++        return None
++    r = [e for e in op if e["status"] == "retry1"]
++    return min(r or op, key=lambda e: mem_lane(n, e)[0])
++
++
++def mem_dedupe(n, e):
++    """SY: after the camera moved entry e, another open entry within MEM_MERGE of it is the same object"""
++    a, c = mem_lane(n, e)
++    for q in mem_open(n):
++        if q is not e:
++            qa, qc = mem_lane(n, q)
++            if abs(qa - a) < MEM_MERGE and abs(qc - c) < MEM_MERGE:
++                q["status"], q["reason"] = "gone", "merged into object %d" % e["id"]
++
++
++def fail_kind(reason):
++    """SY (B): track_pick's failure text (n.sy_fail) -> retry kind"""
++    r = (reason or "").lower()
++    if "blocked" in r:
++        return "blocked"
++    if "no press" in r:
++        return "no_press"
++    if "no touch" in r:
++        return "no_touch"
++    if "carry" in r:
++        return "lost_carry"
++    return "other"
++
++
++def retry_dz(kind):
++    """SY (B): fingertip lift (m) for the retry"""
++    return RETRY_UP if kind == "blocked" else 0.0
++
++
++def retry_q5(kind, q5_now, q5_first):
++    """SY (B): wrist pulse for the retry (None = as computed now). BLOCKED -> 90 deg round from the grip computed now;
++    the other kinds -> the first try's wrist (same wrist)."""
++    if kind == "blocked":
++        return q5_now + (RETRY_TURN if q5_now < 500 else -RETRY_TURN)
++    if kind is not None and q5_first is not None:
++        return q5_first
++    return None
++
++
++def mem_fail(n, e, reason, mark, final=False):
++    """SY (B): a failed pick of entry e. First failure -> retry1 (ONE retry); after the retry, or final (not found /
++    no way back) -> skipped. Returns "lost" (the main loop looks again)."""
++    a_, c_ = mem_lane(n, e)
++    if final or e["tries"] >= 1:
++        e["status"], e["reason"] = "skipped", reason
++        if e["tries"] >= 1:
++            mark("MEMORY", "SKIPPED object at (%.2f, %+.2f) after 1 retry: %s" % (a_, c_, reason))
++        else:
++            mark("MEMORY", "SKIPPED object at (%.2f, %+.2f) (%s)" % (a_, c_, reason))
++        mem_log(n, mark, "object %d skipped" % e["id"])
++        return "lost"
++    kind = fail_kind(reason)
++    e["tries"], e["status"], e["kind"], e["reason"] = 1, "retry1", kind, reason
++    mark("MEMORY", "object %d at (%.2f, %+.2f): %s -> ONE retry (%s), camera first" % (e["id"], a_, c_, reason, RETRY_PLAN[kind]))
++    mem_log(n, mark, "object %d waits for its retry" % e["id"])
++    return "lost"
++
++
++def sy_relocate(n, e, mark, why):
++    """SY (C) CAMERA FIRST: wheels stopped, up to MEM_LOOKS aimed still looks at the remembered spot; the nearest
++    same-colour floor detection within MEM_RELOC_GATE moves the entry there. No grasp motion before. True = found."""
++    n.stop()
++    for k in range(MEM_LOOKS):
++        R = P.to_robot(n, e["o"])
++        aimed = n.aim((R[0], R[1], e["cz"]))
++        r = n.look() if aimed else None
++        c = match_gate(r[1], e["color"], R, MEM_RELOC_GATE) if r else None
++        if c is not None:
++            o = P.to_odom(n, c["pos"][:2])
++            mark("MEMORY", "camera first (%s): aimed still look %d/%d found object %d at (%.3f, %+.3f) base_link, %.0f mm "
++                 "from the remembered spot" % (why, k + 1, MEM_LOOKS, e["id"], c["pos"][0], c["pos"][1],
++                                               1000 * math.hypot(c["pos"][0] - R[0], c["pos"][1] - R[1])))
++            e["o"], e["cz"], e["look"] = (float(o[0]), float(o[1])), c["pos"][2], -1
++            mem_dedupe(n, e)
++            return True
++        mark("MEMORY", "camera first (%s): aimed still look %d/%d: object %d not seen near (%.3f, %+.3f) base_link%s" % (
++            why, k + 1, MEM_LOOKS, e["id"], R[0], R[1], "" if aimed else " (no gaze pose: camera not aimed)"))
++    return False
++
++
++def sy_back(n, e, mark):
++    """SY (A): an object behind / beside the robot (less than MEM_SEE_X ahead): drive back along the lane CENTRE (drive()
++    keeps the goal inside the lane band) until it lies MEM_BACK_X ahead. False (no motion) if another remembered
++    object (open or skipped) lies in the band the body sweeps on the way."""
++    R = P.to_robot(n, e["o"])
++    if R[0] >= MEM_SEE_X:
++        return True
++    if n.lane_o is None:
++        return False
++    ae, _ = mem_lane(n, e)
++    ar, lr = lane_coords(n, *n.pos)
++    ga = ae - MEM_BACK_X
++    lo_a, hi_a = min(ga, ar) - BODY_BACK - MEM_SWEEP, max(ga, ar) + P.FRONT + MEM_SWEEP
++    lo_c, hi_c = min(lr, 0.0) - HALF_W - MEM_SWEEP, max(lr, 0.0) + HALF_W + MEM_SWEEP
++    for q in mem_list(n):
++        if q is e or q["status"] not in ("pending", "retry1", "skipped"):
++            continue
++        qa, qc = mem_lane(n, q)
++        if lo_a < qa < hi_a and lo_c < qc < hi_c:
++            mark("MEMORY", "back-drive refused for object %d: object %d at (%.2f, %+.2f) lies in the path of the body" % (
++                e["id"], q["id"], qa, qc))
++            return False
++    gx, gy = lane_to_odom(n, ga, 0.0)
++    mark("MEMORY", "object %d is %.2f m ahead of base_link (behind / beside the robot): driving back %.2f m along the lane "
++         "centre first" % (e["id"], R[0], ar - ga))
++    drive(n, gx, gy, n.lane_o[2], slow=True)
++    return True
++
++
++def sy_visit(n, picker, e, placed_o, mark):
++    """SY (A/C): handle a REMEMBERED object or its retry: back-drive if it is behind / beside the robot, CAMERA FIRST (up
++    to MEM_LOOKS aimed still looks; skipped if not found), then the normal approach + pick + place. An object seen in
++    the still LOOK just made needs no extra looks. Returns True (placed) / False (abort) / "lost"."""
++    a_, c_ = mem_lane(n, e)
++    why = "retry after %s" % e["reason"] if e["status"] == "retry1" else "remembered object"
++    fresh = e["status"] == "pending" and e.get("look") == getattr(n, "mem_look_id", 0) and P.to_robot(n, e["o"])[0] >= MEM_SEE_X
++    mem_log(n, mark, "next: object %d at (%.2f, %+.2f), %s%s" % (e["id"], a_, c_, why, " (seen in this LOOK)" if fresh else ""))
++    if fresh:
++        return sy_handle(n, picker, e["color"], e["o"], e["cz"], placed_o, mark, e=e)
++    if not sy_back(n, e, mark):
++        return mem_fail(n, e, "no free way back to it", mark, final=True)
++    if not sy_relocate(n, e, mark, why):
++        return mem_fail(n, e, "not found", mark, final=True)
++    return sy_handle(n, picker, e["color"], e["o"], e["cz"], placed_o, mark, e=e)
++
++
++def sy_handle(n, picker, color, cube_o, cz, placed_o, mark, e=None):
++    """SY (A/B): handle_cube() with the memory around it. e None (cruise hand-off / frame target): the entry is found or
++    made; a skipped one is not picked again, one waiting for its retry goes through sy_visit (camera first).
++    Returns as handle_cube: True (placed) / False (abort) / "lost" (look again)."""
++    if not SY_MEM:
++        return handle_cube(n, picker, color, cube_o, cz, placed_o, mark)
++    if e is None:
++        e = mem_add(n, cube_o, color, cz, None, "hand-off")
++        if e["status"] in ("skipped", "obstacle"):
++            a_, c_ = mem_lane(n, e)
++            mark("MEMORY", "object at (%.2f, %+.2f) was %s: not picked again" % (a_, c_, e["status"]))
++            return "lost"
++        if e["status"] == "retry1":
++            return sy_visit(n, picker, e, placed_o, mark)
++    n.sy_retry = e["kind"] if e["status"] == "retry1" else None
++    n.sy_q5 = e["q5"]
++    n.sy_fail, n.sy_carry_np, n.sy_q5_used = None, False, None
++    pick_o = (float(cube_o[0]), float(cube_o[1]))
++    try:
++        hc = handle_cube(n, picker, color, cube_o, cz, placed_o, mark)
++    finally:
++        n.sy_retry = None
++    if e["q5"] is None and n.sy_q5_used is not None:
++        e["q5"] = n.sy_q5_used                                # the first try's wrist, for a "same wrist" retry
++    if hc is False:
++        return False
++    if hc is True and n.sy_carry_np:                          # (B) lost in the carry? look at the pick spot
++        spot = dict(e, o=pick_o)
++        if sy_relocate(n, spot, mark, "gripper NOT pressing at the lane edge: lost in the carry?") and \
++                abs(mem_lane(n, spot)[1]) < n.lane_o[3] / 2:
++            e["o"], e["cz"] = spot["o"], spot["cz"]
++            return mem_fail(n, e, "lost in carry", mark)
++    if hc is True:
++        e["status"] = "done"
++        mem_log(n, mark, "object %d placed" % e["id"])
++        return True
++    reason = getattr(n, "sy_fail", None) or "lost"
++    if reason == "obstacle":
++        e["status"] = "obstacle"
++        mem_log(n, mark, "object %d is an obstacle" % e["id"])
++        return "lost"
++    return mem_fail(n, e, reason, mark)
++
++
++def mem_report(n, mark):
++    """SY (B): the skipped objects at the end"""
++    sk = [e for e in mem_list(n) if e["status"] == "skipped"]
++    mem_log(n, mark, "end of the mission")
++    mark("MEMORY", "skipped objects: %s" % ("; ".join("object %d at (%.2f, %+.2f) odom (%.3f, %+.3f): %s" % (
++        (e["id"],) + mem_lane(n, e) + e["o"] + (e["reason"],)) for e in sk) or "none"))
++
++
+ def drive_to5(n, x, y, yaw, v_max=0.25, timeout=40.0):
+     """v5: park_table.drive_to with a speed floor on the real robot. Same goal test and gains; the commanded speed is
+     min(v_max, max(V_MIN_GOTO, 1.5 x distance)) until the position is inside POS_TOL (v4: 1.5 x distance, so the last
+@@ -1039,6 +1387,9 @@
+         check_help(n)                                          # v9
+         wx, wy, det = detour_goal(n, x, y)                     # v10: around an obstacle if it is in the way
+         note_detour(n, det)
++        if det is not None and det[0] == 0.0:                  # SY (TASK_231 D): detour refused (body would leave the lane): stop
++            n.cmd.publish(Twist())
++            return False
+         dx, dy = x - n.pos[0], y - n.pos[1]
+         dyaw = S.wrap(yaw - n.yaw)
+         d = math.hypot(dx, dy)
+@@ -1139,6 +1490,9 @@
+     err = math.hypot(bx, by)
+     wx, wy, det = detour_goal(n, gx, gy)               # v10: around an obstacle if it is in the way
+     note_detour(n, det)
++    if det is not None and det[0] == 0.0:              # SY (TASK_231 D): detour refused (body would leave the lane): stop
++        n.cmd.publish(Twist())
++        return err
+     if det is not None:
+         ex, ey = wx - n.pos[0], wy - n.pos[1]
+         bx, by = c * ex + s * ey, -s * ex + c * ey
+@@ -1381,6 +1735,7 @@
+             ob = on_obstacle(n, cube_o)                       # v10
+             if ob is not None:
+                 mark("APPROACH", "%s cube is an OBSTACLE (%s): not picked, back to LOOK" % (color, ob["why"]))
++                n.sy_fail = "obstacle"                        # SY (TASK_231 B): failure kind for the memory
+                 return None, cz
+             cube_R = P.to_robot(n, cube_o)
+             aimed = n.aim((cube_R[0], cube_R[1], cz))         # blocks until the arm is there
+@@ -1407,6 +1762,7 @@
+                      "LOOK" % (k + 1, color, cube_R[0], cube_R[1]))
+                 rec(n, "live_lost", raw=getattr(n, "_last_look_raw", None), pose=(n.pos[0], n.pos[1], n.yaw),
+                     color=color, cube_R=cube_R, cz=cz, cube_o=cube_o, note="not found")
++                n.sy_fail = "not found in the live looks"     # SY (TASK_231 B)
+                 return None, cz
+             cut = bool(seen.get("edge"))                      # v10 r11 (real 09:42, gripped half the block): a block cut
+             s_len = seen.get("length") or 0.0                 # off by the view's edge has its centre moved AWAY from the robot.
+@@ -1443,6 +1799,7 @@
+         if left > 1.5 * GRASP_TOL:                            # v4: never settled at the grasp spot -> look again (v5: 1.5 x the wider tolerance = 3 cm; v4 2 x 1.2 cm)
+             mark("APPROACH", "%s cube: base still %.3f m from the pick spot after %d looks: back to LOOK" % (
+                 color, left, FINAL_LOOKS))
++            n.sy_fail = "base not at the pick spot"           # SY (TASK_231 B)
+             return None, cz
+         cube_R = P.to_robot(n, cube_o)
+         mark("PICK", "%s cube at (%.3f, %+.3f) base_link, z %.3f" % (color, cube_R[0], cube_R[1], cz))
+@@ -1452,9 +1809,15 @@
+         if grasp[2] > ax[2] - PK.GRASP_BELOW + 1e-4:
+             mark("PICK", "fingertips raised %.0f mm to stay %.0f mm above the floor" % (
+                 1000 * (grasp[2] - (ax[2] - PK.GRASP_BELOW)), 1000 * GRASP_TIP_MIN))
++        sy_kind = getattr(n, "sy_retry", None)                # SY (TASK_231 B): this pick is the object's ONE retry
++        if retry_dz(sy_kind):
++            grasp[2] += retry_dz(sy_kind)
++            n.grasp_tip_z = grasp[2] - G.ZOFF
++            mark("PICK", "SY retry after %s: fingertips %.0f mm higher" % (sy_kind, 1000 * retry_dz(sy_kind)))
+         p_pre, p_grasp = picker.ik([grasp[0], grasp[1], grasp[2] + PK.PRE_UP]), picker.ik(grasp)
+         if p_pre is None or p_grasp is None:
+             mark("PICK", "no IK solution for the pick at (%.3f, %+.3f): back to LOOK" % (cube_R[0], cube_R[1]))
++            n.sy_fail = "no IK for the pick"                  # SY (TASK_231 B)
+             return None, cz                                   # v4: look again instead of ABORT
+         if REAL and J2_OFFSET:                                # v10 r13
+             p_grasp = list(p_grasp)
+@@ -1471,10 +1834,24 @@
+                 best_dir[1] if best_dir else "-", 1000 * best_dir[0] if best_dir else 0, getattr(n, "wrist_dbg", "")))
+         else:
+             mark("PICK", "wrist not turned (no cube heading or no TF)")
++        q5r = retry_q5(sy_kind, p_grasp[4], getattr(n, "sy_q5", None))   # SY (TASK_231 B): the retry's wrist
++        if q5r is not None:
++            q5r = max(0.0, min(1000.0, q5r))
++            p_pre, p_grasp = list(p_pre), list(p_grasp)
++            mark("PICK", "SY retry after %s: wrist %s (servo 5 %.0f -> %.0f)" % (
++                sy_kind, "turned 90 deg, jaws across the other side" if sy_kind == "blocked" else "as on the first try",
++                p_grasp[4], q5r))
++            dq = abs(p_grasp[4] - q5r)
++            p_pre[4] = p_grasp[4] = q5r
++            picker.send(p_pre, None, 0.25 + dq * 0.24 / 180.0)
++        n.sy_q5_used = p_grasp[4]                             # SY: the first try's wrist is remembered for a retry
+         widths, q5_first = [], p_grasp[4]                     # v10 r7: jaw width at each grip, the first wrist pulse
+         no_turn = getattr(n, "regrip_relooks", 0) >= 1        # SY (TASK_229 c): after one no-touch re-grip, keep the first grip
+         if no_turn:
+             mark("PICK", "SY: a re-grip already lost this block once: the first grip is kept whatever its width")
++        elif getattr(n, "sy_retry", None) is not None:        # SY (TASK_231 B): the retry keeps its planned grip
++            no_turn = True
++            mark("PICK", "SY retry: this grip is kept whatever its width (no wrist re-grip)")
+         for attempt in (1, 2, 3):                             # v10 r4 (3): a 2nd try with the wrist turned 90 deg (r7: a 3rd = back)
+             picker.send(p_grasp, None, PK.T_DOWN)
+             real = read_arm(n)                                    # v4: does the arm reach the commanded grasp pose?
+@@ -1489,6 +1866,7 @@
+                 mark("PICK", "arm BLOCKED on the way down (servo 2 off by %+d, servo 4 by %+d; limits +%d / -%d): it stands "
+                      "on something - lifted without closing, back to LOOK" % (
+                          int(real[1] - (p_grasp[1] - (J2_OFFSET if REAL else 0))), int(real[3] - p_grasp[3]), BLOCK_D2, BLOCK_D4))
++                n.sy_fail = "BLOCKED on the way down"         # SY (TASK_231 B)
+                 return None, cz
+             if getattr(n, "rec", None) is not None:
+                 f = n.frame(newer_than=n.now(), timeout=1.5, stop_first=False)
+@@ -1536,6 +1914,7 @@
+                 picker.send(p_pre, None, 0.4)
+                 mark("PICK", "SY: re-grip %d touched nothing (widths %s mm): open, lift, back to LOOK to find the block again" % (
+                     attempt, " / ".join("n/a" if x is None else "%.0f" % x for x in widths)))
++                n.sy_fail = "no touch (re-grip)"              # SY (TASK_231 B)
+                 return None, cz
+             if step == "square":                              # SY (TASK_229 b): keep the turned grip, no wrist back
+                 mark("PICK", "object is roughly square (%s mm): kept this grip" % (
+@@ -1564,6 +1943,7 @@
+             mark("PICK", "%s cube not gripped: jaws open, back to LOOK" % color)
+             picker.send(None, PK.GRIP_OPEN, PK.T_CLOSE)
+             n.holding = False
++            n.sy_fail = "no press" if "no press" in (getattr(n, "grip_note", "") or "") else "no touch"   # SY (TASK_231 B)
+             return None, cz
+         n.send_nb(p_pre, None, PK.T_LIFT)                     # lift straight up (v7 r4: carry_place waits for it before anything else moves)
+         n.regrip_relooks = 0                                  # SY (TASK_229 c): a block is in the jaws: the next block starts afresh
+@@ -1748,6 +2128,7 @@
+             hc = getattr(n, "grip_hold", None) or PK.GRIP_CLOSE   # v10 r3: the real hold command
+             mark("PLACE", "gripper real %s (command %d, %d below: %s) at the lane edge (log only)" % (
+                 gp, hc, int(hc - gp), "still pressing" if hc - gp >= PRESS_LAG else "NOT pressing"))
++            n.sy_carry_np = hc - gp < PRESS_LAG               # SY (TASK_231 B): checked after the put-down (lost in the carry?)
+         if LINE_CHECK:
+             # v5 r3 LINE CHECK (it just swerves and drops): the camera never saw the line while carrying (a frame takes
+             # 3-4 s on the Pi), so the drop spot was the remembered lane. Now: robot still at the lane edge, camera aimed at
+@@ -1833,6 +2214,8 @@
+                 if lane.get("lane_ok") and lane.get("lane_width") is not None:
+                     last_ok = time.monotonic()
+                     n.remember_lane(lane, pose_f)             # v5b: with the pose at the frame's time (v5: the pose now)
++                    if SY_MEM:                                # SY (TASK_231 A): a skipped object is never a target again
++                        cubes = mem_unskipped(n, cubes, pose_f)
+                     target, _ = pick_cube(lane, cubes, T_out)
+                     off, head = lane["lane_offset"], math.radians(lane["lane_heading_deg"])
+                     lim, tx = lane_limit(n), lane.get("target_x")
+@@ -1883,6 +2266,8 @@
+             if getattr(n, "obstacles", None) and n.lane_o is not None and cmd.linear.x > 0:   # v10: obstacle ahead?
+                 ar_ = lane_coords(n, *n.pos)[0]
+                 wx, wy, det = detour_goal(n, *lane_to_odom(n, ar_ + 0.6, 0.0))
++                if det is not None and det[0] == 0.0:         # SY (TASK_231 D): detour refused: stop, the main loop aborts
++                    return "blocked", "an obstacle blocks the lane and going round it would take the body outside the line"
+                 if det is not None:
+                     note_detour(n, det)
+                     c_, s_ = math.cos(n.yaw), math.sin(n.yaw)
+@@ -2010,6 +2395,8 @@
+                     where = "obstacle"
+                 elif where == "lane":
+                     n.survey_lane_o.append((float(o[0]), float(o[1])))
++                    if SY_MEM:                                  # SY (TASK_231 A): every survey object into the memory
++                        mem_add(n, o, b.get("color", "block"), b["pos"][2], max(b["length"], b["width"]), "survey")
+                 out[where] += 1
+                 out["blocks"].append((where, float(along), float(lat)))
+             in_lane_a = [b[1] for b in out["blocks"] if b[0] == "lane"]
+@@ -2027,6 +2414,8 @@
+         if GATHER and getattr(n, "gather_o", None) is not None:   # v10 r12
+             mark("SURVEY", "gather spot: outside the %s line, %.2f m before the first block in the lane (odom %.2f, %+.2f)" % (
+                 "left" if DROP_SIDE >= 0 else "right", GATHER_BACK, n.gather_o[0], n.gather_o[1]))
++        if SY_MEM:
++            mem_log(n, mark, "after the survey")
+     return out
+ 
+ 
+@@ -2253,7 +2642,7 @@
+ 
+ 
+ def main():
+-    global GRIP_OPEN, CONTACT_SQUEEZE, J2_OFFSET, PLACE_SHIFT, DROP_OUT, SQUARE_TOL, WIDE_MM   # (SY: --drop-out, --square-tol, --wide-mm) (r7: --squeeze, r13: --j2-offset, r14: --place-shift)
++    global GRIP_OPEN, CONTACT_SQUEEZE, J2_OFFSET, PLACE_SHIFT, DROP_OUT, SQUARE_TOL, WIDE_MM, SY_MEM   # (SY: --drop-out, --square-tol, --wide-mm) (r7: --squeeze, r13: --j2-offset, r14: --place-shift)
+     ap = argparse.ArgumentParser(description="EC545 clear-the-lane mission (sim first)")
+     ap.add_argument("--steps", action="store_true", help="old step-and-look FOLLOW instead of continuous CRUISE")
+     ap.add_argument("--dry", action="store_true", help="one LOOK and the decision; nothing moves")
+@@ -2273,6 +2662,8 @@
+                     "a put-down, with the drop spot moved out the same (default %.3f; 0 .. %.3f so the body stays in the lane)" % (
+                         PLACE_SHIFT, LANE_MARGIN - 0.005))
+     ap.add_argument("--drop-out", type=float, default=None, help="SY: m from the line centre to the drop spot before the PLACE_SHIFT slide (default %.3f; 0.030 .. 0.100)" % DROP_OUT)
++    ap.add_argument("--no-memory", action="store_true", help="SY (TASK_231): no object memory / retry / camera-first "
++                    "(sy2 behaviour: targets from the current frame only)")
+     ap.add_argument("--square-tol", type=float, default=None, help="SY: m; a turned grip within this of the first width "
+                     "is kept as a roughly square object (default %.3f; 0 .. 0.015)" % SQUARE_TOL)
+     ap.add_argument("--wide-mm", type=float, default=None, help="SY: mm; a first touch wider than this = gripped along the "
+@@ -2342,6 +2733,10 @@
+         SQUARE_TOL = max(0.0, min(0.015, a.square_tol))
+     if a.wide_mm is not None:                                    # SY (TASK_229 d)
+         WIDE_MM = max(40.0, min(54.0, a.wide_mm))
++    SY_MEM = not a.no_memory                                     # SY (TASK_231)
++    print("object memory: %s (retry once per object, camera first; merge %.0f mm; gone if unseen in view within %.2f m) | "
++          "detour that would take the body outside the line: refused (stop)" % (
++              "ON" if SY_MEM else "OFF (--no-memory)", 1000 * MEM_MERGE, MEM_GONE_R))
+     print("re-grip: turn when the first touch is wider than %.0f mm; a turned grip within %.0f mm of the first is kept "
+           "(roughly square)" % (WIDE_MM, 1000 * SQUARE_TOL))
+     print("put-down: the base slides %.3f m further toward the line (body %.3f m inside the tape), drop spot %.3f m beyond "
+@@ -2409,7 +2804,11 @@
+         while steps < MAX_STEPS:
+             steps += 1
+             goal = a.cubes - (n.goal_minus if cubes_auto else 0)   # v10: an obstacle the survey counted is not debris
+-            if a.cubes and cleared >= goal:                   # v4: target off -> done after N cubes
++            sy_done = cleared + (mem_count(n, "skipped") if SY_MEM else 0)   # SY (TASK_231 A): skipped objects count as handled
++            if SY_MEM and a.cubes and sy_done >= goal and mem_open(n):       # ... but no DONE while one is pending / retry
++                mem_log(n, mark, "goal %d reached (%d cleared + %d skipped) but objects are still open: no DONE yet" % (
++                    goal, cleared, mem_count(n, "skipped")))
++            if a.cubes and sy_done >= goal and not (SY_MEM and mem_open(n)):   # v4: target off -> done after N cubes
+                 n.stop()
+                 n.boot_pose()
+                 mark("DONE", "%d cube(s) cleared (goal %d%s): stopping here" % (
+@@ -2419,11 +2818,11 @@
+                 skip_look = False
+                 why, note = cruise(n, mark, start)
+                 mark("CRUISE", "stopped: %s (%s)" % (why, note))
+-                if why == "travel":
++                if why in ("travel", "blocked"):                 # SY (TASK_231 D): "blocked" = detour refused
+                     mark("ABORT", note); return
+                 if why == "cube":
+                     color2, cube_o2, cz2 = n.cube_handoff
+-                    hc = handle_cube(n, picker, color2, cube_o2, cz2, placed_o, mark)
++                    hc = sy_handle(n, picker, color2, cube_o2, cz2, placed_o, mark)   # SY (TASK_231): memory + retry around handle_cube
+                     if hc == "lost":                                   # v4: look again
+                         skip_look = False
+                         continue
+@@ -2437,6 +2836,9 @@
+             if r is None:
+                 mark("ABORT", "no camera frame + TF"); return
+             lane, cubes, T_out = r
++            if SY_MEM and not a.dry:                                 # SY (TASK_231 A): still look -> memory; skipped ones out
++                mem_feed(n, cubes, mark)
++                cubes = mem_unskipped(n, cubes)
+             target, lines = pick_cube(lane, cubes, T_out)
+             seen = ", ".join("%s (%.2f, %+.2f)%s" % (c["color"], c["pos_fp"][0], c["pos_fp"][1],
+                                                      " IN" if c["in_lane"] else " out") for c in cubes) or "none"
+@@ -2459,6 +2861,32 @@
+                     if all(math.hypot(o[0] - q[0], o[1] - q[1]) > 0.03 for q in placed_o):
+                         placed_o.append((float(o[0]), float(o[1])))
+ 
++            if SY_MEM:                                               # SY (TASK_231 A): the MEMORY chooses the next object
++                e = mem_next(n)
++                if e is None:
++                    mem_log(n, mark, "decision: nothing open in the memory (the LOOK / cruise decide)")
++                elif e["status"] == "retry1" or P.to_robot(n, e["o"])[0] <= HANDOFF_X + 0.03:
++                    hc = sy_visit(n, picker, e, placed_o, mark)      # behind / beside / near / its retry: now
++                    if hc is False:
++                        return
++                    if hc is True:
++                        cleared += 1
++                        mark("PLACE", "%d cube(s) cleared - straight on to the next one" % cleared)
++                        skip_look = True
++                    continue
++                elif target is None:                                 # remembered further ahead, not in this frame
++                    ae, ce = mem_lane(n, e)
++                    gx, gy = lane_to_odom(n, ae - MEM_BACK_X, 0.0)
++                    before = gap(n, gx, gy, n.lane_o[2])[0]
++                    mem_log(n, mark, "decision: object %d remembered at (%.2f, %+.2f), %.2f m ahead, not in this LOOK: a step "
++                            "toward it along the lane centre" % (e["id"], ae, ce, P.to_robot(n, e["o"])[0]))
++                    left_, _ = drive(n, gx, gy, n.lane_o[2], max_step=APPROACH_STEP)
++                    if before - left_ < 0.01:                        # no progress (e.g. a refused detour)
++                        mem_fail(n, e, "cannot drive closer", mark, final=True)
++                    continue
++                else:
++                    mem_log(n, mark, "decision: next object %d is ahead and in this LOOK: the normal approach" % e["id"])
++
+             if target is not None:                                   # ---------- APPROACH ----------
+                 color, cz = target["color"], target["pos"][2]
+                 cx, cy = target["pos"][0], target["pos"][1]
+@@ -2471,11 +2899,11 @@
+                     else:
+                         why, note = cruise(n, mark, start)
+                         mark("CRUISE", "stopped: %s (%s)" % (why, note))
+-                        if why == "travel":
++                        if why in ("travel", "blocked"):         # SY (TASK_231 D)
+                             mark("ABORT", note); return
+                         if why == "cube":                                   # no stop: straight into the approach
+                             color2, cube_o2, cz2 = n.cube_handoff
+-                            hc = handle_cube(n, picker, color2, cube_o2, cz2, placed_o, mark)
++                            hc = sy_handle(n, picker, color2, cube_o2, cz2, placed_o, mark)   # SY (TASK_231): memory + retry around handle_cube
+                             if hc == "lost":                                   # v4: look again
+                                 skip_look = False
+                                 continue
+@@ -2486,7 +2914,7 @@
+                             skip_look = True
+                     continue
+                 if not a.steps:                                      # concurrent: drive + arm together
+-                    hc = handle_cube(n, picker, color, cube_o, cz, placed_o, mark)
++                    hc = sy_handle(n, picker, color, cube_o, cz, placed_o, mark)   # SY (TASK_231): memory + retry around handle_cube
+                     if hc == "lost":                                   # v4: look again
+                         skip_look = False
+                         continue
+@@ -2599,11 +3027,11 @@
+             if not a.steps:                                            # ---------- CRUISE ----------
+                 why, note = cruise(n, mark, start)
+                 mark("CRUISE", "stopped: %s (%s)" % (why, note))
+-                if why == "travel":
++                if why in ("travel", "blocked"):                 # SY (TASK_231 D): "blocked" = detour refused
+                     mark("ABORT", note); return
+                 if why == "cube":                                   # no stop: straight into the approach
+                     color2, cube_o2, cz2 = n.cube_handoff
+-                    hc = handle_cube(n, picker, color2, cube_o2, cz2, placed_o, mark)
++                    hc = sy_handle(n, picker, color2, cube_o2, cz2, placed_o, mark)   # SY (TASK_231): memory + retry around handle_cube
+                     if hc == "lost":                                   # v4: look again
+                         skip_look = False
+                         continue
+@@ -2627,6 +3055,11 @@
+         mark("ABORT", "Ctrl+C")
+     finally:
+         n.stop()
++        if SY_MEM and not a.dry:                                 # SY (TASK_231 B): the skipped objects at the end
++            try:
++                mem_report(n, mark)
++            except Exception as e:  # noqa: BLE001
++                print("memory report failed:", e)
+         logf.close()
+         print("log:", log_path)
+         if getattr(n, "rec", None) is not None:

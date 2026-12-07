@@ -1,0 +1,53 @@
+v10 (v9 + obstacles: go around the bar) on v5b: lane lines YELLOW | OPENBLAS_NUM_THREADS=1 | a line across the lane within 1.0 m of the start is not the target
+speed x0.75: cruise 0.21, approach/carry 0.09, go-to 0.19 m/s
+--real: this drives the REAL wheels. Robot on the floor, clear lane, one person at the switch.
+type YES to continue: real robot: gripper open 201 / close 410
+real robot: camera aims keep the turntable at or below pulse 869
+HELP call: type  help  + Enter in this terminal at any time | rescue target: NONE (real robot: give --target X Y (odometry, m from the start pose))
+recording snapshots to /home/ubuntu/ec545/simulation/mission/rec_v10_103318
+[INIT    ] arm to the boot pose, gripper open
+[SURVEY  ] 8 block(s) seen: 5 in the lane, 3 to its right, 0 to its left, 0 obstacle(s) | where (along, across the lane, m): lane (-0.05, -0.04), lane (0.16, -0.03), lane (0.38, -0.06), right (0.75, -0.25), lane (0.77, -0.11), right (0.73, -0.43), right (0.71, -0.63), lane (0.96, -0.09)
+[SURVEY  ] gather spot: outside the left line, 0.10 m before the first block in the lane (odom 0.32, -0.22)
+[LOOK    ] lane ok True offset 0.003 heading -0.92 width 0.3724 | target None | cubes: block (0.31, -0.01) IN, block (0.49, -0.01) IN, block (0.71, +0.01) IN | flags: -
+[APPROACH] block cube: driving to it while the arm tracks it
+[APPROACH] block cube 0.142 m from the pick spot (seen 0 times while driving): live looks
+[APPROACH] live look 1 (aimed look): block cube at (0.300, -0.017), base 0.136 m from the pick spot
+[APPROACH] live look 2 (aimed look): block cube at (0.178, +0.007), base 0.013 m from the pick spot
+[PICK    ] block cube at (0.178, +0.007) base_link, z -0.042
+[PICK    ] fingertips raised 8 mm to stay 12 mm above the floor
+[PICK    ] wrist turned +86 deg to grip ACROSS the narrow side (long block) (servo 5 -> 147) | direction from live look 2 (longest view, 55 mm) | cube side 89 deg, jaws close along 94 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> -1.48 rad
+[PICK    ] grasp pose commanded [512, 225, 285, 238, 147] | real [508, 219, 282, 234, 146] | real - commanded [-4, -6, -3, -4, -1]
+[PICK    ] contact close: NO contact up to 450: nothing in the jaws | real 448.0 | hold command 450 | temperature 28.0 C
+[PICK    ] block cube not gripped: jaws open, back to LOOK
+[LOOK    ] lane ok True offset 0.0252 heading 0.5 width 0.3727 | target None | cubes: block (0.36, +0.01) IN, block (0.57, +0.04) IN, block (0.80, +0.02) IN | flags: -
+[APPROACH] block cube: driving to it while the arm tracks it
+[APPROACH] block cube 0.148 m from the pick spot (seen 0 times while driving): live looks
+[APPROACH] live look 1 (aimed look): block cube at (0.327, +0.011), base 0.162 m from the pick spot
+[APPROACH] live look 2 (aimed look): block cube at (0.189, +0.005), base 0.025 m from the pick spot
+[APPROACH] live look 3 (aimed look): block cube at (0.178, +0.006), base 0.015 m from the pick spot
+[PICK    ] block cube at (0.178, +0.006) base_link, z -0.039
+[PICK    ] fingertips raised 5 mm to stay 12 mm above the floor
+[PICK    ] wrist turned +86 deg to grip ACROSS the narrow side (long block) (servo 5 -> 144) | direction from live look 3 (longest view, 33 mm) | cube side 90 deg, jaws close along 93 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> -1.49 rad
+[PICK    ] grasp pose commanded [509, 224, 288, 237, 144] | real [506, 241, 292, 218, 142] | real - commanded [-3, 17, 4, -19, -1]
+[PICK    ] arm BLOCKED on the way down (servo 2 off by +17, servo 4 by -19; limits +10 / -15): it stands on something - lifted without closing, back to LOOK
+[LOOK    ] lane ok True offset 0.0152 heading -1.11 width 0.3737 | target 0.7728 | cubes: block (0.38, +0.03) IN, block (0.42, -0.06) IN, block (0.60, +0.00) IN, block (0.63, -0.29) out, block (0.85, +0.03) IN | flags: -
+[APPROACH] block cube: driving to it while the arm tracks it
+[APPROACH] block cube 0.147 m from the pick spot (seen 0 times while driving): live looks
+[APPROACH] live look 1 (aimed look): block cube at (0.326, +0.037), base 0.165 m from the pick spot
+[APPROACH] live look 2 (aimed look): block cube at (0.203, +0.017), base 0.043 m from the pick spot
+[APPROACH] live look 3 (aimed look): block cube at (0.178, +0.011), base 0.015 m from the pick spot
+[PICK    ] block cube at (0.178, +0.011) base_link, z -0.039
+[PICK    ] fingertips raised 5 mm to stay 12 mm above the floor
+[PICK    ] wrist turned +87 deg to grip ACROSS the narrow side (long block) (servo 5 -> 143) | direction from live look 3 (longest view, 33 mm) | cube side 3 deg, jaws close along 96 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> -1.50 rad
+[PICK    ] grasp pose commanded [520, 224, 288, 237, 143] | real [516, 218, 285, 233, 140] | real - commanded [-4, -6, -3, -4, -2]
+[PICK    ] contact close: jaws on the block (touched at 374, pressing: hold 429, servo at 403.0 (26 below), hold raised 3 time(s)) | real 403.0 | hold command 429 | temperature 29.0 C
+[PLACE   ] carrying the block cube to the pile outside the left line: the gather spot (first block), 0.26 m back (robot +0.001 m off centre) | the held block will take 20 mm of the row (camera)
+[PLACE   ] arm home, then the camera turned as far back as the turntable goes (89 deg; the drop location is at 140 deg) and follows it as the base gets closer; wheels not moved yet
+[PLACE   ] at the pile. Drop spot from MEMORY (first block: no pile yet) | camera re-aimed 2 time(s) on the way
+[PLACE   ] gripper real 403.0 (command 429, 26 below: still pressing) at the lane edge (log only)
+[PLACE   ] put down at (0.029, +0.183), 0.045 m beyond the line, jaws lifted clear
+[PLACE   ] placed at (0.029, +0.183)
+[PLACE   ] 1 cube(s) cleared - straight on to the next one
+[DONE    ] 1 cube(s) cleared (goal 1): stopping here
+log: /home/ubuntu/ec545/simulation/mission/clear_lane_v10_103318.csv
+snapshots: /home/ubuntu/ec545/simulation/mission/rec_v10_103318

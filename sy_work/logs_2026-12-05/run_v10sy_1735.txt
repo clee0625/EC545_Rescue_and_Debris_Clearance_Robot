@@ -1,0 +1,43 @@
+v10 (v9 + obstacles: go around the bar) on v5b: lane lines YELLOW | OPENBLAS_NUM_THREADS=1 | a line across the lane within 1.0 m of the start is not the target
+speed x0.75: cruise 0.21, approach/carry 0.09, go-to 0.19 m/s
+--real: this drives the REAL wheels. Robot on the floor, clear lane, one person at the switch.
+type YES to continue: real robot: gripper open 201 / close 410
+real robot: camera aims keep the turntable at or below pulse 869
+real robot: servo 2 +8 pulses at the grasp pose (sag compensation)
+real robot: hold = first touch + 25 pulses (about 4.5 mm), never past 450
+put-down: the base slides 0.025 m further toward the line (body 0.010 m inside the tape), drop spot 0.105 m beyond the line centre
+HELP call: type  help  + Enter in this terminal at any time | rescue target: NONE (real robot: give --target X Y (odometry, m from the start pose))
+recording snapshots to /home/ubuntu/ec545/simulation/mission/rec_v10_110703
+[INIT    ] arm to the boot pose, gripper open
+[COW     ] found the cow in the survey look: odom (-0.95, -0.21), 1.36 m from base_link at -22 deg | top 84 mm, 98 x 25 mm, white 0.19
+[SURVEY  ] 10 block(s) seen: 8 in the lane, 2 to its right, 0 to its left, 0 obstacle(s) | where (along, across the lane, m): lane (-0.06, -0.03), lane (0.15, -0.00), lane (0.15, -0.08), right (0.07, -0.71), lane (0.41, -0.06), lane (0.57, -0.07), right (0.75, -0.35), lane (0.80, -0.03), lane (0.90, -0.14), lane (1.01, -0.04)
+[SURVEY  ] no --cubes given: the mission stops after 8 block(s) cleared from the lane
+[LOOK    ] lane ok True offset 0.0062 heading -0.13 width 0.3707 | target None | cubes: block (0.38, +0.00) IN, block (0.53, +0.01) IN, block (0.73, -0.04) IN, block (0.74, +0.05) IN | flags: -
+[APPROACH] block cube: driving to it while the arm tracks it
+[APPROACH] block cube 0.149 m from the pick spot (seen 0 times while driving): live looks
+[APPROACH] live look 1 (aimed look): block cube at (0.313, +0.011), base 0.148 m from the pick spot
+[APPROACH] live look 2 (aimed look): block cube at (0.187, +0.003), base 0.023 m from the pick spot | cut off at the view's edge but mildly (33 mm long, whole view 33 mm): used (fresher than odometry)
+[APPROACH] live look 3 (aimed look): block cube at (0.176, +0.002), base 0.011 m from the pick spot | cut off at the view's edge but mildly (31 mm long, whole view 33 mm): used (fresher than odometry)
+[PICK    ] block cube at (0.176, +0.002) base_link, z -0.033
+[PICK    ] servo 2 +8 pulses at the grasp pose (it sags 7-8 below its command: fingertips ~4-5 mm low)
+[PICK    ] wrist turned -0 deg to grip the faces (servo 5 -> 505) | direction from live look 1 (longest view, 33 mm) | cube side 2 deg, jaws close along 92 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> 0.02 rad
+[PICK    ] grasp pose commanded [504, 243, 269, 245, 505] | real [500, 241, 269, 234, 503] | real - commanded [-4, -2, 0, -11, -1]
+[PICK    ] contact close: jaws on the block (touched at 291, pressing: hold 366, servo at 339.0 (27 below), hold raised 5 time(s)) | real 339.0 | hold command 366 | temperature 29.0 C
+[PICK    ] jaws touched 47 mm apart (no narrow side is wider than 46 mm): gripping along the LONG side - open, lift, wrist 90 deg round (servo 5 504 -> 129), again
+[PICK    ] grasp pose commanded [504, 243, 269, 245, 130] | real [500, 241, 269, 234, 127] | real - commanded [-4, -2, 0, -11, -2]
+[PICK    ] contact close: jaws on the block (touched at 266, pressing: hold 361, servo at 335.0 (26 below), hold raised 7 time(s)) | real 335.0 | hold command 361 | temperature 30.0 C
+[PICK    ] turned grip touched 51 mm, wider than the first (47 mm): open, lift, wrist back (servo 5 129 -> 504), grip the first way
+[PICK    ] grasp pose commanded [504, 243, 269, 245, 505] | real [502, 235, 266, 240, 502] | real - commanded [-2, -8, -3, -5, -2]
+[PICK    ] contact close: NO contact up to 450: nothing in the jaws | real 448.0 | hold command 450 | temperature 31.0 C
+log: /home/ubuntu/ec545/simulation/mission/clear_lane_v10_110703.csv
+snapshots: /home/ubuntu/ec545/simulation/mission/rec_v10_110703
+Traceback (most recent call last):
+  File "/home/ubuntu/ec545/simulation/mission/clear_lane_v10_sy.py", line 2611, in <module>
+    main()
+  File "/home/ubuntu/ec545/simulation/mission/clear_lane_v10_sy.py", line 2459, in main
+    hc = handle_cube(n, picker, color, cube_o, cz, placed_o, mark)
+  File "/home/ubuntu/ec545/simulation/mission/clear_lane_v10_sy.py", line 2212, in handle_cube
+    ok, cz = track_pick(n, picker, color, cube_o, cz, mark)
+  File "/home/ubuntu/ec545/simulation/mission/clear_lane_v10_sy.py", line 1527, in track_pick
+    mark("PICK", "jaws touched %s mm apart over the tries: kept this grip (%.0f mm)" % (
+TypeError: must be real number, not NoneType
