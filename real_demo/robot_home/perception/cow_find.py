@@ -77,7 +77,9 @@ def find_cow(rgb, depth, K, T_base_cam, encoding="mono16", T_out_base=None, max_
         white = float(white_px[vv, uu].mean())
         box = black_px[vv.min():vv.max() + 1, uu.min():uu.max() + 1]   # black patches are depth holes: use the box
         black = float(box.mean())
+        ax_l = vec[:, int(np.argmax(w))]                       # (v12 r7, extra key) the long axis' direction
         g = dict(pos_b=[float(c[0]), float(c[1]), top / 2.0], range_m=float(np.hypot(*c)),
+                 heading_deg=float(np.degrees(np.arctan2(ax_l[1], ax_l[0]))),
                  bearing_deg=float(np.degrees(np.arctan2(c[1], c[0]))), length=float(L), width=float(W),
                  height=top, white=white, black=black, n_points=int(s.sum()),
                  uv=[int(np.median(uu)), int(np.median(vv))])

@@ -1,0 +1,183 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+1795283957.88,INIT,3.395,-3.401,11.8,nan,"arm to the boot pose, gripper open"
+1795283961.82,SURVEY,3.395,-3.401,12.9,0.0,the cow is not in the survey look
+1795283963.13,SURVEY,3.395,-3.401,13.2,0.0,"10 block(s) seen: 9 in the lane, 1 to its right, 0 to its left, 0 obstacle(s) | where (along, across the lane, m): lane (-0.04, +0.06), lane (-0.01, -0.16), lane (0.22, +0.11), lane (0.24, -0.05), lane (0.49, -0.06), lane (0.67, -0.08), lane (0.79, +0.01), lane (0.89, -0.12), lane (1.01, +0.06), right (0.99, -0.74)"
+1795283963.14,MEMORY,3.395,-3.401,13.2,0.0,"MEMORY: 9 pending / 0 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | after the survey"
+1795283963.22,SURVEY,3.395,-3.401,13.3,0.0,no --cubes given: the mission stops after 9 block(s) cleared from the lane
+1795283964.69,LOOK,3.395,-3.401,13.7,0.0,"lane ok True offset -0.0593 heading -5.53 width 0.4628 | target None | cubes: block (0.60, +0.01) IN, block (0.60, -0.20) IN | flags: -"
+1795283964.69,MEMORY,3.395,-3.401,13.7,0.0,"MEMORY: 11 pending / 0 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | next: object 1 at (-0.02, +0.03), remembered object"
+1795283966.72,MEMORY,3.395,-3.401,14.2,0.001,"camera first (remembered object): aimed still look 1/3 found object 1 at (0.591, +0.000) base_link, 24 mm from the remembered spot"
+1795283966.73,APPROACH,3.395,-3.401,14.2,0.001,block cube: driving to it while the arm tracks it
+1795283969.1,APPROACH,3.662,-3.32,7.3,0.05,block cube 0.150 m from the pick spot (seen 0 times while driving): live looks
+1795283970.9,APPROACH,3.663,-3.319,7.3,0.039,"live look 1 (aimed look): block cube at (0.321, +0.052), base 0.162 m from the pick spot"
+1795283975.71,APPROACH,3.793,-3.263,11.7,0.072,"live look 2 (aimed look): block cube at (0.213, +0.007), base 0.049 m from the pick spot"
+1795283978.8,APPROACH,3.832,-3.242,10.8,0.085,"live look 3 (aimed look): block cube at (0.170, -0.002), base 0.005 m from the pick spot | CUT OFF badly at the view's edge (41 mm long, whole view 57 mm): kept the estimate from live look 2 (odom)"
+1795283980.93,PICK,3.832,-3.242,11.3,0.085,"straight-down look: object 56 x 37 mm, 19 mm tall, at (0.168, +0.010) base_link (12 mm from the earlier estimate) | top flat (edges at 99 % of the middle height; across the short side 20 20 20 20 20 20 19 19 mm)"
+1795283980.93,PICK,3.832,-3.242,11.3,0.085,"block cube at (0.169, +0.009) base_link, z -0.044"
+1795283980.93,PICK,3.832,-3.242,11.3,0.085,"fingertips 6 mm above the floor (flat object 19 mm tall, from the straight-down look: 13 mm of it between the jaws, floor clearance 6 mm)"
+1795283980.96,PICK,3.832,-3.242,11.3,0.085,servo 2 +8 pulses at the grasp pose (it sags 7-8 below its command: fingertips ~4-5 mm low)
+1795283982.47,PICK,3.832,-3.242,11.5,0.085,"wrist turned +25 deg to grip ACROSS the narrow side (long block) (servo 5 -> 401) | direction from the straight-down look (whole view, 56 mm) | cube side 30 deg, jaws close along 95 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> -0.41 rad"
+1795283983.27,PICK,3.832,-3.242,11.7,0.085,"grasp pose commanded [517, 259, 226, 271, 401] | real [514, 251, 223, 268, 400] | real - commanded [-3, -8, -3, -3, -1]"
+1795283985.76,PICK,3.832,-3.242,12.3,0.085,"contact close: jaws on the block (touched at 354, pressing: hold 379, servo at 357.0 (22 below)) | real 357.0 | hold command 379 | temperature 28.0 C | fast pre-close to 320 (the straight-down look's 37 mm + 5)"
+1795283985.86,PLACE,3.832,-3.242,12.3,0.085,"carrying the block cube to the pile outside the left line: beside the robot, 0.00 m back (robot +0.085 m off centre) | the held block will take 37 mm of the row (camera)"
+1795283990.82,PLACE,3.832,-3.242,13.5,0.085,"arm home, then the camera turned to the drop location (87 deg to the left); wheels not moved yet"
+1795283991.23,PLACE,3.827,-3.216,12.6,0.112,at the pile. Drop spot from MEMORY (first block: no pile yet) | camera re-aimed 0 time(s) on the way
+1795283991.23,PLACE,3.827,-3.216,12.6,0.112,"gripper real 357.0 (command 379, 22 below: still pressing) at the lane edge (log only)"
+1795283995.27,PLACE,3.827,-3.216,13.3,0.112,"put down at (0.055, +0.224), 0.105 m beyond the line, jaws lifted clear"
+1795283995.36,PLACE,3.827,-3.216,13.3,0.112,"placed at (0.055, +0.224)"
+1795283996.68,MEMORY,3.827,-3.216,13.7,0.112,"MEMORY: 9 pending / 1 done / 0 skipped (0 of the pending waiting for their retry, 1 gone) | object 1 placed"
+1795283996.68,PLACE,3.827,-3.216,13.7,0.112,1 cube(s) cleared - straight on to the next one
+1795283998.47,MEMORY,3.827,-3.216,14.0,0.072,"object 3 at (-0.27, -0.01) not seen although in view 0.40 m ahead: gone"
+1795283998.47,LOOK,3.827,-3.216,14.0,0.072,"lane ok True offset -0.0716 heading 0.03 width 0.4693 | target None | cubes: block (0.44, +0.06) IN, block (0.45, -0.10) IN, block (0.67, -0.10) IN | flags: -"
+1795283998.47,MEMORY,3.827,-3.216,14.0,0.072,"MEMORY: 11 pending / 1 done / 0 skipped (0 of the pending waiting for their retry, 2 gone) | next: object 2 at (-0.54, -0.25), remembered object"
+1795283998.47,MEMORY,3.827,-3.216,14.0,0.072,object 2 is 0.12 m ahead of base_link (behind / beside the robot): driving back 0.28 m along the lane centre first
+1795284002.72,MEMORY,3.576,-3.352,13.6,0.001,"camera first (remembered object): aimed still look 1/3 found object 2 at (0.446, -0.200) base_link, 66 mm from the remembered spot"
+1795284002.72,APPROACH,3.576,-3.352,13.6,0.001,block cube: driving to it while the arm tracks it
+1795284004.21,APPROACH,3.731,-3.369,12.6,-0.053,block cube 0.142 m from the pick spot (seen 0 times while driving): live looks
+1795284006.53,APPROACH,3.75,-3.372,11.7,-0.06,"live look 1 (aimed look): block cube at (0.308, -0.144), base 0.143 m from the pick spot (lane edge: the arm reaches sideways)"
+1795284010.35,APPROACH,3.888,-3.378,13.7,-0.1,"live look 2 (aimed look): block cube at (0.196, -0.116), base 0.031 m from the pick spot (lane edge: the arm reaches sideways)"
+1795284012.97,APPROACH,3.913,-3.373,15.4,-0.101,"live look 3 (aimed look): block cube at (0.176, -0.115), base 0.014 m from the pick spot (lane edge: the arm reaches sideways)"
+1795284015.23,PICK,3.913,-3.373,15.9,-0.101,"straight-down look: object 58 x 33 mm, 19 mm tall, at (0.181, -0.113) base_link (5 mm from the earlier estimate) | top flat (edges at 99 % of the middle height; across the short side 20 20 20 20 20 20 20 19 mm)"
+1795284015.23,PICK,3.913,-3.373,15.9,-0.101,"block cube at (0.180, -0.113) base_link, z -0.044"
+1795284015.23,PICK,3.913,-3.373,15.9,-0.101,"fingertips 6 mm above the floor (flat object 19 mm tall, from the straight-down look: 13 mm of it between the jaws, floor clearance 6 mm)"
+1795284015.25,PICK,3.913,-3.373,15.9,-0.101,servo 2 +8 pulses at the grasp pose (it sags 7-8 below its command: fingertips ~4-5 mm low)
+1795284016.86,PICK,3.913,-3.373,16.2,-0.101,"wrist turned +44 deg to grip ACROSS the narrow side (long block) (servo 5 -> 322) | direction from the straight-down look (whole view, 58 mm) | cube side 4 deg, jaws close along 51 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> -0.74 rad"
+1795284017.61,PICK,3.913,-3.373,16.4,-0.101,"grasp pose commanded [333, 158, 419, 233, 322] | real [331, 154, 417, 224, 323] | real - commanded [-2, -4, -2, -9, 0]"
+1795284023.76,PICK,3.913,-3.373,17.6,-0.101,"contact close: jaws on the block (touched at 350, pressing: hold 385, servo at 360.0 (25 below), hold raised 1 time(s)) | real 360.0 | hold command 385 | temperature 30.0 C | fast pre-close to 342 (the straight-down look's 33 mm + 5)"
+1795284023.86,PLACE,3.913,-3.373,17.7,-0.101,"carrying the block cube to the pile outside the right line: beside the robot, 0.00 m back (robot -0.101 m off centre) | the held block will take 33 mm of the row (camera)"
+1795284029.71,PLACE,3.913,-3.373,18.8,-0.101,"arm home, then the camera turned as far back as the turntable goes (89 deg; the drop location is at 94 deg) and follows it as the base gets closer; wheels not moved yet"
+1795284030.01,PLACE,3.917,-3.388,17.4,-0.117,at the pile. Drop spot from MEMORY (first block: no pile yet) | camera re-aimed 0 time(s) on the way
+1795284030.03,PLACE,3.917,-3.388,17.4,-0.117,"gripper real 366.0 (command 385, 19 below: NOT pressing) at the lane edge (log only)"
+1795284034.2,PLACE,3.917,-3.388,17.7,-0.117,"put down at (0.031, -0.225), 0.105 m beyond the line, jaws lifted clear"
+1795284034.29,PLACE,3.917,-3.388,17.7,-0.117,"placed at (0.031, -0.225)"
+1795284039.19,MEMORY,3.917,-3.388,18.5,-0.117,"camera first (gripper NOT pressing at the lane edge: lost in the carry?): aimed still look 1/3: object 2 not seen near (0.116, -0.094) base_link"
+1795284041.79,MEMORY,3.917,-3.388,18.9,-0.117,"camera first (gripper NOT pressing at the lane edge: lost in the carry?): aimed still look 2/3: object 2 not seen near (0.115, -0.095) base_link"
+1795284044.65,MEMORY,3.917,-3.388,19.4,-0.117,"camera first (gripper NOT pressing at the lane edge: lost in the carry?): aimed still look 3/3: object 2 not seen near (0.115, -0.096) base_link"
+1795284044.66,MEMORY,3.917,-3.388,19.4,-0.117,"MEMORY: 9 pending / 2 done / 0 skipped (0 of the pending waiting for their retry, 3 gone) | object 2 placed"
+1795284044.66,PLACE,3.917,-3.388,19.4,-0.117,2 cube(s) cleared - straight on to the next one
+1795284046.15,MEMORY,3.917,-3.388,19.6,-0.117,"object 4 at (-0.28, -0.18) not seen although in view 0.34 m ahead: gone"
+1795284046.15,MEMORY,3.917,-3.388,19.6,-0.117,"object 5 at (-0.03, -0.22) not seen although in view 0.59 m ahead: gone"
+1795284046.15,MEMORY,3.917,-3.388,19.6,-0.117,"object 12 at (-0.22, +0.13) not seen although in view 0.47 m ahead: gone"
+1795284046.15,MEMORY,3.917,-3.388,19.6,-0.117,"object 13 at (-0.21, -0.03) not seen although in view 0.41 m ahead: gone"
+1795284049.98,MEMORY,3.917,-3.388,20.2,-0.117,"RESCAN (4 objects gone in one look): 7 object(s) in the lane in the survey-pose look | 1 remembered matched, 2 back from gone, 3 not there anymore (gone), 4 new, 0 not-found skip(s) brought back"
+1795284049.98,MEMORY,3.917,-3.388,20.2,-0.117,"MEMORY: 8 pending / 2 done / 0 skipped (0 of the pending waiting for their retry, 8 gone) | after the rescan"
+1795284049.98,LOOK,3.917,-3.388,20.2,-0.117,"lane ok True offset 0.0041 heading 2.54 width None | target None | cubes: block (0.04, -0.21) out | flags: one_line (right only): centre from the nominal 0.40 m width"
+1795284049.98,MEMORY,3.917,-3.388,20.2,-0.117,"MEMORY: 8 pending / 2 done / 0 skipped (0 of the pending waiting for their retry, 8 gone) | next: object 12 at (-0.22, +0.12), remembered object"
+1795284052.12,MEMORY,3.917,-3.388,20.5,-0.117,"camera first (remembered object): aimed still look 1/3 found object 12 at (0.404, +0.217) base_link, 31 mm from the remembered spot"
+1795284052.12,APPROACH,3.917,-3.388,20.5,-0.117,block cube: driving to it while the arm tracks it
+1795284053.45,APPROACH,3.995,-3.254,15.0,-0.005,block cube 0.148 m from the pick spot (seen 0 times while driving): live looks
+1795284055.46,APPROACH,3.997,-3.249,15.2,-0.001,"live look 1 (aimed look): block cube at (0.281, +0.172), base 0.152 m from the pick spot (lane edge: the arm reaches sideways)"
+1795284059.27,APPROACH,4.076,-3.13,14.4,0.095,"live look 2 (aimed look): block cube at (0.190, +0.095), base 0.025 m from the pick spot (lane edge: the arm reaches sideways)"
+1795284063.07,APPROACH,4.092,-3.121,15.4,0.1,"live look 3 (aimed look): block cube at (0.164, +0.091), base 0.003 m from the pick spot (lane edge: the arm reaches sideways)"
+1795284064.84,PICK,4.092,-3.121,15.6,0.1,"straight-down look: object 41 x 37 mm, 35 mm tall, at (0.162, +0.091) base_link (2 mm from the earlier estimate) | top flat (edges at 100 % of the middle height; across the short side 36 35 35 35 35 35 36 35 mm)"
+1795284064.84,PICK,4.092,-3.121,15.6,0.1,"block cube at (0.163, +0.091) base_link, z -0.037"
+1795284064.84,PICK,4.092,-3.121,15.6,0.1,"fingertips 17 mm above the floor (flat object 35 mm tall, from the straight-down look: 18 mm of it between the jaws, limited to 18 mm below the top)"
+1795284064.87,PICK,4.092,-3.121,15.6,0.1,servo 2 +8 pulses at the grasp pose (it sags 7-8 below its command: fingertips ~4-5 mm low)
+1795284066.31,PICK,4.092,-3.121,15.8,0.1,"wrist turned +15 deg to grip the faces (servo 5 -> 441) | direction from the straight-down look (whole view, 41 mm) | cube side 54 deg, jaws close along 128 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> -0.25 rad"
+1795284067.08,PICK,4.092,-3.121,15.6,0.1,"grasp pose commanded [656, 177, 429, 155, 441] | real [654, 182, 430, 150, 441] | real - commanded [-2, 5, 1, -5, 0]"
+1795284067.58,PICK,4.092,-3.121,15.7,0.1,"arm BLOCKED on the way down (servo 2 off by +13, servo 4 by -5; limits +10 / -15): it stands on something - lifted without closing, back to LOOK"
+1795284069.1,MEMORY,4.092,-3.121,15.8,0.1,"object 12 at (-0.24, +0.14): BLOCKED on the way down -> ONE retry (wrist turned 90 deg (jaws across the other side) and fingertips +3 mm, position re-localised), camera first"
+1795284069.1,MEMORY,4.092,-3.121,15.8,0.1,"MEMORY: 8 pending / 2 done / 0 skipped (1 of the pending waiting for their retry, 8 gone) | object 12 waits for its retry"
+1795284070.62,MEMORY,4.092,-3.121,16.0,0.087,"object 14 at (-0.23, -0.09) not seen although in view 0.41 m ahead: gone"
+1795284070.62,LOOK,4.092,-3.121,16.0,0.087,"lane ok True offset 0.0261 heading 10.72 width 0.4735 | target 0.7825 | cubes: block (0.42, -0.04) IN, block (0.61, -0.00) IN, block (0.85, -0.04) IN | flags: -"
+1795284070.62,MEMORY,4.092,-3.121,16.0,0.087,"MEMORY: 10 pending / 2 done / 0 skipped (1 of the pending waiting for their retry, 9 gone) | next: object 12 at (-0.45, +0.10), retry after BLOCKED on the way down"
+1795284073.47,MEMORY,4.092,-3.121,16.3,0.087,"camera first (retry after BLOCKED on the way down): aimed still look 1/3 found object 12 at (0.154, +0.075) base_link, 37 mm from the remembered spot"
+1795284073.47,APPROACH,4.092,-3.121,16.3,0.087,block cube: driving to it while the arm tracks it
+1795284074.47,APPROACH,4.08,-3.098,19.0,0.113,block cube 0.016 m from the pick spot (seen 0 times while driving): live looks
+1795284078.65,APPROACH,4.048,-3.055,31.3,0.166,"live look 1 (aimed look): block cube at (0.170, -0.029), base 0.063 m from the pick spot (lane edge: the arm reaches sideways) | cut off at the view's edge, no whole view yet: used"
+1795284081.98,APPROACH,4.079,-3.103,28.2,0.109,"live look 2 (aimed look): block cube at (0.169, +0.023), base 0.006 m from the pick spot (lane edge: the arm reaches sideways) | cut off at the view's edge, no whole view yet: used"
+1795284081.98,APPROACH,4.079,-3.103,28.2,0.109,"live look 2: at the pick spot, but no live look saw the block cube WHOLE (grip direction unknown): backing up 0.08 m to see it whole"
+1795284084.87,APPROACH,4.015,-3.142,26.4,0.103,"live look 3 (aimed look): block cube at (0.216, +0.032), base 0.052 m from the pick spot (lane edge: the arm reaches sideways)"
+1795284088.91,APPROACH,4.055,-3.122,28.2,0.103,"live look 4 (aimed look): block cube at (0.185, +0.033), base 0.019 m from the pick spot (lane edge: the arm reaches sideways) | cut off at the view's edge but mildly (40 mm long, whole view 41 mm): used (fresher than odometry)"
+1795284090.64,PICK,4.055,-3.122,28.4,0.103,"straight-down look: object 41 x 36 mm, 35 mm tall, at (0.178, +0.032) base_link (7 mm from the earlier estimate) | top flat (edges at 101 % of the middle height; across the short side 36 35 35 35 35 36 36 36 mm)"
+1795284090.64,PICK,4.055,-3.122,28.4,0.103,"block cube at (0.178, +0.031) base_link, z -0.037"
+1795284090.64,PICK,4.055,-3.122,28.4,0.103,"fingertips 17 mm above the floor (flat object 35 mm tall, from the straight-down look: 18 mm of it between the jaws, limited to 18 mm below the top)"
+1795284090.64,PICK,4.055,-3.122,28.4,0.103,SY retry after blocked: fingertips 3 mm higher
+1795284090.66,PICK,4.055,-3.122,28.4,0.103,servo 2 +8 pulses at the grasp pose (it sags 7-8 below its command: fingertips ~4-5 mm low)
+1795284092.09,PICK,4.055,-3.122,28.6,0.103,"wrist turned +12 deg to grip the faces (servo 5 -> 454) | direction from the straight-down look (whole view, 41 mm) | cube side 26 deg, jaws close along 104 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> -0.19 rad"
+1795284092.09,PICK,4.055,-3.122,28.6,0.103,"SY retry after blocked: wrist turned 90 deg, jaws across the other side (servo 5 454 -> 829)"
+1795284092.95,PICK,4.055,-3.122,28.7,0.103,SY retry: this grip is kept whatever its width (no wrist re-grip)
+1795284093.72,PICK,4.055,-3.122,28.7,0.103,"grasp pose commanded [555, 239, 317, 201, 829] | real [553, 229, 313, 196, 826] | real - commanded [-2, -10, -4, -5, -3]"
+1795284095.35,PICK,4.055,-3.122,28.9,0.103,"contact close: jaws on the block (touched at 339, pressing: hold 364, servo at 341.0 (23 below)) | real 341.0 | hold command 364 | temperature 30.0 C | fast pre-close to 323 (the straight-down look's 36 mm + 5)"
+1795284095.44,PLACE,4.055,-3.122,28.9,0.103,"carrying the block cube to the pile outside the left line: beside the robot, 0.00 m back (robot +0.103 m off centre) | the held block will take 41 mm of the row (camera)"
+1795284100.65,PLACE,4.055,-3.122,29.7,0.103,"arm home, then the camera turned to the drop location (87 deg to the left); wheels not moved yet"
+1795284100.96,PLACE,4.047,-3.108,29.6,0.119,at the pile. Drop spot from MEMORY (first block: no pile yet) | camera re-aimed 0 time(s) on the way
+1795284100.98,PLACE,4.047,-3.108,29.6,0.119,"gripper real 341.0 (command 364, 23 below: still pressing) at the lane edge (log only)"
+1795284104.89,PLACE,4.047,-3.108,29.8,0.119,"put down at (0.056, +0.220), 0.105 m beyond the line, jaws lifted clear"
+1795284105.0,PLACE,4.047,-3.108,29.8,0.119,"placed at (0.056, +0.220)"
+1795284106.3,MEMORY,4.047,-3.108,29.8,0.119,"MEMORY: 9 pending / 3 done / 0 skipped (0 of the pending waiting for their retry, 9 gone) | object 12 placed"
+1795284106.3,PLACE,4.047,-3.108,29.8,0.119,3 cube(s) cleared - straight on to the next one
+1795284107.8,LOOK,4.047,-3.108,29.9,0.109,"lane ok True offset -0.0871 heading 1.87 width 0.4723 | target 0.764 | cubes: block (0.23, -0.11) IN, block (0.45, -0.13) IN, block (0.64, -0.12) IN | flags: -"
+1795284107.81,MEMORY,4.047,-3.108,29.9,0.109,"MEMORY: 12 pending / 3 done / 0 skipped (0 of the pending waiting for their retry, 9 gone) | next: object 13 at (-0.50, -0.12), remembered object"
+1795284110.4,MEMORY,4.047,-3.108,30.2,0.109,"camera first (remembered object): aimed still look 1/3 found object 13 at (0.216, -0.143) base_link, 89 mm from the remembered spot"
+1795284110.41,APPROACH,4.047,-3.108,30.2,0.109,block cube: driving to it while the arm tracks it
+1795284110.55,APPROACH,4.057,-3.117,30.1,0.096,block cube 0.143 m from the pick spot (seen 0 times while driving): live looks
+1795284112.36,APPROACH,4.062,-3.122,30.0,0.09,"live look 1 (aimed look): block cube at (0.221, -0.136), base 0.152 m from the pick spot"
+1795284116.89,APPROACH,4.175,-3.213,30.5,0.011,"live look 2 (aimed look): block cube at (0.168, -0.002), base 0.015 m from the pick spot | CUT OFF badly at the view's edge (35 mm long, whole view 52 mm): kept the estimate from live look 1 (odom)"
+1795284118.88,PICK,4.175,-3.213,30.5,0.011,"straight-down look: object 56 x 24 mm, 19 mm tall, at (0.161, -0.024) base_link (23 mm from the earlier estimate) | top flat (edges at 100 % of the middle height; across the short side 20 19 19 19 19 19 19 19 mm)"
+1795284118.88,PICK,4.175,-3.213,30.5,0.011,"block cube at (0.161, -0.024) base_link, z -0.045"
+1795284118.88,PICK,4.175,-3.213,30.5,0.011,"fingertips 6 mm above the floor (flat object 19 mm tall, from the straight-down look: 13 mm of it between the jaws, floor clearance 6 mm)"
+1795284118.92,PICK,4.175,-3.213,30.5,0.011,servo 2 +8 pulses at the grasp pose (it sags 7-8 below its command: fingertips ~4-5 mm low)
+1795284120.7,PICK,4.175,-3.213,30.7,0.011,"wrist turned +75 deg to grip ACROSS the narrow side (long block) (servo 5 -> 193) | direction from the straight-down look (whole view, 56 mm) | cube side 64 deg, jaws close along 79 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> -1.29 rad"
+1795284121.45,PICK,4.175,-3.213,30.7,0.011,"grasp pose commanded [450, 275, 194, 288, 193] | real [453, 267, 187, 283, 191] | real - commanded [3, -8, -7, -5, -1]"
+1795284123.46,PICK,4.175,-3.213,30.9,0.011,"contact close: jaws on the block (touched at 441, pressing: hold 466, servo at 443.0 (23 below)) | real 443.0 | hold command 466 | temperature 32.0 C | fast pre-close to 389 (the straight-down look's 24 mm + 5)"
+1795284123.55,PLACE,4.175,-3.213,30.9,0.011,"carrying the block cube to the pile outside the left line: beside the robot, 0.00 m back (robot +0.011 m off centre) | the held block will take 24 mm of the row (camera)"
+1795284128.22,HELP,4.175,-3.213,31.4,0.011,"HELP call 0.1 s ago: wheels stopped, arm stopped where it was | the jaws may hold a block"
+1795284128.25,HELP,4.175,-3.213,31.4,0.011,"drop: beside the robot, on the left"
+1795284129.27,HELP,4.175,-3.213,31.6,0.011,"the robot's body was under the block: shortest arm move clear of it (largest servo change 180 pulses, 0.45 s), then dropped at (0.05, +0.15) from base_link, 62 mm outside the robot's outline"
+1795284129.58,HELP,4.175,-3.213,31.6,0.011,the cow has not been seen yet: sweeping the camera round in still looks
+1795284137.02,COW,4.175,-3.213,32.3,0.011,"found the cow in the HELP sweep (turntable 250): odom (5.33, -3.33), 1.16 m from base_link at -38 deg | top 73 mm, 108 x 23 mm, white 0.28"
+1795284138.93,HELP,4.175,-3.213,32.4,0.011,"camera turned toward the rescue target (the cow, found by the sweep): bearing -40 deg, 1.16 m away (odom 5.33, -3.33) | still look: 0 block(s) in view | cow in this look: NO | the base has not moved. Driving there is stage C (not built yet)"
+1795284138.93,RESCUE,4.175,-3.213,32.4,0.011,"the block dropped at the HELP call is in the map: -0.37 m along, +0.156 m across"
+1795284138.94,RESCUE,4.175,-3.213,32.4,0.011,"cow at 0.45 m along the main lane, -0.74 m across: side lane on the right; first along the main lane to 0.45 m"
+1795284141.86,RESCUE,4.175,-3.213,32.7,0.007,"sideways to -0.000 m across, then 0.20 m along (path clear of 15 known object(s))"
+1795284146.12,RESCUE,4.334,-3.104,36.3,-0.013,"object seen: block 35 x 16 mm at 0.18 m along, -0.11 m across (0.65 m ahead of base_link, in the lane)"
+1795284146.12,RESCUE,4.334,-3.104,36.3,-0.013,"object seen: block 55 x 17 mm at 0.33 m along, +0.11 m across (0.79 m ahead of base_link, in the lane)"
+1795284146.12,RESCUE,4.334,-3.104,36.3,-0.013,"object seen: block 44 x 15 mm at 0.28 m along, -0.35 m across (0.75 m ahead of base_link, outside the lane)"
+1795284146.12,RESCUE,4.334,-3.104,36.3,-0.013,"block 41 x 37 mm not seen where it was (0.58 m ahead, in view) 2 looks in a row: removed from the map"
+1795284146.16,RESCUE,4.334,-3.104,36.3,-0.013,"block 30 x 30 mm blocks the way (0.20 m ahead, -0.045 m across): no lateral position clears the next 0.20 m; at -0.010 m across only 1 object(s) are in the way, the nearest is pushed"
+1795284146.29,RESCUE,4.334,-3.104,36.4,-0.013,"PUSH 1 of 2: block 30 x 30 mm right by 114 mm (-0.045 -> -0.159 m across; the body then passes at -0.010 m) | base to -0.43 m along, -0.072 m across (0.04 m ahead)"
+1795284150.62,RESCUE,4.394,-3.132,37.1,-0.071,"close look: block 30 x 30 mm 15 mm from the far estimate, 28 x 24 mm (cut off: size kept), at -0.050 m across"
+1795284160.04,RESCUE,4.394,-3.132,37.8,-0.071,"pushed (fingertips 12 mm up, 134 mm sweep); aimed look (wrist home): object at -0.144 m across (planned -0.159): moved 94 of 109 mm"
+1795284162.59,RESCUE,4.394,-3.132,38.0,-0.058,"sideways to -0.000 m across, then 0.20 m along (path clear of 17 known object(s))"
+1795284166.34,RESCUE,4.51,-2.971,37.3,-0.018,"object seen: block 16 x 4 mm at -0.12 m along, +0.06 m across (0.46 m ahead of base_link, in the lane)"
+1795284166.34,RESCUE,4.51,-2.971,37.3,-0.018,"object seen: block 40 x 20 mm at 0.08 m along, -0.15 m across (0.66 m ahead of base_link, in the lane)"
+1795284166.39,RESCUE,4.51,-2.971,37.3,-0.018,"sideways to +0.070 m across, then 0.20 m along (path clear of 19 known object(s))"
+1795284170.14,RESCUE,4.606,-2.781,39.9,0.035,"block 16 x 4 mm blocks the way (0.30 m ahead, +0.054 m across): no lateral position clears the next 0.20 m; at +0.035 m across only 1 object(s) are in the way, the nearest is pushed"
+1795284170.29,RESCUE,4.606,-2.781,39.9,0.035,"PUSH 1 of 2: block 16 x 4 mm left by 119 mm (+0.054 -> +0.173 m across; the body then passes at +0.035 m) | base to -0.55 m along, +0.095 m across (0.14 m ahead)"
+1795284175.42,RESCUE,4.671,-2.65,39.9,0.095,"close look: block 16 x 4 mm 33 mm from the far estimate, 11 x 5 mm (cut off: size kept), at +0.068 m across"
+1795284184.73,RESCUE,4.671,-2.65,40.2,0.095,"pushed (fingertips 9 mm up, 130 mm sweep); aimed look (wrist home): object at +0.190 m across (planned +0.173): moved 122 of 105 mm"
+1795284187.85,RESCUE,4.671,-2.65,40.5,0.095,"sideways to +0.040 m across, then 0.07 m along (path clear of 19 known object(s))"
+1795284191.14,RESCUE,4.771,-2.673,40.1,0.007,"arrived at the side lane's entrance (-0.009 m along from the goal, +0.007 m across the lane)"
+1795284191.14,RESCUE,4.771,-2.673,40.1,0.007,WARNING: 1 known object(s) within 0.20 m of base_link while turning (the rear corners sweep 0.17 m)
+1795284193.92,RESCUE,4.771,-2.673,-47.9,0.0,turned -90 deg in place into the side lane (heading now -48 deg odom); 19 known object(s) in the map
+1795284195.05,RESCUE,4.771,-2.673,-48.0,0.0,"object seen: block 45 x 33 mm at 0.38 m along, +0.19 m across (0.39 m ahead of base_link, in the lane)"
+1795284195.05,RESCUE,4.771,-2.673,-48.0,0.0,"object seen: block 27 x 23 mm at 0.53 m along, +0.18 m across (0.53 m ahead of base_link, in the lane)"
+1795284195.05,RESCUE,4.771,-2.673,-48.0,0.0,"object seen: block 78 x 78 mm at 0.74 m along, +0.22 m across (0.75 m ahead of base_link, in the lane)"
+1795284195.13,RESCUE,4.771,-2.673,-48.0,0.0,"block 35 x 16 mm blocks the way (0.16 m ahead, +0.046 m across): no lateral position clears the next 0.20 m; at +0.000 m across only 1 object(s) are in the way, the nearest is pushed"
+1795284195.14,RESCUE,4.771,-2.673,-48.0,0.0,"PUSH not possible (try 1 of 2): block 35 x 16 mm at +0.05 m across - no side of the lane leaves room (or another object is there, or only the side lane's opening)"
+1795284196.72,RESCUE,4.771,-2.673,-47.8,0.0,"block 45 x 45 mm not seen where it was (0.54 m ahead, in view) 2 looks in a row: removed from the map"
+1795284196.72,RESCUE,4.771,-2.673,-47.8,0.0,"block 44 x 15 mm not seen where it was (0.43 m ahead, in view) 2 looks in a row: removed from the map"
+1795284196.78,RESCUE,4.771,-2.673,-47.8,0.0,"block 35 x 16 mm blocks the way (0.16 m ahead, +0.046 m across): no lateral position clears the next 0.20 m; at +0.000 m across only 1 object(s) are in the way, the nearest is pushed"
+1795284196.79,RESCUE,4.771,-2.673,-47.8,0.0,"PUSH not possible (try 2 of 2): block 35 x 16 mm at +0.05 m across - no side of the lane leaves room (or another object is there, or only the side lane's opening)"
+1795284198.61,RESCUE,4.771,-2.673,-47.7,-0.224,still look saw a lane 1 deg / 0.213 m off the one followed: ignored
+1795284198.66,RESCUE,4.771,-2.673,-47.7,0.0,block 35 x 16 mm still in the way after 2 pushes: picked up and put aside on the spot
+1795284200.28,APPROACH,4.822,-2.628,-55.6,0.068,block cube 0.046 m from the pick spot (seen 0 times while driving): live looks
+1795284203.35,APPROACH,4.859,-2.599,-56.8,0.115,"live look 1 (aimed look): block cube at (0.141, -0.156), base 0.179 m from the pick spot | cut off at the view's edge, no whole view yet: used"
+1795284209.99,APPROACH,4.731,-2.662,-49.4,-0.023,live look 2: block cube not in view (estimate 0.155 m ahead): backing up 0.08 m (1/2)
+1795284213.2,APPROACH,4.683,-2.606,-50.6,-0.023,"live look 3 (aimed look): block cube at (0.172, -0.086), base 0.071 m from the pick spot (lane edge: the arm reaches sideways) | cut off at the view's edge, no whole view yet: used"
+1795284216.91,APPROACH,4.638,-2.65,-49.0,-0.086,"live look 4 (aimed look): block cube at (0.171, -0.055), base 0.010 m from the pick spot (lane edge: the arm reaches sideways) | cut off at the view's edge, no whole view yet: used"
+1795284216.91,APPROACH,4.638,-2.65,-49.0,-0.086,"live look 4: at the pick spot, but no live look saw the block cube WHOLE (grip direction unknown): backing up 0.08 m to see it whole"
+1795284219.27,APPROACH,4.59,-2.595,-49.5,-0.086,"live look 5 (aimed look): block cube at (0.229, -0.046), base 0.064 m from the pick spot (lane edge: the arm reaches sideways)"
+1795284223.65,APPROACH,4.621,-2.642,-47.8,-0.093,"live look 6 (aimed look): block cube at (0.191, -0.046), base 0.027 m from the pick spot (lane edge: the arm reaches sideways)"
+1795284225.69,PICK,4.631,-2.654,-48.2,-0.094,"straight-down look: object 28 x 28 mm, 30 mm tall, at (0.175, -0.043) base_link (2 mm from the earlier estimate) | top flat (edges at 100 % of the middle height; across the short side 31 30 30 31 31 31 31 31 mm)"
+1795284225.69,PICK,4.631,-2.654,-48.2,-0.094,"block cube at (0.175, -0.044) base_link, z -0.039"
+1795284225.69,PICK,4.631,-2.654,-48.2,-0.094,"fingertips 12 mm above the floor (flat object 30 mm tall, from the straight-down look: 18 mm of it between the jaws, limited to 18 mm below the top)"
+1795284225.72,PICK,4.631,-2.654,-48.2,-0.094,servo 2 +8 pulses at the grasp pose (it sags 7-8 below its command: fingertips ~4-5 mm low)
+1795284227.28,PICK,4.631,-2.654,-48.2,-0.094,"wrist turned +36 deg to grip the faces (servo 5 -> 354) | direction from the straight-down look (whole view, 28 mm) | cube side 19 deg, jaws close along 72 deg (base_link, TF), wrist axis sign +1, real-robot mirror -1, joint5 0.02 -> -0.61 rad"
+1795284228.05,PICK,4.631,-2.654,-48.1,-0.094,"grasp pose commanded [423, 222, 322, 212, 354] | real [423, 213, 318, 208, 352] | real - commanded [0, -9, -4, -4, -1]"
+1795284230.08,PICK,4.631,-2.654,-48.0,-0.094,"contact close: jaws on the block (touched at 403, pressing: hold 428, servo at 403.0 (25 below)) | real 403.0 | hold command 428 | temperature 30.0 C | fast pre-close to 367 (the straight-down look's 28 mm + 5)"
+1795284230.88,RESCUE,4.631,-2.654,-47.9,-0.094,the block picked is not in the rescue map (block 35 x 16 mm stays in it)
+1795284230.97,RESCUE,4.631,-2.654,-47.9,-0.094,place aside: no IK for any spot beside the robot - the object stays in the jaws
+1795284231.07,MEMORY,4.631,-2.654,-47.9,-0.094,"MEMORY: 12 pending / 3 done / 0 skipped (0 of the pending waiting for their retry, 9 gone) | end of the mission"
+1795284231.07,MEMORY,4.631,-2.654,-47.9,-0.094,skipped objects: none
