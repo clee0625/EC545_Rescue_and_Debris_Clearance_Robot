@@ -1,5 +1,27 @@
 #!/usr/bin/env python3
 """
+clear_lane_v12.py - EC545 mission v12 (2026-12-08, the RESCUE, in the sim first) = clear_lane_v11.py r10 +
+STAGE C: after the HELP response (v9 stage B: stop, drop a held block, camera toward the cow) the robot drives to the cow.
+v11 is unchanged (SY and Mingjin tune it on the robot). Arena: build_arena_v4.py (cow at its measured size, end line).
+  r1 (step 2 of the plan: drive to the cow):
+     (1) ROUTE: along the main lane's centre until level with the
+         cow's along-lane position (from the camera: the HELP look / survey, n.cow_o), turn 90 deg in place toward it,
+         then the side lane is "the lane" (lane keeping, detours, clamp). Its frame starts as the main lane turned
+         90 deg at that spot; a still look that sees the side lane within RESCUE_LANE_TOL replaces it, any other is
+         ignored. Ends with the cow GRASP_X ahead of base_link (the grab is step 3, not built).
+     (2) THE PATH: steps of at most RESCUE_STEP, a still look (boot pose) before each. Every object seen in the lane
+         ahead becomes a temporary obstacle (detour box as for the bar), so drive() goes round it inside the lane.
+     (3) PUSH: a detour refused (no room inside the lane) ->
+         push the object sideways, jaws closed and turned across the lane (wrist 500 + RETRY_TURN), fingertips
+         PUSH_TIP_H above the floor, a straight IK sweep, "just enough": until the robot can pass it at the lane limit
+         on the other side (+ PUSH_BEYOND), never past the tape's inner edge. Direction: the side that needs the
+         shorter push and is possible. After PUSH_TRIES pushes of the same object (within RESCUE_SAME): picked up and
+         put outside the lane line (handle_cube, as in the clearing). A bar (not a block) is only pushed.
+     (4) HELP DROP TO THE SIDE:
+         the held block is dropped BESIDE the body (more than HALF_W + its half size + DROP_MARGIN across), on the side
+         of the nearer lane line first, then the other side; v9's in-front drop only if neither side has a pose.
+Below: the v11 description.
+
 clear_lane_v11.py - EC545 mission v11 (2026-12-07) = SY's clear_lane_v10_sy3.py, unchanged in behaviour
 (repo main 45eef58: sy_work/patches/clear_lane_v10_sy3.py, md5 55803d538a96 = the copy run on the robot on Dec 5).
 sy3 = v10 r15 + SY's edits, each marked "SY" in the code (see sy_work/README.md and sy_work/notes/findings_2026-12-05.md):
@@ -3105,7 +3127,7 @@ def held_point(Pp):
     return tip - PK.GRASP_BELOW * F5[:3, 2], float(tip[2]) + BASE_UP
 
 
-def drop_plan(n, held_r):
+def drop_plan(n, held_r, side=None):
     """v9 r2. held_r = half the held block's longest side.
     Returns (pose, seconds, gap, drop point): pose None = the block is already held_r + DROP_MARGIN outside the robot's
     outline, open the jaws here. Else the arm pose (pulses 1-5) with the SMALLEST largest-servo change (= the shortest
@@ -3117,7 +3139,10 @@ def drop_plan(n, held_r):
     need = held_r + DROP_MARGIN
     c0, h0 = held_point(cur)
     g0 = body_gap(c0[0], c0[1])
-    if g0 >= need:
+
+    def beside(c):                                            # v12 r1 (4): side = +1 / -1: beside the body on that side
+        return side is None or (c[1] * side > 0 and abs(c[1]) >= HALF_W + need)
+    if g0 >= need and beside(c0):
         return None, 0.0, g0, c0
     h_min = min(BODY_TIP_MIN, h0) - 0.005
     for r in range(20, 501, 20):
@@ -3130,14 +3155,15 @@ def drop_plan(n, held_r):
                 continue
             c, h = held_point(Pp)
             g = body_gap(c[0], c[1])
-            if g < need or h < 0.08 or (best is not None and g <= best[0]):
+            sc = g if side is None else abs(c[1])            # v12 r1 (4): beside -> as far out to the side as it goes
+            if g < need or h < 0.08 or not beside(c) or (best is not None and sc <= best[3]):
                 continue
             for k in (0.25, 0.5, 0.75):
                 ck, hk = held_point([cur[i] + k * (Pp[i] - cur[i]) for i in range(5)])
                 if body_gap(ck[0], ck[1]) < need and hk < h_min:
                     break
             else:
-                best = (g, Pp, c)
+                best = (g, Pp, c, sc)
         if best is not None:
             return best[1], max(0.2, r / HELP_SPEED), best[0], best[2]
     return None
@@ -3157,7 +3183,17 @@ def help_response(n, picker, mark, target_o):
         return max(least, max(abs(x - y) for x, y in zip(Pp[:4], n.pulses()[:4])) / CARRY_SPEED)
     still = False                                             # a block is still in the jaws at the end
     held = getattr(n, "held", None) or (None, None, False)
-    plan = drop_plan(n, 0.5 * max([v for v in held[:2] if v] or [0.06])) if getattr(n, "holding", False) else None
+    plan = None
+    if getattr(n, "holding", False):                          # v12 r1 (4): beside the body, nearer lane line's side first
+        hr = 0.5 * max([v for v in held[:2] if v] or [0.06])
+        lr = lane_coords(n, *n.pos)[1] if n.lane_o is not None else 0.0
+        first = 1.0 if lr >= 0 else -1.0
+        for sd in (first, -first, None):
+            plan = drop_plan(n, hr, sd)
+            if plan is not None:
+                mark("HELP", "drop: %s" % ("beside the robot, on the %s" % ("left" if sd > 0 else "right") if sd is not None
+                                          else "NO pose beside the robot on either side: the nearest pose clear of the body"))
+                break
     if not getattr(n, "holding", False):
         n.wait(0.3)                                           # (the arm stop above)
     elif plan is not None:                                    # v9 r2: just drop it, clear of the robot's body
@@ -3222,6 +3258,195 @@ def help_response(n, picker, mark, target_o):
              "no frame" if not r else "%d block(s) in view" % len(r[1]),
              ("yes, at odom (%.2f, %+.2f)%s" % (o_now[0], o_now[1], "" if o_before is None else ", %.3f m from where it was before" % (
                  math.hypot(o_now[0] - o_before[0], o_now[1] - o_before[1])))) if seen_cow else "NO"))
+
+
+RESCUE_STEP = 0.20     # m, v12 r1 (2): at most this far between two still looks on the way to the cow (choice)
+RESCUE_MAX_IT = 60     # v12 r1: still looks on one leg of the route before it gives up
+RESCUE_LANE_TOL = (math.radians(15.0), 0.08)   # v12 r1 (1): a side-lane look within this heading / centre of the frame = kept
+RESCUE_SAME = 0.08     # m, v12 r1 (3): an object this close to an earlier one is the same object (push count)
+PUSH_TRIES = 2         # v12 r1 (3): pushes of one object before it is picked up and put aside
+PUSH_BEYOND = 0.015    # m, v12 r1 (3): pushed this much past "just enough" (choice)
+PUSH_START = 0.025     # m, v12 r1 (3): fingertips start this far beside the object's side (choice)
+PUSH_TIP_H = 0.012     # m, v12 r1 (3): fingertips this high above the floor while pushing (at most 40 % of the object's height)
+PUSH_N = 6             # v12 r1 (3): IK waypoints of the sweep
+PUSH_DT = 0.35         # s per waypoint (choice)
+
+
+def rescue_obstacles(n, cubes, goal_o, mark):
+    """v12 r1 (2): objects of a still look (base_link) in the lane, between the robot and the goal (+0.15 m): new ones
+    become temporary obstacles (dict as add_obstacle, rescue=True)"""
+    half = n.lane_o[3] / 2
+    ar = lane_coords(n, *n.pos)[0]
+    ag = lane_coords(n, *goal_o)[0]
+    for c in cubes:
+        o = P.to_odom(n, c["pos"][:2])
+        a, l = lane_coords(n, o[0], o[1])
+        if abs(l) >= half or not (ar - 0.05 < a < ag + 0.15) or on_obstacle(n, o) is not None:
+            continue
+        L, W = float(c.get("length") or 0.03), float(c.get("width") or 0.03)
+        ob = dict(p1=(float(o[0]), float(o[1])), p2=(float(o[0]), float(o[1])), L=0.0, r=max(L, W, 0.02) / 2,
+                  why="block %.0f x %.0f mm" % (1000 * L, 1000 * W), rescue=True, cz=float(c["pos"][2]))
+        n.obstacles.append(ob)
+        mark("RESCUE", "object on the way: %s at %.2f m along, %+.2f m across the lane (%.2f m ahead of the robot)" % (
+            ob["why"], a, l, a - ar))
+
+
+def rescue_lane_check(n, ref, mark):
+    """v12 r1 (1): keep a look's lane only if it is the lane being followed (heading / centre within RESCUE_LANE_TOL)"""
+    if n.lane_o is None or ref is None:
+        n.lane_o = ref
+        return
+    dyaw = abs(S.wrap(n.lane_o[2] - ref[2]))
+    c, s_ = math.cos(ref[2]), math.sin(ref[2])
+    dl = abs(-s_ * (n.lane_o[0] - ref[0]) + c * (n.lane_o[1] - ref[1]))
+    if dyaw > RESCUE_LANE_TOL[0] or dl > RESCUE_LANE_TOL[1]:
+        mark("RESCUE", "still look saw a lane %.0f deg / %.3f m off the one followed: ignored" % (math.degrees(dyaw), dl))
+        n.lane_o = ref
+
+
+def push_aside(n, picker, mark, ob):
+    """v12 r1 (3): push the object of obstacle ob sideways, just enough for the robot to pass on the other side inside the
+    lane. True = pushed (the next look decides whether the way is free), False = no push possible here."""
+    o = ob["p1"] if ob["L"] == 0.0 else (0.5 * (ob["p1"][0] + ob["p2"][0]), 0.5 * (ob["p1"][1] + ob["p2"][1]))
+    ab, lb = lane_coords(n, o[0], o[1])
+    r, lim = ob["r"], lane_limit(n)
+    inner = n.lane_o[3] / 2 - TAPE_HALF
+    need = r + HALF_W + OBST_MARGIN
+    best = None
+    for sd in (1.0, -1.0):                                    # +1 = push to the left (the robot passes on the right)
+        t = -lim + need + PUSH_BEYOND                         # s * (target lateral)
+        if t > inner - r - 0.005:
+            continue
+        d = t - sd * lb
+        if best is None or d < best[0]:
+            best = (max(d, 0.0), sd, sd * t)
+    if best is None:
+        mark("RESCUE", "PUSH not possible: %s at %+.2f m across: no side of the lane leaves room for the body" % (ob["why"], lb))
+        return False
+    d, sd, lt = best
+    cz = ob.get("cz", G.CUBE_Z)
+    h = max(0.006, min(PUSH_TIP_H, 0.4 * 2.0 * (cz + BASE_UP)))
+    l0, l1 = lb - sd * (r + PUSH_START), lt - sd * r          # fingertip lateral: start beside it, end where its near side goes
+    lr = max(-lim, min(lim, 0.5 * (l0 + l1)))                 # the base midway, the arm reaches to both ends
+    yaw = n.lane_o[2]
+    if ob in n.obstacles:
+        n.obstacles.remove(ob)                                # this one is approached on purpose
+    gx, gy = lane_to_odom(n, ab - GRASP_X, lr)
+    mark("RESCUE", "PUSH %s %s by %.0f mm (from %+.3f to %+.3f m across; the robot then passes at %+.3f m): base to %.2f m "
+         "along, %+.3f m across" % (ob["why"], "left" if sd > 0 else "right", 1000 * d, lb, lt, -sd * lim, ab - GRASP_X, lr))
+    drive(n, gx, gy, yaw, slow=True)
+    n.stop()
+
+    def tip(lat):                                             # fingertip target (arm frame) for a lane lateral
+        R = P.to_robot(n, lane_to_odom(n, ab, lat))
+        return [R[0] - G.AX, R[1], -BASE_UP + h + G.ZOFF]
+    pts = [tip(l0 + (l1 - l0) * k / (PUSH_N - 1)) for k in range(PUSH_N)]
+    up = [pts[0][0], pts[0][1], pts[0][2] + 0.05]
+    poses = [ik_tip(picker, p, PK.PITCH, PK.PITCH_RANGE) for p in [up] + pts]
+    if any(p is None for p in poses):
+        mark("RESCUE", "PUSH: no IK for the sweep (%d of %d waypoints): not pushed" % (sum(p is None for p in poses), len(poses)))
+        picker.send(BOOT, None, 1.2)
+        return False
+    q5 = 500 + RETRY_TURN                                     # jaws closed across the lane: a finger's side pushes
+    picker.send(None, PK.GRIP_CLOSE, 0.5)
+    for k, p in enumerate(poses):
+        picker.send(list(p[:4]) + [q5], None, 1.0 if k < 2 else PUSH_DT)
+    last = list(poses[-1][:4]) + [q5]
+    lift = ik_tip(picker, [pts[-1][0], pts[-1][1], pts[-1][2] + 0.05], PK.PITCH, PK.PITCH_RANGE)
+    if lift is not None:
+        picker.send(list(lift[:4]) + [q5], None, 0.6)
+    picker.send(BOOT, GRIP_OPEN, 1.2)
+    mark("RESCUE", "pushed: fingertips %.0f mm above the floor, swept %.0f mm across (waypoints %d, last pose %s)" % (
+        1000 * h, 1000 * abs(l1 - l0), PUSH_N, [int(round(v)) for v in last]))
+    return True
+
+
+def rescue_leg(n, picker, mark, goal_fn, what):
+    """v12 r1 (2)(3): drive along the current lane to goal_fn() (odom), a still look before every step, going round the
+    objects on the way inside the lane; a refused detour -> push (PUSH_TRIES) -> pick aside. True = arrived."""
+    ref = n.lane_o
+    for it in range(RESCUE_MAX_IT):
+        n.boot_pose()
+        r = n.look()
+        rescue_lane_check(n, ref, mark)
+        ref = n.lane_o
+        goal = goal_fn()
+        if r is not None:
+            rescue_obstacles(n, r[1], goal, mark)
+            rec(n, "rescue", raw=getattr(n, "_last_look_raw", None), pose=(n.pos[0], n.pos[1], n.yaw), note=what)
+        ar, lr = lane_coords(n, *n.pos)
+        ag, lg = lane_coords(n, *goal)
+        left = gap(n, goal[0], goal[1], n.lane_o[2])[0]
+        if left < 0.02:
+            mark("RESCUE", "arrived %s (%.3f m from the goal, %.3f m across the lane)" % (what, left, lr))
+            return True
+        a_step = ag if abs(ag - ar) <= RESCUE_STEP else ar + math.copysign(RESCUE_STEP, ag - ar)
+        sx, sy = lane_to_odom(n, a_step, lg)
+        for ob in n.obstacles:
+            ob.pop("refused", None)
+        before = (n.pos[0], n.pos[1])
+        drive(n, sx, sy, n.lane_o[2])
+        moved = math.hypot(n.pos[0] - before[0], n.pos[1] - before[1])
+        stuck = [ob for ob in n.obstacles if ob.get("refused")]
+        if not stuck:
+            if moved < 0.005 and gap(n, sx, sy, n.lane_o[2])[0] > 0.02:
+                mark("RESCUE", "no progress toward the step goal (%.3f m moved): stopping %s" % (moved, what))
+                return False
+            continue
+        ob = stuck[0]
+        o = ob["p1"]
+        k = [t for t in n.rescue_tries if math.hypot(t[0][0] - o[0], t[0][1] - o[1]) < RESCUE_SAME]
+        tries = k[0][1] if k else 0
+        if tries < PUSH_TRIES or not ob.get("rescue"):
+            if not ob.get("rescue") and tries >= PUSH_TRIES:
+                mark("RESCUE", "%s still in the way after %d pushes and it cannot be picked: stopping" % (ob["why"], tries))
+                return False
+            if k:
+                k[0][1] += 1
+            else:
+                n.rescue_tries.append([o, 1])
+            mark("RESCUE", "%s blocks the way (no detour inside the lane): push %d of %d" % (ob["why"], tries + 1, PUSH_TRIES))
+            if not push_aside(n, picker, mark, ob) and not ob.get("rescue"):
+                return False
+            if ob in n.obstacles:
+                n.obstacles.remove(ob)                        # the next look sees where it is now
+            continue
+        mark("RESCUE", "%s still in the way after %d pushes: picked up and put outside the lane line" % (ob["why"], tries))
+        if ob in n.obstacles:
+            n.obstacles.remove(ob)
+        hc = handle_cube(n, picker, "block", o, ob.get("cz", G.CUBE_Z), n.rescue_placed, mark)
+        if hc is False:
+            return False
+    mark("RESCUE", "gave up %s after %d still looks" % (what, RESCUE_MAX_IT))
+    return False
+
+
+def rescue_go(n, picker, mark):
+    """v12 r1: STAGE C, drive to the cow (header, v12 r1): main lane -> turn 90 deg -> side lane -> cow GRASP_X ahead"""
+    cow = getattr(n, "cow_o", None)
+    if cow is None or n.lane_o is None:
+        mark("RESCUE", "no cow position / no lane: no rescue drive")
+        return False
+    n.rescue_tries, n.rescue_placed = [], []
+    main = n.lane_o
+    a_c, l_c = lane_coords(n, *cow)
+    sd = 1.0 if l_c > 0 else -1.0
+    mark("RESCUE", "cow at %.2f m along the main lane, %+.2f m across: side lane on the %s; first along the main lane to %.2f m" % (
+        a_c, l_c, "left" if sd > 0 else "right", a_c))
+    if not rescue_leg(n, picker, mark, lambda: lane_to_odom(n, lane_coords(n, *n.cow_o)[0], 0.0), "at the side lane's entrance"):
+        return False
+    main = n.lane_o
+    syaw = S.wrap(main[2] + sd * math.pi / 2)
+    n.stop()
+    drive_to5(n, n.pos[0], n.pos[1], syaw, v_max=V_MAX * 0.6, timeout=20.0)
+    n.lane_o = (float(n.pos[0]), float(n.pos[1]), syaw, main[3])   # the side lane: provisional frame, looks refine it
+    mark("RESCUE", "turned %+.0f deg in place into the side lane (heading now %.0f deg odom)" % (
+        math.degrees(sd * math.pi / 2), math.degrees(n.yaw)))
+    ok = rescue_leg(n, picker, mark, lambda: lane_to_odom(n, lane_coords(n, *n.cow_o)[0] - GRASP_X, 0.0), "at the cow")
+    if ok:
+        t_R = P.to_robot(n, n.cow_o)
+        mark("RESCUE", "at the cow: it is at (%.3f, %+.3f) from base_link. The grab is step 3 (not built yet)" % (t_R[0], t_R[1]))
+    return ok
 
 
 def handle_cube(n, picker, color, cube_o, cz, placed_o, mark):
@@ -3296,7 +3521,7 @@ def main():
     global V_MAX, V_CRUISE, V_SLOW, V_TRACK, V_MEMORY, VY_MAX, WZ_MAX, PARK_SEE, REAL, LINE_CHECK, TARGET_MIN
     LINE_CHECK = bool(a.linecheck)
     TARGET_MIN = a.target_min if a.target_min is not None else (1.0 if LDM.LANE_COLOR == "yellow" else 0.0)
-    print("v11 (= SY's v10 sy3: object memory + one retry; v10: go around the bar) on v5b: lane lines %s | OPENBLAS_NUM_THREADS=%s | a line across the lane within %.1f m of the start is not the target%s" % (
+    print("v12 r1 (rescue, stage C: drive to the cow) on v11 (= SY's v10 sy3: object memory + one retry; v10: go around the bar) on v5b: lane lines %s | OPENBLAS_NUM_THREADS=%s | a line across the lane within %.1f m of the start is not the target%s" % (
         LDM.LANE_COLOR.upper(), os.environ.get("OPENBLAS_NUM_THREADS"), TARGET_MIN, "" if TARGET_MIN > 0 else " (off)"))
     cubes_auto = a.cubes is None and not a.park       # v7: no --cubes -> stop after the number the survey counts in the lane
     if a.cubes is None:                               # v5 r4: --park = clear every cube, then park in the target box
@@ -3365,7 +3590,7 @@ def main():
         n.create_subscription(JointState, "joint_states", lambda m: n.jaw.update(zip(m.name, m.position)), 10)
     n.vision = Vision(n)                                         # v2: camera processing in its own thread
     n.vision.start()
-    run_dir = os.path.join(HERE, "runs", time.strftime("clear_lane_v11_%Y-%m-%d_%H%M%S"))   # r2 (3): one folder per run
+    run_dir = os.path.join(HERE, "runs", time.strftime("clear_lane_v12_%Y-%m-%d_%H%M%S"))   # r2 (3): one folder per run
     os.makedirs(run_dir, exist_ok=True)
     if not a.real and a.truth and os.path.exists(a.truth):       # r2 (3) (sim): the arena this run used
         import shutil
@@ -3379,7 +3604,7 @@ def main():
     if a.real:                                                   # v4: one arm read at each grab (own node, not spun)
         try:
             from servo_check import Reader
-            n.reader = Reader(rclpy.create_node("clear_lane_v11_servo_read"), False)
+            n.reader = Reader(rclpy.create_node("clear_lane_v12_servo_read"), False)
         except (Exception, SystemExit) as e:  # noqa: BLE001
             print("servo read-back off:", e)
     ex = SingleThreadedExecutor(); ex.add_node(n)
@@ -3669,6 +3894,7 @@ def main():
     except HelpCalled:                                           # v9 STAGE B
         try:
             help_response(n, picker or PK.Picker(n), mark, target_o)
+            rescue_go(n, picker or PK.Picker(n), mark)              # v12 r1: STAGE C
         except KeyboardInterrupt:
             mark("ABORT", "Ctrl+C")
     except KeyboardInterrupt:
