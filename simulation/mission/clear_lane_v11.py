@@ -131,6 +131,24 @@ sy3 = v10 r15 + SY's edits, each marked "SY" in the code (see sy_work/README.md 
          the top of a 31 mm cube ~0.18 m away, a 50 mm top ~0.16 m. No object found + no depth on the colour image's
          spot -> logged as "too close for the depth camera".
      (4) The survey look is saved (NNN_survey.npz).
+  r10 (2026-12-08, real run clear_lane_v11_2026-11-21_123944 - by mistake still r8 on the Pi; the yellow block was moved
+     after its failed grabs and took the green cube out and put it back: the memory got confused, 17 entries "gone"
+     for ~9 objects, 3 objects "not found" at remembered spots 0.13-0.15 m ahead of base_link, the green cube ignored):
+     (1) RESCAN (not a plain count
+         compare - a still look never shows every remembered object - but on the signs of a confused memory): an
+         object skipped as "not found", or RESCAN_GONE+ objects marked gone in one still look -> one look from the
+         survey pose turned straight ahead (RESCAN_POSE), saved as NNN_rescan.npz. Every remembered open / gone entry
+         takes the nearest new detection within RESCAN_GATE (8 cm: the camera-first looks found objects 11-79 mm
+         from their remembered spots, MEM_MERGE is 3 cm, hence the duplicates); a pending entry with none, whose
+         spot lies in that frame within RESCAN_CLEAR_R, -> gone; a detection left over -> new pending entry. At most
+         one rescan between two put-downs.
+     (2) A rescan brings back an object skipped as "NOT FOUND" when it sees it (once per object): the green cube put
+         back was inside the skip gate (MEM_SKIP_GATE 6 cm) of its skipped entry and was ignored for the rest of the
+         run. A "BLOCKED" (or other) skip stays skipped.
+     (3) DOWN LOOK SANITY CHECK: frame 010 (yellow block, 47 x 17 x 27 mm, old r4 pose) had depth only on a 17 x 12 mm
+         patch of the block's top (the rest beyond the camera's near limit); block_find measured that patch, the
+         grab spot moved 20 mm and the jaws came down on the block (BLOCKED, twice). A straight-down measurement
+         shorter than DOWN_MIN_SHARE (60 %) of the longest whole approach view is ignored (earlier estimates kept).
 
 Below: the v10 description (r1-r15), unchanged.
 
@@ -1291,6 +1309,10 @@ MEM_VIEW_XMIN = 0.25   # m, SY: "in view" starts this far ahead of base_link (ch
 MEM_FOV_K = 0.8        # SY: share of the camera's half field of view counted as "in view" (choice)
 MEM_HIDE = 0.04        # m, SY: a nearer detection within this (sideways, at its range) hides an object: it stays pending
 MEM_LOOKS = 3          # SY (C): aimed still looks before a retry / a remembered object (TASK_231)
+RESCAN_GONE = 2        # v11 r10 (1): this many objects marked gone in one still look -> rescan
+RESCAN_GATE = 0.08     # m, v11 r10 (1): in a rescan, a detection this close to a remembered entry is that entry
+RESCAN_CLEAR_R = 1.0   # m, v11 r10 (1): a pending entry in the rescan frame closer than this and not seen -> gone (choice)
+DOWN_MIN_SHARE = 0.6   # v11 r10 (3): a straight-down length below this share of the longest whole view -> ignored
 MEM_RELOC_GATE = 0.10  # m, SY (C): in those looks, the same-colour detection nearest the remembered spot within this = it
 MEM_SEE_X = 0.12       # m, SY: an object less than this ahead of base_link (or behind) -> drive back first, then look
 MEM_BACK_X = 0.40      # m, SY: ... back along the lane centre until it lies this far ahead
@@ -1394,6 +1416,7 @@ def mem_feed(n, cubes, mark, src="look"):
     if fov is None:
         return seen
     dets = [(float(c["pos"][0]), float(c["pos"][1])) for c in cubes]
+    n_gone = 0                                                # v11 r10 (1)
     for e in mem_list(n):
         if e["status"] != "pending" or any(e is s for s in seen):
             continue
@@ -1409,6 +1432,9 @@ def mem_feed(n, cubes, mark, src="look"):
         a_, c_ = mem_lane(n, e)
         e["status"], e["reason"] = "gone", "not seen although in view %.2f m ahead" % rng
         mark("MEMORY", "object %d at (%.2f, %+.2f) not seen although in view %.2f m ahead: gone" % (e["id"], a_, c_, rng))
+        n_gone += 1
+    if n_gone >= RESCAN_GONE:                                 # v11 r10 (1)
+        n.rescan_why = "%d objects gone in one look" % n_gone
     return seen
 
 
@@ -1485,6 +1511,8 @@ def mem_fail(n, e, reason, mark, final=False):
     a_, c_ = mem_lane(n, e)
     if final or e["tries"] >= 1:
         e["status"], e["reason"] = "skipped", reason
+        if reason == "not found":                             # v11 r10 (1)
+            n.rescan_why = "object %d not found" % e["id"]
         if e["tries"] >= 1:
             mark("MEMORY", "SKIPPED object at (%.2f, %+.2f) after 1 retry: %s" % (a_, c_, reason))
         else:
@@ -1608,6 +1636,85 @@ def sy_handle(n, picker, color, cube_o, cz, placed_o, mark, e=None):
         mem_log(n, mark, "object %d is an obstacle" % e["id"])
         return "lost"
     return mem_fail(n, e, reason, mark)
+
+
+def rescan(n, mark, why):
+    """v11 r10 (1)(2): one still look from the survey pose turned straight ahead; the memory's open / gone entries are
+    matched to its detections (RESCAN_GATE), pending ones in the frame (closer than RESCAN_CLEAR_R) and unmatched ->
+    gone, leftover detections -> new entries; a "not found" skip seen again -> pending (once)."""
+    n.rescan_why, n.rescan_done = None, mem_count(n, "done")
+    n.stop()
+    PK.Picker(n).send([500] + SURVEY[1:], None, 1.5)
+    f = n.frame()
+    tp = cam_pose(n, f[1]) if f is not None else None
+    if tp is None or n.lane_o is None:
+        n.boot_pose()
+        mark("MEMORY", "RESCAN (%s): no frame / camera pose / lane: memory unchanged" % why)
+        return
+    T, T_out = tp
+    d = f[1]
+    K = np.array(n.cinfo.k, float).reshape(3, 3)
+    pose = n.pose_at(f[2])
+    rec(n, "rescan", raw=(f[2], f[0], d, T, T_out), pose=pose, color="block", note="rescan (%s)" % why)
+    blocks, _ = find_blocks(img_to_np(d), K, T, d.encoding, T_out_base=T_out, out_frame="base_link", max_range=SURVEY_RANGE)
+    n.boot_pose()
+    half = n.lane_o[3] / 2
+    dets = []
+    for b in not_cow(n, blocks, pose):
+        if on_body(b["pos"], BODY_SELF_MARGIN) or max(b["length"], b["width"]) > V9_SIZE_MAX or (
+                b["length"] >= OBST_LEN and b["width"] <= OBST_MAX_W):
+            continue                                          # the robot / too big / a bar
+        o = to_odom_at(pose, b["pos"][:2])
+        if abs(lane_coords(n, o[0], o[1])[1]) < half and on_obstacle(n, o) is None:
+            dets.append(((float(o[0]), float(o[1])), b))
+    Tinv = np.linalg.inv(T) @ np.linalg.inv(T_out)
+    h, w = img_to_np(d).shape[:2]
+
+    def in_frame(o):                                          # the floor spot inside this frame, closer than RESCAN_CLEAR_R
+        R = P.to_robot(n, o)
+        p = Tinv @ np.array([R[0], R[1], -BASE_UP + 0.02, 1.0])
+        if p[2] <= 0.05 or math.hypot(R[0], R[1]) > RESCAN_CLEAR_R:
+            return False
+        u, v = K[0, 0] * p[0] / p[2] + K[0, 2], K[1, 1] * p[1] / p[2] + K[1, 2]
+        return 20 <= u < w - 20 and 20 <= v < h - 20
+
+    used, k_match, k_back, k_gone, k_new, k_rev = set(), 0, 0, 0, 0, 0
+    order = {"retry1": 0, "pending": 1, "gone": 2}
+    for e in sorted([e for e in mem_list(n) if e["status"] in order], key=lambda e: order[e["status"]]):
+        best = None
+        for i, (o, b) in enumerate(dets):
+            dd = math.hypot(o[0] - e["o"][0], o[1] - e["o"][1])
+            if i not in used and dd < RESCAN_GATE and (best is None or dd < best[0]):
+                best = (dd, i)
+        if best is not None:
+            used.add(best[1])
+            o, b = dets[best[1]]
+            e["o"], e["cz"] = o, b["pos"][2]
+            if e["status"] == "gone":
+                e["status"], e["reason"], k_back = "pending", "", k_back + 1
+            else:
+                k_match += 1
+        elif e["status"] == "pending" and in_frame(e["o"]):
+            e["status"], e["reason"], k_gone = "gone", "not in the rescan", k_gone + 1
+    for i, (o, b) in enumerate(dets):
+        if i in used:
+            continue
+        sk = [e for e in mem_list(n) if e["status"] == "skipped" and e["reason"] == "not found" and not e.get("revived")
+              and math.hypot(o[0] - e["o"][0], o[1] - e["o"][1]) < RESCAN_GATE]
+        if sk:                                                # (2) seen again: back in the list, once
+            e = sk[0]
+            e.update(o=o, cz=b["pos"][2], status="pending", reason="", tries=0, revived=True)
+            k_rev += 1
+            a_, c_ = mem_lane(n, e)
+            mark("MEMORY", "RESCAN: object %d (skipped, not found) seen again at (%.2f, %+.2f): pending again" % (e["id"], a_, c_))
+            continue
+        n0 = len(mem_list(n))
+        mem_add(n, o, b.get("color", "block"), b["pos"][2], max(b["length"], b["width"]), "rescan")
+        k_new += len(mem_list(n)) - n0
+    mark("MEMORY", "RESCAN (%s): %d object(s) in the lane in the survey-pose look | %d remembered matched, %d back from "
+         "gone, %d not there anymore (gone), %d new, %d not-found skip(s) brought back" % (
+             why, len(dets), k_match, k_back, k_gone, k_new, k_rev))
+    mem_log(n, mark, "after the rescan")
 
 
 def mem_report(n, mark):
@@ -2188,6 +2295,11 @@ def track_pick(n, picker, color, cube_o, cz, mark):
             return None, cz
         down_dir, height, rnd = None, None, False
         dl = down_look(n, picker, cube_o, mark)               # v11 r4 (2): straight-down look, full resolution
+        ref = max([v[0] for v in (best_dir, trk_dir) if v] or [0.0])
+        if dl is not None and ref > 0 and dl["length"] < DOWN_MIN_SHARE * ref:   # v11 r10 (3): only a piece of it
+            mark("PICK", "straight-down look IGNORED: %.0f mm long vs %.0f mm in the longest whole view (below %.0f %%): "
+                 "earlier estimates kept" % (1000 * dl["length"], 1000 * ref, 100 * DOWN_MIN_SHARE))
+            dl = None
         if dl is not None:
             cube_o, cz, height, rnd = dl["o"], dl["cz"], dl["height"], dl["round"]
             n.expect_w = dl["width"]                          # v11 r8 (2): the fast pre-close goes to this + PRE_MARGIN
@@ -3343,6 +3455,9 @@ def main():
             lane, cubes, T_out = r
             if SY_MEM and not a.dry:                                 # SY (TASK_231 A): still look -> memory; skipped ones out
                 mem_feed(n, cubes, mark)
+                if getattr(n, "rescan_why", None) and getattr(n, "rescan_done", None) != mem_count(n, "done"):
+                    rescan(n, mark, n.rescan_why)                    # v11 r10 (1): at most one between two put-downs
+                n.rescan_why = None
                 cubes = mem_unskipped(n, cubes)
             target, lines = pick_cube(lane, cubes, T_out)
             seen = ", ".join("%s (%.2f, %+.2f)%s" % (c["color"], c["pos_fp"][0], c["pos_fp"][1],
