@@ -29,6 +29,24 @@ sy3 = v10 r15 + SY's edits, each marked "SY" in the code (see sy_work/README.md 
      (2) HELP: the still look toward the rescue target is saved (NNN_help.npz) and the log gives the cow's position in it.
      (3) One folder per run (CJ: "code name_version_date_time"): runs/clear_lane_v11_<YYYY-MM-DD>_<HHMMSS>/ holds the
          log (same name + .csv), snapshots.csv + the npz frames, and in the sim a copy of the --truth arena file.
+  r3 (2026-12-07, sim runs 182137 + 230224: the put-down slide pushed the bar; the log said the bar was 91 mm):
+     Why 91 mm: the vision thread uses every 2nd pixel (VISION_STRIDE 2). Looking ALONG the bar from 0.75-0.9 m, its
+     depth samples lie 9-13 mm apart along it (camera 0.27 m up, f 449 px), more than block_find's 8 mm grouping cell,
+     so it split into pieces and only the largest counted (28-103 mm frame to frame). The same frames at full
+     resolution: 114-115 mm (true 115). The stored length then grew to ~115 silently; only the log kept "91 x 20".
+     (1) BAR CHECK (CJ: "look at that first and remember it", "full resolution"): before the approach to an object
+         within BAR_NEAR of a remembered bar not checked yet: camera aimed at the bar's middle, one still look, block_find
+         on that frame at FULL resolution; a whole (not cut-off) view replaces the bar's length, ends and direction.
+         Saved as NNN_bar_check.npz. One check per bar.
+     (2) The log says when a bar's stored size grows (5 mm or more), and its label follows; after a check, the
+         half-resolution readings no longer change it.
+     (3) PUT-DOWN (CJ: "it should back up then put it down"): before the sideways slide, the robot centre's box around
+         each bar (bar + robot outline + OBST_MARGIN, as the detour uses) is tested at the slide spot and along the
+         slide. If it is hit, the put-down moves along the lane to just behind OR just ahead of the box, whichever is
+         nearer (CJ agreed 2026-12-07: "always back up" would have put run 230224's 4th block 0.38 m back, on the 3rd),
+         skipping drop spots within PLACE_SPACING (along the lane, same side) of an earlier put-down, and going ahead
+         only if no remembered open object lies in the body's way. The base drives there first (same lateral), then
+         slides. Nothing within BAR_BACK_MAX either way -> put down where it was, logged.
 
 Below: the v10 description (r1-r15), unchanged.
 
@@ -480,6 +498,10 @@ V9_SIZE_MAX = 0.12   # m, v10 r2: any other detection longer than this is droppe
 OBST_MARGIN = 0.04   # m, v10: free floor kept between the robot's outline and an obstacle when going around (choice)
 OBST_MATCH = 0.025   # m, v10 (r2: 0.05 hid a block lying 6 cm from the bar's axis): a detection centred this close to an
                      # obstacle (beyond its half width) is that obstacle
+BAR_NEAR = 0.20      # m, v11 r3: an object this close to a remembered bar's axis -> check the bar first (choice: beside
+                     # the block or within one body width of the put-down slide)
+BAR_BACK_MAX = 0.40  # m, v11 r3: the put-down moves at most this far along the lane (back or ahead) to clear a bar (choice)
+PLACE_SPACING = 0.06 # m, v11 r3: a moved put-down keeps its drop spot this far along the lane from an earlier one (CJ agreed)
 OBST_SIZE_MAX = 0.20 # m, v10: block_find.SIZE_MAX (0.12) raised to this, so a long bar is still seen
 GATHER_BACK = 0.10   # m, v7 r2: the gather spot lies this far BEFORE the first block in the lane (choice)
 CONTACT_PRE = 275.0  # v10 r3: one fast move to here first (jaws ~49 mm apart; the 11/16 calibration: 30 mm cube touches
@@ -952,8 +974,14 @@ def add_obstacle(n, c_o, length, width, head_o_deg, why):
     new = dict(p1=(c_o[0] - ux, c_o[1] - uy), p2=(c_o[0] + ux, c_o[1] + uy), L=float(length), r=max(width, 0.02) / 2, why=why)
     for ob in n.obstacles:
         if _seg_dist(c_o, ob) < 0.08:
-            if length > ob["L"]:
+            if length > ob["L"] and not ob.get("checked"):    # v11 r3 (2): a full-resolution check is not overwritten
+                old = ob["L"]
                 ob.update(p1=new["p1"], p2=new["p2"], L=new["L"], r=max(ob["r"], new["r"]))
+                if length - old >= 0.005:                     # v11 r3 (2): the log says so, the label follows
+                    ob["why"] = "%.0f x %.0f mm" % (1000 * length, 1000 * width)
+                    mk = getattr(n, "mark", None)
+                    msg = "OBSTACLE updated: now %s (was %.0f mm long), a longer view" % (ob["why"], 1000 * old)
+                    mk("OBSTACLE", msg) if mk else print("[OBSTACLE] " + msg, flush=True)
             return False
     n.obstacles.append(new)
     gone = ""
@@ -969,6 +997,60 @@ def add_obstacle(n, c_o, length, width, head_o_deg, why):
     mk = getattr(n, "mark", None)
     mk("OBSTACLE", msg) if mk else print("[OBSTACLE] " + msg, flush=True)
     return True
+
+
+def obst_box(n, ob):
+    """v11 r3: the box (a_lo, a_hi, l_lo, l_hi) in lane coordinates the robot CENTRE must stay out of for obstacle ob:
+    the obstacle grown by the robot's outline + OBST_MARGIN (the same box detour_goal uses)"""
+    (a1, l1), (a2, l2) = lane_coords(n, *ob["p1"]), lane_coords(n, *ob["p2"])
+    return (min(a1, a2) - ob["r"] - P.FRONT - OBST_MARGIN, max(a1, a2) + ob["r"] + BODY_BACK + OBST_MARGIN,
+            min(l1, l2) - ob["r"] - HALF_W - OBST_MARGIN, max(l1, l2) + ob["r"] + HALF_W + OBST_MARGIN)
+
+
+def bar_check(n, ob, cz, mark):
+    """v11 r3 (1): aim the camera at a remembered bar, one still look, block_find on it at FULL resolution; a whole
+    view replaces the bar's length, ends and direction. One try per bar (ob['checked'])."""
+    ob["checked"] = True
+    c_o = (0.5 * (ob["p1"][0] + ob["p2"][0]), 0.5 * (ob["p1"][1] + ob["p2"][1]))
+    c_R = P.to_robot(n, c_o)
+    if not n.aim((c_R[0], c_R[1], cz)):
+        mark("OBSTACLE", "bar check: no camera pose toward the bar at (%.2f, %+.2f) base_link: kept %s" % (c_R[0], c_R[1], ob["why"]))
+        return
+    r = n.look()
+    raw = getattr(n, "_last_look_raw", None)
+    if not r or raw is None or raw[3] is None:
+        mark("OBSTACLE", "bar check: no frame: kept %s" % ob["why"])
+        return
+    stamp, _rmsg, dmsg, T, T_out = raw
+    K = np.array(n.cinfo.k, float).reshape(3, 3)
+    t0 = time.monotonic()
+    cubes, _ = find_blocks(img_to_np(dmsg), K, T, dmsg.encoding, T_out_base=T_out, out_frame="base_link")   # full resolution
+    dt = time.monotonic() - t0
+    pose = n.pose_at(stamp)
+    best = None
+    for c in cubes:
+        o = to_odom_at(pose, c["pos"][:2])
+        if _seg_dist(o, ob) < 0.04 and c["width"] <= OBST_MAX_W and c["length"] >= 0.05 and (
+                best is None or c["length"] > best[1]["length"]):
+            best = (o, c)
+    rec(n, "bar_check", raw=raw, pose=pose, color="bar", cube_R=None if best is None else best[1]["pos"][:2],
+        cube_o=None if best is None else best[0], note="bar check (full resolution)")
+    if best is None:
+        mark("OBSTACLE", "bar check: no bar found near (%.2f, %+.2f) base_link in the full-resolution look (%.1f s): kept %s" % (
+            c_R[0], c_R[1], dt, ob["why"]))
+        return
+    o, c = best
+    if c.get("edge"):
+        mark("OBSTACLE", "bar check: the bar is cut off at the view's edge (%.0f mm seen): kept %s" % (1000 * c["length"], ob["why"]))
+        return
+    old = ob["L"]
+    a = math.radians((c.get("heading_out_deg") or 0.0) + math.degrees(pose[2]))
+    ux, uy = math.cos(a) * c["length"] / 2, math.sin(a) * c["length"] / 2
+    ob.update(p1=(o[0] - ux, o[1] - uy), p2=(o[0] + ux, o[1] + uy), L=float(c["length"]), r=max(c["width"], 0.02) / 2,
+              why="%.0f x %.0f mm" % (1000 * c["length"], 1000 * c["width"]))
+    al, lat = lane_coords(n, o[0], o[1]) if n.lane_o is not None else (float("nan"), float("nan"))
+    mark("OBSTACLE", "bar checked (full-resolution still look, %.1f s): %s, centre %.2f m along the lane, %+.2f m across "
+         "(was %.0f mm long)" % (dt, ob["why"], al, lat, 1000 * old))
 
 
 def sort_obstacles(n, cubes, pose):
@@ -1859,6 +1941,7 @@ def track_pick(n, picker, color, cube_o, cz, mark):
             return None, cz
         cube_R = P.to_robot(n, cube_o)
         mark("PICK", "%s cube at (%.3f, %+.3f) base_link, z %.3f" % (color, cube_R[0], cube_R[1], cz))
+        n.last_pick_o = (float(cube_o[0]), float(cube_o[1]))   # v11 r3: the held object, left out of the put-down's way check
         ax = [cube_R[0] - G.AX, cube_R[1], cz + G.ZOFF]
         grasp = [ax[0], ax[1], max(ax[2] - PK.GRASP_BELOW, -BASE_UP + G.ZOFF + GRASP_TIP_MIN)]   # v10 r5: floor clearance
         n.grasp_tip_z = grasp[2] - G.ZOFF                  # v10 r5: fingertip height (base_link) the block was gripped at
@@ -2092,6 +2175,57 @@ def carry_place(n, picker, color, cz, placed_o, mark):
         n.holding = False
         n.sy_fail = "dropped after the lift (sim: jaws empty)"
         return None, None, None
+    if getattr(n, "obstacles", None) and n.lane_o is not None:   # v11 r3 (3): a bar in the way of the put-down slide?
+        ar, lr = lane_coords(n, *n.pos)
+        lg = lane_coords(n, gx, gy)[1]
+        d_lat = lane_coords(n, *drop_o)[1]
+        earlier = [lane_coords(n, *q)[0] for q in placed_o if (lane_coords(n, *q)[1] > 0) == (d_lat > 0)]
+        held = getattr(n, "last_pick_o", None)
+
+        def bar_at(a):                                        # the bar whose box the slide at base position a would enter
+            for ob in n.obstacles:
+                bb = obst_box(n, ob)
+                if (bb[0] < a < bb[1] and bb[2] < lg < bb[3]) or _seg_hits_box((a, lr), (a, lg), bb):
+                    return bb, ob
+            return None
+
+        def search(a, step):                                  # step -1: back, +1: ahead. Base position a or None
+            for _ in range(20):
+                hit = bar_at(a)
+                if hit is not None:
+                    a = hit[0][0] - 0.01 if step < 0 else hit[0][1] + 0.01
+                    continue
+                near = [q for q in earlier if abs(q - (a + TURN_X)) < PLACE_SPACING]
+                if near:
+                    a = (min(near) - PLACE_SPACING - TURN_X - 0.005) if step < 0 else (max(near) + PLACE_SPACING - TURN_X + 0.005)
+                    continue
+                return a if abs(a - ar) <= BAR_BACK_MAX else None
+            return None
+
+        hit0 = bar_at(drop_a - TURN_X)
+        if hit0 is not None:
+            a_b, a_f = search(drop_a - TURN_X, -1), search(drop_a - TURN_X, +1)
+            if a_f is not None:                               # ahead: no remembered open object in the body's way
+                for e in mem_open(n):
+                    if held is not None and math.hypot(e["o"][0] - held[0], e["o"][1] - held[1]) < 0.05:
+                        continue                              # (the block in the jaws)
+                    ea, el = mem_lane(n, e)
+                    if ar - 0.03 < ea < a_f + P.FRONT + 0.03 and abs(el - lr) < HALF_W + 0.03:
+                        a_f = None
+                        break
+            opts = [a for a in (a_b, a_f) if a is not None]
+            if opts:
+                a_new = min(opts, key=lambda a: abs(a - ar))
+                drop_a = a_new + TURN_X
+                drop_o, (gx, gy) = spot()
+                mark("PLACE", "bar (%s) beside the put-down slide: %s %.2f m along the lane first, then the slide (back: %s, ahead: %s)" % (
+                    hit0[1]["why"], "backing up" if a_new < ar else "driving ahead", abs(a_new - ar),
+                    "none" if a_b is None else "%.2f m" % (ar - a_b), "none" if a_f is None else "%.2f m" % (a_f - ar)))
+                bx_, by_ = lane_to_odom(n, a_new, lr)
+                drive(n, bx_, by_, n.lane_o[2], slow=True)
+            else:
+                mark("PLACE", "bar (%s) beside the put-down slide, but no clear spot within %.2f m back or ahead: putting down here" % (
+                    hit0[1]["why"], BAR_BACK_MAX))
     b0 = behind((n.pos[0], n.pos[1], n.yaw))
     t0, seen_stamp, line_note, lost, xy0 = time.monotonic(), None, "", False, (n.pos[0], n.pos[1])
     looked, n_frames = False, 0
@@ -2692,6 +2826,9 @@ def help_response(n, picker, mark, target_o):
 
 def handle_cube(n, picker, color, cube_o, cz, placed_o, mark):
     """approach + pick + carry + place, base and arm together. Arm back to the boot pose while the mission goes on."""
+    for ob in list(getattr(n, "obstacles", None) or []):    # v11 r3 (1): a bar near this object: measure it first
+        if not ob.get("checked") and _seg_dist(cube_o, ob) < BAR_NEAR:
+            bar_check(n, ob, cz, mark)
     mark("APPROACH", "%s cube: driving to it while the arm tracks it" % color)
     ok, cz = track_pick(n, picker, color, cube_o, cz, mark)
     if ok is None:                                            # v4: cube lost / not reachable -> back to LOOK
