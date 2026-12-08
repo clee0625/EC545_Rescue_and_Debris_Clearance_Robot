@@ -1,0 +1,665 @@
+k,tag,frame_t,robot_odom_x,robot_odom_y,robot_odom_yaw_deg,cube_color,cube_R_x,cube_R_y,cube_z,cube_odom_x,cube_odom_y,base_err,note
+1,handoff,7.475,0.0178,-0.0073,0.6,block,0.6755,-0.0409,-0.0415,0.7024,-0.0412,,"cube 0.676 m now, vision age 0.03 s"
+2,approach_moving,7.542,0.0262,-0.0117,1.0,block,0.6755,-0.0408,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+3,approach,7.542,0.0262,-0.0117,1.0,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+4,approach_moving,7.575,0.0293,-0.0128,1.1,block,0.6726,-0.0409,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+5,approach,7.575,0.0293,-0.0128,1.1,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+6,approach_moving,7.608,0.0322,-0.0141,1.2,block,0.6695,-0.041,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+7,approach,7.608,0.0322,-0.0141,1.2,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+8,approach_moving,7.642,0.0348,-0.015,1.4,block,0.6669,-0.0419,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+9,approach,7.642,0.0348,-0.015,1.4,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+10,approach_moving,7.675,0.0383,-0.0159,1.5,block,0.6639,-0.0424,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+11,approach,7.675,0.0383,-0.0159,1.5,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+12,approach_moving,7.708,0.042,-0.0156,1.6,block,0.6597,-0.0439,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+13,approach,7.708,0.042,-0.0156,1.6,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+14,approach_moving,7.742,0.0456,-0.0157,1.7,block,0.6559,-0.045,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+15,approach,7.742,0.0456,-0.0157,1.7,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+16,approach_moving,7.775,0.0501,-0.0155,1.9,block,0.6511,-0.0477,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+17,approach,7.775,0.0501,-0.0155,1.9,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+18,approach_moving,7.808,0.0538,-0.0153,1.9,block,0.6474,-0.0479,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+19,approach,7.808,0.0538,-0.0153,1.9,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+20,approach_moving,7.842,0.0573,-0.0152,2.0,block,0.6438,-0.0481,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+21,approach,7.842,0.0573,-0.0152,2.0,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+22,approach_moving,7.875,0.0612,-0.0154,2.0,block,0.6395,-0.0483,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+23,approach,7.875,0.0612,-0.0154,2.0,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+24,approach_moving,7.908,0.0649,-0.0153,2.1,block,0.6363,-0.0493,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+25,approach,7.908,0.0649,-0.0153,2.1,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+26,approach_moving,7.942,0.0686,-0.0154,2.2,block,0.6326,-0.0498,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+27,approach,7.942,0.0686,-0.0154,2.2,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+28,approach_moving,7.975,0.0726,-0.0154,2.3,block,0.6284,-0.0503,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+29,approach,7.975,0.0726,-0.0154,2.3,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+30,approach_moving,8.008,0.0763,-0.0153,2.4,block,0.6246,-0.0516,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+31,approach,8.008,0.0763,-0.0153,2.4,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+32,approach_moving,8.042,0.08,-0.015,2.5,block,0.6207,-0.053,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+33,approach,8.042,0.08,-0.015,2.5,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+34,approach_moving,8.075,0.0842,-0.0147,2.6,block,0.6156,-0.0535,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+35,approach,8.075,0.0842,-0.0147,2.6,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+36,approach_moving,8.108,0.0879,-0.0148,2.6,block,0.6128,-0.0545,-0.0415,0.7024,-0.0412,,arm moving: frame ignored
+37,approach,8.108,0.0879,-0.0148,2.6,block,,,-0.0415,0.7024,-0.0412,,NOT seen (kept the last estimate)
+38,approach,8.142,0.0917,-0.0151,2.7,block,0.6087,-0.0546,-0.0415,0.7023,-0.041,,seen
+39,approach,8.175,0.0954,-0.0152,2.8,block,0.605,-0.055,-0.0415,0.7024,-0.0409,,seen
+40,approach,8.208,0.0988,-0.015,2.8,block,0.6016,-0.056,-0.0415,0.7024,-0.041,,seen
+41,approach,8.242,0.1026,-0.0152,3.0,block,0.5977,-0.0569,-0.0415,0.7024,-0.0412,,seen
+42,approach,8.275,0.1065,-0.0153,2.9,block,0.5941,-0.0563,-0.0415,0.7028,-0.0411,,seen
+43,approach,8.308,0.1102,-0.0152,3.0,block,0.5902,-0.0568,-0.0415,0.7026,-0.0411,,seen
+44,approach,8.342,0.1139,-0.0151,3.0,block,0.5863,-0.0569,-0.0415,0.7024,-0.0408,,seen
+45,approach,8.375,0.1177,-0.0155,3.0,block,0.5826,-0.0562,-0.0415,0.7024,-0.0409,,seen
+46,approach,8.408,0.1217,-0.0155,3.1,block,0.5785,-0.0565,-0.0415,0.7023,-0.0411,,seen
+47,approach,8.442,0.125,-0.0151,3.1,block,0.5752,-0.0577,-0.0415,0.7025,-0.0412,,seen
+48,approach,8.475,0.1286,-0.0152,3.1,block,0.572,-0.0566,-0.0415,0.7028,-0.0412,,seen
+49,approach_moving,8.508,0.1323,-0.0151,3.1,block,0.568,-0.0568,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+50,approach,8.508,0.1323,-0.0151,3.1,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+51,approach_moving,8.542,0.1361,-0.0154,3.1,block,0.564,-0.0565,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+52,approach,8.542,0.1361,-0.0154,3.1,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+53,approach_moving,8.575,0.1397,-0.0162,3.2,block,0.5606,-0.0559,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+54,approach,8.575,0.1397,-0.0162,3.2,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+55,approach_moving,8.608,0.143,-0.0165,3.1,block,0.5575,-0.0551,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+56,approach,8.608,0.143,-0.0165,3.1,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+57,approach_moving,8.642,0.1463,-0.016,3.1,block,0.554,-0.0551,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+58,approach,8.642,0.1463,-0.016,3.1,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+59,approach_moving,8.675,0.1501,-0.0159,3.0,block,0.5501,-0.055,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+60,approach,8.675,0.1501,-0.0159,3.0,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+61,approach_moving,8.708,0.1538,-0.0158,3.1,block,0.5467,-0.0549,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+62,approach,8.708,0.1538,-0.0158,3.1,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+63,approach_moving,8.742,0.158,-0.0156,3.1,block,0.5423,-0.0553,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+64,approach,8.742,0.158,-0.0156,3.1,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+65,approach_moving,8.775,0.1622,-0.0156,3.1,block,0.5382,-0.0551,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+66,approach,8.775,0.1622,-0.0156,3.1,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+67,approach_moving,8.808,0.1658,-0.016,3.1,block,0.5346,-0.0542,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+68,approach,8.808,0.1658,-0.016,3.1,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+69,approach_moving,8.842,0.1696,-0.0165,3.1,block,0.5308,-0.0535,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+70,approach,8.842,0.1696,-0.0165,3.1,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+71,approach_moving,8.875,0.173,-0.0162,3.1,block,0.527,-0.0538,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+72,approach,8.875,0.173,-0.0162,3.1,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+73,approach_moving,8.908,0.1762,-0.0161,3.1,block,0.5243,-0.0536,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+74,approach,8.908,0.1762,-0.0161,3.1,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+75,approach_moving,8.942,0.18,-0.0164,3.2,block,0.5202,-0.054,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+76,approach,8.942,0.18,-0.0164,3.2,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+77,approach_moving,8.975,0.1838,-0.0164,3.3,block,0.5166,-0.0545,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+78,approach,8.975,0.1838,-0.0164,3.3,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+79,approach_moving,9.008,0.1874,-0.0169,3.4,block,0.5129,-0.0546,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+80,approach,9.008,0.1874,-0.0169,3.4,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+81,approach_moving,9.042,0.1911,-0.0173,3.4,block,0.509,-0.0545,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+82,approach,9.042,0.1911,-0.0173,3.4,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+83,approach_moving,9.075,0.1948,-0.0176,3.4,block,0.5052,-0.0538,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+84,approach,9.075,0.1948,-0.0176,3.4,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+85,approach_moving,9.108,0.1987,-0.0178,3.4,block,0.5017,-0.0533,-0.0415,0.7028,-0.0412,,arm moving: frame ignored
+86,approach,9.108,0.1987,-0.0178,3.4,block,,,-0.0415,0.7028,-0.0412,,NOT seen (kept the last estimate)
+87,approach,9.142,0.2024,-0.0177,3.4,block,0.4978,-0.0536,-0.0415,0.7026,-0.0412,,seen
+88,approach,9.175,0.206,-0.0181,3.5,block,0.4943,-0.053,-0.0415,0.7026,-0.0411,,seen
+89,approach,9.208,0.21,-0.0183,3.5,block,0.4903,-0.0528,-0.0415,0.7026,-0.0411,,seen
+90,approach,9.242,0.2138,-0.0185,3.5,block,0.4865,-0.0526,-0.0415,0.7026,-0.0412,,seen
+91,approach,9.275,0.2175,-0.0188,3.5,block,0.4827,-0.0524,-0.0415,0.7025,-0.0413,,seen
+92,approach,9.308,0.2214,-0.0191,3.6,block,0.4789,-0.0521,-0.0415,0.7025,-0.0411,,seen
+93,approach,9.342,0.2251,-0.0194,3.7,block,0.4752,-0.0524,-0.0415,0.7027,-0.0412,,seen
+94,approach,9.375,0.2291,-0.0197,3.6,block,0.4712,-0.0515,-0.0415,0.7026,-0.0411,,seen
+95,approach,9.408,0.2329,-0.0197,3.7,block,0.4674,-0.0513,-0.0415,0.7027,-0.0411,,seen
+96,approach,9.442,0.2368,-0.0203,3.7,block,0.4635,-0.051,-0.0415,0.7026,-0.0412,,seen
+97,approach,9.475,0.2408,-0.0203,3.7,block,0.4597,-0.0501,-0.0415,0.7027,-0.0408,,seen
+98,approach,9.508,0.2441,-0.0203,3.7,block,0.4561,-0.0501,-0.0415,0.7025,-0.0411,,seen
+99,approach_moving,9.542,0.2475,-0.021,3.7,block,0.4526,-0.0493,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+100,approach,9.542,0.2475,-0.021,3.7,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+101,approach_moving,9.575,0.2511,-0.0211,3.7,block,0.4492,-0.0493,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+102,approach,9.575,0.2511,-0.0211,3.7,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+103,approach_moving,9.608,0.2551,-0.0212,3.7,block,0.4454,-0.0489,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+104,approach,9.608,0.2551,-0.0212,3.7,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+105,approach_moving,9.642,0.2592,-0.0212,3.7,block,0.4412,-0.0485,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+106,approach,9.642,0.2592,-0.0212,3.7,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+107,approach_moving,9.675,0.2631,-0.0209,3.7,block,0.4373,-0.049,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+108,approach,9.675,0.2631,-0.0209,3.7,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+109,approach_moving,9.708,0.266,-0.0203,3.8,block,0.4343,-0.0495,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+110,approach,9.708,0.266,-0.0203,3.8,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+111,approach_moving,9.742,0.2695,-0.0204,3.8,block,0.4307,-0.0496,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+112,approach,9.742,0.2695,-0.0204,3.8,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+113,approach_moving,9.775,0.2729,-0.0203,3.8,block,0.4275,-0.0493,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+114,approach,9.775,0.2729,-0.0203,3.8,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+115,approach_moving,9.808,0.2756,-0.0196,3.8,block,0.4246,-0.0498,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+116,approach,9.808,0.2756,-0.0196,3.8,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+117,approach_moving,9.842,0.2791,-0.0193,3.8,block,0.4213,-0.0497,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+118,approach,9.842,0.2791,-0.0193,3.8,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+119,approach_moving,9.875,0.2822,-0.0192,3.8,block,0.4179,-0.0496,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+120,approach,9.875,0.2822,-0.0192,3.8,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+121,approach_moving,9.908,0.2861,-0.0198,3.8,block,0.4142,-0.0488,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+122,approach,9.908,0.2861,-0.0198,3.8,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+123,approach_moving,9.942,0.2899,-0.0198,3.7,block,0.4106,-0.048,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+124,approach,9.942,0.2899,-0.0198,3.7,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+125,approach_moving,9.975,0.2934,-0.02,3.6,block,0.4071,-0.047,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+126,approach,9.975,0.2934,-0.02,3.6,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+127,approach_moving,10.008,0.2974,-0.02,3.6,block,0.4031,-0.0465,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+128,approach,10.008,0.2974,-0.02,3.6,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+129,approach_moving,10.042,0.3005,-0.0197,3.6,block,0.3999,-0.0466,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+130,approach,10.042,0.3005,-0.0197,3.6,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+131,approach_moving,10.075,0.3041,-0.0199,3.6,block,0.3967,-0.0457,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+132,approach,10.075,0.3041,-0.0199,3.6,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+133,approach_moving,10.108,0.3077,-0.0202,3.5,block,0.3929,-0.0453,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+134,approach,10.108,0.3077,-0.0202,3.5,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+135,approach_moving,10.142,0.3111,-0.0211,3.6,block,0.3898,-0.0448,-0.0415,0.7025,-0.0411,,arm moving: frame ignored
+136,approach,10.142,0.3111,-0.0211,3.6,block,,,-0.0415,0.7025,-0.0411,,NOT seen (kept the last estimate)
+137,approach,10.175,0.3147,-0.0214,3.6,block,0.3858,-0.0443,-0.0415,0.7026,-0.0411,,seen
+138,approach,10.208,0.3185,-0.0213,3.7,block,0.3825,-0.0444,-0.0415,0.703,-0.041,,seen
+139,approach,10.242,0.3221,-0.0213,3.8,block,0.3785,-0.0448,-0.0415,0.7027,-0.0411,,seen
+140,approach,10.275,0.3258,-0.0215,3.8,block,0.3749,-0.0449,-0.0415,0.7028,-0.0412,,seen
+141,approach,10.308,0.3295,-0.0217,3.9,block,0.3709,-0.0447,-0.0415,0.7026,-0.0411,,seen
+142,approach,10.342,0.3336,-0.0218,4.0,block,0.3666,-0.0448,-0.0415,0.7024,-0.0409,,seen
+143,approach,10.375,0.3371,-0.0219,3.9,block,0.3633,-0.0441,-0.0415,0.7026,-0.0409,,seen
+144,approach,10.408,0.3406,-0.0221,3.9,block,0.3597,-0.0433,-0.0415,0.7023,-0.041,,seen
+145,approach,10.442,0.3442,-0.0225,3.9,block,0.3562,-0.0429,-0.0415,0.7026,-0.041,,seen
+146,approach,10.475,0.3475,-0.0225,3.9,block,0.353,-0.043,-0.0415,0.7026,-0.0413,,seen
+147,approach,10.508,0.3511,-0.0226,3.9,block,0.3495,-0.0422,-0.0415,0.7027,-0.0411,,seen
+148,approach,10.542,0.3539,-0.0221,3.9,block,0.3466,-0.0424,-0.0415,0.7026,-0.0411,,seen
+149,approach_moving,10.575,0.357,-0.0219,3.8,block,0.3436,-0.0423,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+150,approach,10.575,0.357,-0.0219,3.8,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+151,approach_moving,10.608,0.3609,-0.0219,3.8,block,0.3397,-0.0415,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+152,approach,10.608,0.3609,-0.0219,3.8,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+153,approach_moving,10.642,0.3645,-0.0222,3.8,block,0.3362,-0.0412,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+154,approach,10.642,0.3645,-0.0222,3.8,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+155,approach_moving,10.675,0.3684,-0.0225,3.7,block,0.3323,-0.0402,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+156,approach,10.675,0.3684,-0.0225,3.7,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+157,approach_moving,10.708,0.3723,-0.0228,3.7,block,0.3283,-0.04,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+158,approach,10.708,0.3723,-0.0228,3.7,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+159,approach_moving,10.742,0.3762,-0.0233,3.7,block,0.3239,-0.0391,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+160,approach,10.742,0.3762,-0.0233,3.7,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+161,approach_moving,10.775,0.3798,-0.0236,3.8,block,0.321,-0.0387,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+162,approach,10.775,0.3798,-0.0236,3.8,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+163,approach_moving,10.808,0.3836,-0.0235,3.7,block,0.3172,-0.0384,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+164,approach,10.808,0.3836,-0.0235,3.7,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+165,approach_moving,10.842,0.3873,-0.0237,3.6,block,0.3137,-0.0371,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+166,approach,10.842,0.3873,-0.0237,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+167,approach_moving,10.875,0.3907,-0.0237,3.6,block,0.3103,-0.0373,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+168,approach,10.875,0.3907,-0.0237,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+169,approach_moving,10.908,0.3947,-0.0238,3.6,block,0.3062,-0.0368,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+170,approach,10.908,0.3947,-0.0238,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+171,approach_moving,10.942,0.3987,-0.024,3.7,block,0.302,-0.0368,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+172,approach,10.942,0.3987,-0.024,3.7,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+173,approach_moving,10.975,0.4028,-0.024,3.6,block,0.2982,-0.0358,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+174,approach,10.975,0.4028,-0.024,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+175,approach_moving,11.008,0.4066,-0.0239,3.5,block,0.294,-0.0349,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+176,approach,11.008,0.4066,-0.0239,3.5,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+177,approach_moving,11.042,0.4101,-0.0242,3.4,block,0.291,-0.0346,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+178,approach,11.042,0.4101,-0.0242,3.4,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+179,approach_moving,11.075,0.4136,-0.0244,3.4,block,0.2876,-0.0339,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+180,approach,11.075,0.4136,-0.0244,3.4,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+181,approach_moving,11.108,0.417,-0.025,3.4,block,0.2842,-0.033,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+182,approach,11.108,0.417,-0.025,3.4,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+183,approach_moving,11.142,0.4201,-0.0248,3.4,block,0.2815,-0.0331,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+184,approach,11.142,0.4201,-0.0248,3.4,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+185,approach_moving,11.175,0.4236,-0.0251,3.4,block,0.2776,-0.0327,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+186,approach,11.175,0.4236,-0.0251,3.4,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+187,approach,11.208,0.4274,-0.0255,3.5,block,0.2739,-0.0324,-0.0415,0.7028,-0.0412,,seen
+188,approach,11.242,0.4311,-0.0258,3.5,block,0.2701,-0.0318,-0.0415,0.7026,-0.0412,,seen
+189,approach,11.275,0.4347,-0.0261,3.6,block,0.2664,-0.0317,-0.0415,0.7026,-0.0413,,seen
+190,approach,11.308,0.4385,-0.0262,3.5,block,0.2627,-0.0312,-0.0415,0.7026,-0.0412,,seen
+191,approach,11.342,0.441,-0.0255,3.6,block,0.26,-0.0319,-0.0415,0.7025,-0.0409,,seen
+192,approach,11.375,0.4442,-0.0257,3.5,block,0.257,-0.0313,-0.0415,0.7026,-0.0412,,seen
+193,approach,11.408,0.4478,-0.0262,3.5,block,0.2534,-0.0307,-0.0415,0.7027,-0.0412,,seen
+194,approach,11.442,0.452,-0.0265,3.4,block,0.2493,-0.0296,-0.0415,0.7027,-0.0412,,seen
+195,approach,11.475,0.4555,-0.0265,3.4,block,0.2459,-0.0293,-0.0415,0.7027,-0.0411,,seen
+196,approach,11.508,0.4591,-0.0269,3.4,block,0.2424,-0.0286,-0.0415,0.7028,-0.0411,,seen
+197,approach,11.542,0.4627,-0.0279,3.4,block,0.2388,-0.0273,-0.0415,0.7027,-0.0411,,seen
+198,approach,11.575,0.4657,-0.0278,3.4,block,0.2358,-0.0274,-0.0415,0.7026,-0.0411,,seen
+199,approach_moving,11.608,0.4688,-0.0279,3.4,block,0.2327,-0.0273,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+200,approach,11.608,0.4688,-0.0279,3.4,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+201,approach_moving,11.642,0.4723,-0.0285,3.5,block,0.2292,-0.0267,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+202,approach,11.642,0.4723,-0.0285,3.5,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+203,approach_moving,11.675,0.4761,-0.0287,3.5,block,0.2256,-0.0263,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+204,approach,11.675,0.4761,-0.0287,3.5,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+205,approach_moving,11.708,0.4801,-0.0291,3.5,block,0.2223,-0.0252,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+206,approach,11.708,0.4801,-0.0291,3.5,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+207,approach_moving,11.742,0.4839,-0.03,3.5,block,0.2201,-0.0231,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+208,approach,11.742,0.4839,-0.03,3.5,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+209,approach_moving,11.775,0.4877,-0.0307,3.6,block,0.218,-0.0218,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+210,approach,11.775,0.4877,-0.0307,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+211,approach_moving,11.808,0.4915,-0.0311,3.6,block,0.2147,-0.0205,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+212,approach,11.808,0.4915,-0.0311,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+213,approach_moving,11.842,0.4944,-0.0313,3.6,block,0.2122,-0.0203,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+214,approach,11.842,0.4944,-0.0313,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+215,approach_moving,11.875,0.4972,-0.0316,3.6,block,0.2092,-0.0198,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+216,approach,11.875,0.4972,-0.0316,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+217,approach_moving,11.908,0.5007,-0.0327,3.6,block,0.206,-0.0183,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+218,approach,11.908,0.5007,-0.0327,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+219,approach_moving,11.942,0.5046,-0.0335,3.6,block,0.2026,-0.0172,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+220,approach,11.942,0.5046,-0.0335,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+221,approach_moving,11.975,0.5082,-0.0341,3.6,block,0.1994,-0.0163,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+222,approach,11.975,0.5082,-0.0341,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+223,approach_moving,12.008,0.5114,-0.0347,3.6,block,0.1963,-0.0155,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+224,approach,12.008,0.5114,-0.0347,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+225,approach_moving,12.042,0.5142,-0.0352,3.6,block,0.1936,-0.0148,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+226,approach,12.042,0.5142,-0.0352,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+227,approach_moving,12.075,0.5167,-0.0358,3.6,block,0.1915,-0.0141,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+228,approach,12.075,0.5167,-0.0358,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+229,approach_moving,12.108,0.519,-0.0363,3.6,block,0.1887,-0.0133,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+230,approach,12.108,0.519,-0.0363,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+231,approach_moving,12.142,0.5218,-0.0365,3.6,block,0.1862,-0.0128,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+232,approach,12.142,0.5218,-0.0365,3.6,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+233,approach_moving,12.175,0.5251,-0.0358,3.5,block,0.1831,-0.0129,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+234,approach,12.175,0.5251,-0.0358,3.5,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+235,approach_moving,12.208,0.5279,-0.0357,3.5,block,0.1816,-0.0125,-0.0415,0.7026,-0.0411,,arm moving: frame ignored
+236,approach,12.208,0.5279,-0.0357,3.5,block,,,-0.0415,0.7026,-0.0411,,NOT seen (kept the last estimate)
+237,approach,12.242,0.5288,-0.0355,3.5,block,0.1805,-0.0126,-0.0415,0.7097,-0.0369,,seen
+238,approach,12.275,0.5296,-0.0354,3.6,block,0.1801,-0.0127,-0.0415,0.7102,-0.0369,,seen
+239,approach,12.308,0.5312,-0.0364,3.6,block,0.1793,-0.0111,-0.0415,0.7108,-0.0363,,seen
+240,approach,12.342,0.5327,-0.0379,3.6,block,0.1789,-0.0093,-0.0415,0.7118,-0.0359,,seen
+241,approach,12.375,0.5343,-0.0391,3.6,block,0.1783,-0.0072,-0.0415,0.7127,-0.0351,,seen
+242,approach,12.408,0.5362,-0.04,3.6,block,0.1851,-0.0073,-0.0415,0.7214,-0.0356,,seen
+243,approach,12.442,0.5375,-0.0401,3.6,block,0.1842,-0.0064,-0.0415,0.7218,-0.0349,,seen
+244,approach,12.475,0.5387,-0.04,3.6,block,0.1838,-0.0067,-0.0415,0.7226,-0.0352,,seen
+245,approach,12.508,0.541,-0.0402,3.6,block,0.1824,-0.0074,-0.0415,0.7235,-0.0361,,seen
+246,approach,12.542,0.5438,-0.0404,3.6,block,0.1808,-0.0081,-0.0415,0.7248,-0.0372,,seen
+247,approach,12.575,0.5463,-0.0407,3.6,block,0.1795,-0.0088,-0.0415,0.726,-0.0383,,seen
+248,live,13.542,0.557,-0.0429,3.7,block,0.1581,-0.0012,-0.0415,0.7148,-0.0339,0.007,aimed look
+249,down,14.642,0.5571,-0.0431,3.6,block,,,,,,,straight-down look (full resolution)
+250,grab,17.308,0.5569,-0.0432,3.6,block,0.1582,-0.0006,-0.0415,0.7148,-0.0339,,"arm at grasp pose; commanded [498, 282, 167, 300, 616] real [498, 279, 166, 300, 616]"
+251,bar_check,30.408,0.5553,-0.0579,2.9,bar,0.5289,0.2208,,1.0723,0.1893,,bar check (full resolution)
+252,approach_moving,30.442,0.5553,-0.0579,2.9,block,0.4374,0.0582,-0.034,0.9892,0.0223,,arm moving: frame ignored
+253,approach,30.442,0.5553,-0.0579,2.9,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+254,approach_moving,30.475,0.5553,-0.0579,2.9,block,0.4374,0.0582,-0.034,0.9892,0.0223,,arm moving: frame ignored
+255,approach,30.475,0.5553,-0.0579,2.9,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+256,approach_moving,30.508,0.5553,-0.0579,2.9,block,0.4374,0.0582,-0.034,0.9892,0.0223,,arm moving: frame ignored
+257,approach,30.508,0.5553,-0.0579,2.9,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+258,approach_moving,30.542,0.5553,-0.0579,2.9,block,0.4374,0.0582,-0.034,0.9892,0.0223,,arm moving: frame ignored
+259,approach,30.542,0.5553,-0.0579,2.9,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+260,approach_moving,30.575,0.5553,-0.0579,2.9,block,0.4374,0.0582,-0.034,0.9892,0.0223,,arm moving: frame ignored
+261,approach,30.575,0.5553,-0.0579,2.9,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+262,approach_moving,30.608,0.5576,-0.0571,2.9,block,0.435,0.0561,-0.034,0.9892,0.0223,,arm moving: frame ignored
+263,approach,30.608,0.5576,-0.0571,2.9,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+264,approach_moving,30.642,0.5612,-0.0562,3.0,block,0.4315,0.0564,-0.034,0.9892,0.0223,,arm moving: frame ignored
+265,approach,30.642,0.5612,-0.0562,3.0,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+266,approach_moving,30.675,0.5649,-0.0551,2.9,block,0.4275,0.0554,-0.034,0.9892,0.0223,,arm moving: frame ignored
+267,approach,30.675,0.5649,-0.0551,2.9,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+268,approach_moving,30.708,0.5686,-0.0538,2.9,block,0.4239,0.0549,-0.034,0.9892,0.0223,,arm moving: frame ignored
+269,approach,30.708,0.5686,-0.0538,2.9,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+270,approach_moving,30.742,0.5728,-0.0531,3.0,block,0.4199,0.0535,-0.034,0.9892,0.0223,,arm moving: frame ignored
+271,approach,30.742,0.5728,-0.0531,3.0,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+272,approach_moving,30.775,0.577,-0.0527,3.1,block,0.4156,0.0529,-0.034,0.9892,0.0223,,arm moving: frame ignored
+273,approach,30.775,0.577,-0.0527,3.1,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+274,approach_moving,30.808,0.5804,-0.0517,3.1,block,0.4123,0.0518,-0.034,0.9892,0.0223,,arm moving: frame ignored
+275,approach,30.808,0.5804,-0.0517,3.1,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+276,approach_moving,30.842,0.5831,-0.0516,3.0,block,0.4094,0.0527,-0.034,0.9892,0.0223,,arm moving: frame ignored
+277,approach,30.842,0.5831,-0.0516,3.0,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+278,approach_moving,30.875,0.5863,-0.051,3.0,block,0.4061,0.0525,-0.034,0.9892,0.0223,,arm moving: frame ignored
+279,approach,30.875,0.5863,-0.051,3.0,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+280,approach_moving,30.908,0.5903,-0.0497,3.0,block,0.402,0.0514,-0.034,0.9892,0.0223,,arm moving: frame ignored
+281,approach,30.908,0.5903,-0.0497,3.0,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+282,approach_moving,30.942,0.594,-0.0488,3.0,block,0.3983,0.0502,-0.034,0.9892,0.0223,,arm moving: frame ignored
+283,approach,30.942,0.594,-0.0488,3.0,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+284,approach_moving,30.975,0.5977,-0.0472,3.0,block,0.3946,0.0488,-0.034,0.9892,0.0223,,arm moving: frame ignored
+285,approach,30.975,0.5977,-0.0472,3.0,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+286,approach_moving,31.008,0.6011,-0.0462,3.0,block,0.3911,0.0489,-0.034,0.9892,0.0223,,arm moving: frame ignored
+287,approach,31.008,0.6011,-0.0462,3.0,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+288,approach_moving,31.042,0.6045,-0.045,3.1,block,0.3878,0.0467,-0.034,0.9892,0.0223,,arm moving: frame ignored
+289,approach,31.042,0.6045,-0.045,3.1,block,,,-0.034,0.9892,0.0223,,NOT seen (kept the last estimate)
+290,approach,31.075,0.6084,-0.0441,3.0,block,0.3835,0.0465,-0.034,0.9888,0.0226,,seen
+291,approach,31.108,0.6123,-0.0431,3.0,block,0.3798,0.0453,-0.034,0.9892,0.0223,,seen
+292,approach,31.142,0.616,-0.0419,3.1,block,0.3758,0.0443,-0.034,0.9889,0.0226,,seen
+293,approach,31.175,0.62,-0.041,3.1,block,0.3719,0.0429,-0.034,0.989,0.0223,,seen
+294,approach,31.208,0.6234,-0.0399,3.2,block,0.369,0.042,-0.034,0.9895,0.0225,,seen
+295,approach,31.242,0.6269,-0.0385,3.1,block,0.365,0.0411,-0.034,0.9892,0.0224,,seen
+296,approach,31.275,0.6304,-0.0375,3.1,block,0.3616,0.0403,-0.034,0.9893,0.0224,,seen
+297,approach,31.308,0.6337,-0.0361,3.1,block,0.3581,0.0394,-0.034,0.9891,0.0225,,seen
+298,approach,31.342,0.6368,-0.0351,3.0,block,0.355,0.0386,-0.034,0.9892,0.0222,,seen
+299,approach,31.375,0.6403,-0.0342,3.2,block,0.3515,0.0373,-0.034,0.9892,0.0224,,seen
+300,approach,31.408,0.6442,-0.0328,3.2,block,0.3476,0.0359,-0.034,0.9892,0.0224,,seen
+301,approach,31.442,0.6483,-0.0318,3.2,block,0.3434,0.0349,-0.034,0.9892,0.0224,,seen
+302,approach_moving,31.475,0.6521,-0.0309,3.3,block,0.3395,0.034,-0.034,0.9892,0.0224,,arm moving: frame ignored
+303,approach,31.475,0.6521,-0.0309,3.3,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+304,approach_moving,31.508,0.6557,-0.0293,3.2,block,0.3358,0.0329,-0.034,0.9892,0.0224,,arm moving: frame ignored
+305,approach,31.508,0.6557,-0.0293,3.2,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+306,approach_moving,31.542,0.6593,-0.0282,3.2,block,0.3321,0.032,-0.034,0.9892,0.0224,,arm moving: frame ignored
+307,approach,31.542,0.6593,-0.0282,3.2,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+308,approach_moving,31.575,0.6632,-0.0271,3.2,block,0.3282,0.0312,-0.034,0.9892,0.0224,,arm moving: frame ignored
+309,approach,31.575,0.6632,-0.0271,3.2,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+310,approach_moving,31.608,0.6667,-0.0258,3.2,block,0.3243,0.0301,-0.034,0.9892,0.0224,,arm moving: frame ignored
+311,approach,31.608,0.6667,-0.0258,3.2,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+312,approach_moving,31.642,0.6697,-0.0252,3.2,block,0.3217,0.0299,-0.034,0.9892,0.0224,,arm moving: frame ignored
+313,approach,31.642,0.6697,-0.0252,3.2,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+314,approach_moving,31.675,0.673,-0.0238,3.3,block,0.3183,0.028,-0.034,0.9892,0.0224,,arm moving: frame ignored
+315,approach,31.675,0.673,-0.0238,3.3,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+316,approach_moving,31.708,0.6765,-0.0223,3.3,block,0.3148,0.0264,-0.034,0.9892,0.0224,,arm moving: frame ignored
+317,approach,31.708,0.6765,-0.0223,3.3,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+318,approach_moving,31.742,0.6796,-0.0212,3.4,block,0.3115,0.0253,-0.034,0.9892,0.0224,,arm moving: frame ignored
+319,approach,31.742,0.6796,-0.0212,3.4,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+320,approach_moving,31.775,0.6827,-0.0202,3.4,block,0.3085,0.0245,-0.034,0.9892,0.0224,,arm moving: frame ignored
+321,approach,31.775,0.6827,-0.0202,3.4,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+322,approach_moving,31.808,0.6862,-0.0192,3.5,block,0.3052,0.0231,-0.034,0.9892,0.0224,,arm moving: frame ignored
+323,approach,31.808,0.6862,-0.0192,3.5,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+324,approach_moving,31.842,0.6895,-0.0176,3.5,block,0.3016,0.0217,-0.034,0.9892,0.0224,,arm moving: frame ignored
+325,approach,31.842,0.6895,-0.0176,3.5,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+326,approach_moving,31.875,0.6928,-0.0164,3.5,block,0.2983,0.0204,-0.034,0.9892,0.0224,,arm moving: frame ignored
+327,approach,31.875,0.6928,-0.0164,3.5,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+328,approach_moving,31.908,0.6955,-0.0158,3.6,block,0.2955,0.0199,-0.034,0.9892,0.0224,,arm moving: frame ignored
+329,approach,31.908,0.6955,-0.0158,3.6,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+330,approach_moving,31.942,0.6982,-0.0153,3.5,block,0.2927,0.0197,-0.034,0.9892,0.0224,,arm moving: frame ignored
+331,approach,31.942,0.6982,-0.0153,3.5,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+332,approach_moving,31.975,0.701,-0.0147,3.6,block,0.29,0.019,-0.034,0.9892,0.0224,,arm moving: frame ignored
+333,approach,31.975,0.701,-0.0147,3.6,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+334,approach_moving,32.008,0.7041,-0.0137,3.6,block,0.2875,0.0181,-0.034,0.9892,0.0224,,arm moving: frame ignored
+335,approach,32.008,0.7041,-0.0137,3.6,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+336,approach_moving,32.042,0.7072,-0.0122,3.6,block,0.2836,0.0168,-0.034,0.9892,0.0224,,arm moving: frame ignored
+337,approach,32.042,0.7072,-0.0122,3.6,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+338,approach_moving,32.075,0.7116,-0.0111,3.6,block,0.2794,0.016,-0.034,0.9892,0.0224,,arm moving: frame ignored
+339,approach,32.075,0.7116,-0.0111,3.6,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+340,approach_moving,32.108,0.7154,-0.0102,3.6,block,0.2753,0.0154,-0.034,0.9892,0.0224,,arm moving: frame ignored
+341,approach,32.108,0.7154,-0.0102,3.6,block,,,-0.034,0.9892,0.0224,,NOT seen (kept the last estimate)
+342,approach,32.142,0.7198,-0.0099,3.6,block,0.2708,0.0153,-0.034,0.9892,0.0224,,seen
+343,approach,32.175,0.7232,-0.0087,3.6,block,0.2675,0.0142,-0.034,0.9892,0.0224,,seen
+344,approach,32.208,0.7266,-0.0073,3.6,block,0.2639,0.0129,-0.034,0.9891,0.0223,,seen
+345,approach,32.242,0.7308,-0.0063,3.7,block,0.2598,0.0122,-0.034,0.9892,0.0224,,seen
+346,approach,32.275,0.7347,-0.0049,3.6,block,0.2557,0.0111,-0.034,0.9892,0.0224,,seen
+347,approach,32.308,0.738,-0.0037,3.6,block,0.2524,0.0101,-0.034,0.9892,0.0224,,seen
+348,approach,32.342,0.7411,-0.0027,3.8,block,0.2494,0.0086,-0.034,0.9894,0.0223,,seen
+349,approach,32.375,0.7441,-0.0014,3.8,block,0.2461,0.0074,-0.034,0.9892,0.0224,,seen
+350,approach,32.408,0.748,0.0002,3.7,block,0.2421,0.0066,-0.034,0.9892,0.0224,,seen
+351,approach,32.442,0.7518,0.0016,3.8,block,0.2383,0.005,-0.034,0.9892,0.0224,,seen
+352,approach,32.475,0.7547,0.0028,3.8,block,0.2353,0.0039,-0.034,0.9892,0.0222,,seen
+353,approach_moving,32.508,0.7585,0.0041,3.7,block,0.2315,0.0033,-0.034,0.9892,0.0222,,arm moving: frame ignored
+354,approach,32.508,0.7585,0.0041,3.7,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+355,approach_moving,32.542,0.762,0.0059,3.7,block,0.2279,0.0019,-0.034,0.9892,0.0222,,arm moving: frame ignored
+356,approach,32.542,0.762,0.0059,3.7,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+357,approach_moving,32.575,0.7654,0.0076,3.7,block,0.2243,0.0003,-0.034,0.9892,0.0222,,arm moving: frame ignored
+358,approach,32.575,0.7654,0.0076,3.7,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+359,approach_moving,32.608,0.7688,0.0093,3.7,block,0.2209,-0.0011,-0.034,0.9892,0.0222,,arm moving: frame ignored
+360,approach,32.608,0.7688,0.0093,3.7,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+361,approach_moving,32.642,0.7723,0.0111,3.6,block,0.2172,-0.0024,-0.034,0.9892,0.0222,,arm moving: frame ignored
+362,approach,32.642,0.7723,0.0111,3.6,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+363,approach_moving,32.675,0.7756,0.0128,3.6,block,0.2135,-0.0041,-0.034,0.9892,0.0222,,arm moving: frame ignored
+364,approach,32.675,0.7756,0.0128,3.6,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+365,approach_moving,32.708,0.7786,0.0143,3.6,block,0.2107,-0.0053,-0.034,0.9892,0.0222,,arm moving: frame ignored
+366,approach,32.708,0.7786,0.0143,3.6,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+367,approach_moving,32.742,0.7819,0.0163,3.6,block,0.2072,-0.007,-0.034,0.9892,0.0222,,arm moving: frame ignored
+368,approach,32.742,0.7819,0.0163,3.6,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+369,approach_moving,32.775,0.7846,0.0176,3.6,block,0.2045,-0.0079,-0.034,0.9892,0.0222,,arm moving: frame ignored
+370,approach,32.775,0.7846,0.0176,3.6,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+371,approach_moving,32.808,0.7881,0.019,3.5,block,0.201,-0.009,-0.034,0.9892,0.0222,,arm moving: frame ignored
+372,approach,32.808,0.7881,0.019,3.5,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+373,approach_moving,32.842,0.7922,0.0205,3.5,block,0.1968,-0.0101,-0.034,0.9892,0.0222,,arm moving: frame ignored
+374,approach,32.842,0.7922,0.0205,3.5,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+375,approach_moving,32.875,0.7953,0.0223,3.6,block,0.1936,-0.012,-0.034,0.9892,0.0222,,arm moving: frame ignored
+376,approach,32.875,0.7953,0.0223,3.6,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+377,approach_moving,32.908,0.799,0.0232,3.7,block,0.1898,-0.013,-0.034,0.9892,0.0222,,arm moving: frame ignored
+378,approach,32.908,0.799,0.0232,3.7,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+379,approach_moving,32.942,0.8031,0.0236,3.7,block,0.1863,-0.0136,-0.034,0.9892,0.0222,,arm moving: frame ignored
+380,approach,32.942,0.8031,0.0236,3.7,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+381,approach_moving,32.975,0.8052,0.0246,3.7,block,0.184,-0.0144,-0.034,0.9892,0.0222,,arm moving: frame ignored
+382,approach,32.975,0.8052,0.0246,3.7,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+383,approach_moving,33.008,0.8074,0.0258,3.6,block,0.1815,-0.0152,-0.034,0.9892,0.0222,,arm moving: frame ignored
+384,approach,33.008,0.8074,0.0258,3.6,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+385,approach_moving,33.042,0.8089,0.0267,3.7,block,0.1798,-0.016,-0.034,0.9892,0.0222,,arm moving: frame ignored
+386,approach,33.042,0.8089,0.0267,3.7,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+387,approach_moving,33.075,0.8105,0.0281,3.5,block,0.1786,-0.0167,-0.034,0.9892,0.0222,,arm moving: frame ignored
+388,approach,33.075,0.8105,0.0281,3.5,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+389,approach_moving,33.108,0.8133,0.0292,3.5,block,0.1766,-0.0185,-0.034,0.9892,0.0222,,arm moving: frame ignored
+390,approach,33.108,0.8133,0.0292,3.5,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+391,approach_moving,33.142,0.8151,0.0307,3.4,block,0.1756,-0.0201,-0.034,0.9892,0.0222,,arm moving: frame ignored
+392,approach,33.142,0.8151,0.0307,3.4,block,,,-0.034,0.9892,0.0222,,NOT seen (kept the last estimate)
+393,approach,33.175,0.8172,0.0318,3.5,block,0.1744,-0.0221,-0.034,0.9926,0.0204,,seen
+394,approach,33.208,0.8183,0.0335,3.5,block,0.1737,-0.0243,-0.034,0.9932,0.02,,seen
+395,approach,33.242,0.8191,0.0347,3.6,block,0.1733,-0.0257,-0.034,0.9936,0.0198,,seen
+396,live,34.242,0.8239,0.0415,3.4,block,0.1684,-0.0318,-0.034,0.9939,0.0197,0.0338,aimed look
+397,live,37.142,0.8295,0.0175,3.8,block,0.1663,-0.0101,-0.034,0.996,0.0184,0.0115,aimed look
+398,down,38.475,0.8294,0.0175,3.8,block,0.16,-0.0055,-0.034,,,,straight-down look (full resolution)
+399,grab,41.142,0.8294,0.0175,3.8,block,0.16,-0.0055,-0.034,0.9894,0.0225,,"arm at grasp pose; commanded [488, 307, 180, 262, 371] real [488, 304, 179, 262, 371]"
+400,approach_moving,53.408,0.8371,-0.0385,3.9,block,0.3127,0.0923,-0.033,1.1428,0.075,,arm moving: frame ignored
+401,approach,53.408,0.8371,-0.0385,3.9,block,,,-0.033,1.1428,0.075,,NOT seen (kept the last estimate)
+402,approach_moving,53.442,0.8371,-0.0385,3.9,block,0.3127,0.0923,-0.033,1.1428,0.075,,arm moving: frame ignored
+403,approach,53.442,0.8371,-0.0385,3.9,block,,,-0.033,1.1428,0.075,,NOT seen (kept the last estimate)
+404,approach_moving,53.475,0.8371,-0.0385,3.9,block,0.3127,0.0923,-0.033,1.1428,0.075,,arm moving: frame ignored
+405,approach,53.475,0.8371,-0.0385,3.9,block,,,-0.033,1.1428,0.075,,NOT seen (kept the last estimate)
+406,approach_moving,53.508,0.8371,-0.0385,3.9,block,0.3127,0.0923,-0.033,1.1428,0.075,,arm moving: frame ignored
+407,approach,53.508,0.8371,-0.0385,3.9,block,,,-0.033,1.1428,0.075,,NOT seen (kept the last estimate)
+408,approach_moving,53.542,0.8371,-0.0385,3.9,block,0.3127,0.0923,-0.033,1.1428,0.075,,arm moving: frame ignored
+409,approach,53.542,0.8371,-0.0385,3.9,block,,,-0.033,1.1428,0.075,,NOT seen (kept the last estimate)
+410,approach_moving,53.575,0.8371,-0.0385,3.9,block,0.3127,0.0923,-0.033,1.1428,0.075,,arm moving: frame ignored
+411,approach,53.575,0.8371,-0.0385,3.9,block,,,-0.033,1.1428,0.075,,NOT seen (kept the last estimate)
+412,approach_moving,53.608,0.8399,-0.0374,3.9,block,0.309,0.0927,-0.033,1.1428,0.075,,arm moving: frame ignored
+413,approach,53.608,0.8399,-0.0374,3.9,block,,,-0.033,1.1428,0.075,,NOT seen (kept the last estimate)
+414,approach_moving,53.642,0.8436,-0.0359,3.8,block,0.3059,0.0907,-0.033,1.1428,0.075,,arm moving: frame ignored
+415,approach,53.642,0.8436,-0.0359,3.8,block,,,-0.033,1.1428,0.075,,NOT seen (kept the last estimate)
+416,approach_moving,53.675,0.8464,-0.0346,3.9,block,0.3028,0.0898,-0.033,1.1428,0.075,,arm moving: frame ignored
+417,approach,53.675,0.8464,-0.0346,3.9,block,,,-0.033,1.1428,0.075,,NOT seen (kept the last estimate)
+418,approach_moving,53.708,0.8488,-0.0331,3.8,block,0.2998,0.0882,-0.033,1.1428,0.075,,arm moving: frame ignored
+419,approach,53.708,0.8488,-0.0331,3.8,block,,,-0.033,1.1428,0.075,,NOT seen (kept the last estimate)
+420,approach_moving,53.742,0.8523,-0.0312,3.8,block,0.2962,0.0865,-0.033,1.1428,0.075,,arm moving: frame ignored
+421,approach,53.742,0.8523,-0.0312,3.8,block,,,-0.033,1.1428,0.075,,NOT seen (kept the last estimate)
+422,live,54.675,0.8663,-0.0224,3.6,block,0.282,0.0798,-0.033,1.1427,0.075,0.138,aimed look
+423,live,59.442,0.9788,0.0479,3.8,block,0.1718,0.0171,-0.033,1.1492,0.0764,0.0115,aimed look
+424,down,60.842,0.9788,0.0479,3.8,block,0.1655,0.0163,-0.033,,,,straight-down look (full resolution)
+425,grab,63.342,0.9788,0.0479,3.8,block,0.1655,0.0163,-0.033,1.1428,0.0752,,"arm at grasp pose; commanded [532, 291, 216, 242, 491] real [532, 287, 214, 242, 491]"
+426,approach_moving,78.308,0.8517,0.0989,3.6,block,0.5496,-0.0111,-0.039,1.4009,0.1223,,arm moving: frame ignored
+427,approach,78.308,0.8517,0.0989,3.6,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+428,approach_moving,78.342,0.8517,0.0989,3.6,block,0.5496,-0.0111,-0.039,1.4009,0.1223,,arm moving: frame ignored
+429,approach,78.342,0.8517,0.0989,3.6,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+430,approach_moving,78.375,0.8517,0.0989,3.6,block,0.5496,-0.0111,-0.039,1.4009,0.1223,,arm moving: frame ignored
+431,approach,78.375,0.8517,0.0989,3.6,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+432,approach_moving,78.408,0.8517,0.0989,3.6,block,0.5496,-0.0111,-0.039,1.4009,0.1223,,arm moving: frame ignored
+433,approach,78.408,0.8517,0.0989,3.6,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+434,approach_moving,78.442,0.8517,0.0989,3.6,block,0.5496,-0.0111,-0.039,1.4009,0.1223,,arm moving: frame ignored
+435,approach,78.442,0.8517,0.0989,3.6,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+436,approach_moving,78.475,0.8519,0.097,3.4,block,0.5504,-0.0078,-0.039,1.4009,0.1223,,arm moving: frame ignored
+437,approach,78.475,0.8519,0.097,3.4,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+438,approach_moving,78.508,0.8524,0.0943,3.4,block,0.5492,-0.0051,-0.039,1.4009,0.1223,,arm moving: frame ignored
+439,approach,78.508,0.8524,0.0943,3.4,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+440,approach_moving,78.542,0.8523,0.0914,3.3,block,0.5498,-0.0011,-0.039,1.4009,0.1223,,arm moving: frame ignored
+441,approach,78.542,0.8523,0.0914,3.3,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+442,approach_moving,78.575,0.8525,0.0881,3.3,block,0.5491,0.0021,-0.039,1.4009,0.1223,,arm moving: frame ignored
+443,approach,78.575,0.8525,0.0881,3.3,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+444,approach_moving,78.608,0.8532,0.0853,3.4,block,0.5488,0.0045,-0.039,1.4009,0.1223,,arm moving: frame ignored
+445,approach,78.608,0.8532,0.0853,3.4,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+446,approach_moving,78.642,0.8533,0.0822,3.4,block,0.5489,0.0072,-0.039,1.4009,0.1223,,arm moving: frame ignored
+447,approach,78.642,0.8533,0.0822,3.4,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+448,approach_moving,78.675,0.8532,0.0791,3.5,block,0.5491,0.0094,-0.039,1.4009,0.1223,,arm moving: frame ignored
+449,approach,78.675,0.8532,0.0791,3.5,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+450,approach_moving,78.708,0.8543,0.0764,3.4,block,0.5483,0.0133,-0.039,1.4009,0.1223,,arm moving: frame ignored
+451,approach,78.708,0.8543,0.0764,3.4,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+452,approach_moving,78.742,0.8546,0.0736,3.4,block,0.5484,0.0164,-0.039,1.4009,0.1223,,arm moving: frame ignored
+453,approach,78.742,0.8546,0.0736,3.4,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+454,approach_moving,78.775,0.8552,0.0704,3.6,block,0.548,0.0176,-0.039,1.4009,0.1223,,arm moving: frame ignored
+455,approach,78.775,0.8552,0.0704,3.6,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+456,approach_moving,78.808,0.8552,0.0675,3.6,block,0.5481,0.0199,-0.039,1.4009,0.1223,,arm moving: frame ignored
+457,approach,78.808,0.8552,0.0675,3.6,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+458,approach_moving,78.842,0.8558,0.0642,3.6,block,0.5475,0.0238,-0.039,1.4009,0.1223,,arm moving: frame ignored
+459,approach,78.842,0.8558,0.0642,3.6,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+460,approach_moving,78.875,0.8563,0.061,3.7,block,0.5463,0.0256,-0.039,1.4009,0.1223,,arm moving: frame ignored
+461,approach,78.875,0.8563,0.061,3.7,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+462,approach_moving,78.908,0.8565,0.0578,3.7,block,0.5473,0.0292,-0.039,1.4009,0.1223,,arm moving: frame ignored
+463,approach,78.908,0.8565,0.0578,3.7,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+464,approach_moving,78.942,0.8569,0.0547,3.7,block,0.5465,0.032,-0.039,1.4009,0.1223,,arm moving: frame ignored
+465,approach,78.942,0.8569,0.0547,3.7,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+466,approach_moving,78.975,0.8569,0.0516,3.5,block,0.5472,0.0369,-0.039,1.4009,0.1223,,arm moving: frame ignored
+467,approach,78.975,0.8569,0.0516,3.5,block,,,-0.039,1.4009,0.1223,,NOT seen (kept the last estimate)
+468,approach,79.008,0.857,0.0486,3.5,block,0.547,0.0401,-0.039,1.4005,0.1221,,seen
+469,approach,79.042,0.8586,0.0464,3.5,block,0.5457,0.0427,-0.039,1.4007,0.122,,seen
+470,approach,79.075,0.8617,0.0458,3.5,block,0.543,0.0434,-0.039,1.401,0.1223,,seen
+471,approach,79.108,0.8654,0.0463,3.5,block,0.5392,0.0431,-0.039,1.401,0.1223,,seen
+472,approach,79.142,0.8694,0.0466,3.6,block,0.5348,0.0419,-0.039,1.4006,0.1216,,seen
+473,approach,79.175,0.8732,0.0464,3.6,block,0.5315,0.043,-0.039,1.401,0.1224,,seen
+474,approach,79.208,0.8773,0.0464,3.6,block,0.5271,0.0424,-0.039,1.4006,0.122,,seen
+475,approach,79.242,0.8812,0.0469,3.6,block,0.5233,0.0426,-0.039,1.4009,0.1221,,seen
+476,approach,79.275,0.8852,0.0472,3.5,block,0.5193,0.0433,-0.039,1.4009,0.1223,,seen
+477,approach,79.308,0.8894,0.0472,3.4,block,0.5152,0.0443,-0.039,1.401,0.1223,,seen
+478,approach,79.342,0.8936,0.0475,3.4,block,0.5111,0.0444,-0.039,1.4011,0.1223,,seen
+479,approach_moving,79.375,0.8974,0.0482,3.4,block,0.5071,0.0438,-0.039,1.4011,0.1223,,arm moving: frame ignored
+480,approach,79.375,0.8974,0.0482,3.4,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+481,approach_moving,79.408,0.9012,0.0485,3.4,block,0.5033,0.0439,-0.039,1.4011,0.1223,,arm moving: frame ignored
+482,approach,79.408,0.9012,0.0485,3.4,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+483,approach_moving,79.442,0.9049,0.0483,3.5,block,0.4996,0.0438,-0.039,1.4011,0.1223,,arm moving: frame ignored
+484,approach,79.442,0.9049,0.0483,3.5,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+485,approach_moving,79.475,0.9083,0.0481,3.6,block,0.4966,0.0434,-0.039,1.4011,0.1223,,arm moving: frame ignored
+486,approach,79.475,0.9083,0.0481,3.6,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+487,approach_moving,79.508,0.9123,0.0485,3.6,block,0.4924,0.0429,-0.039,1.4011,0.1223,,arm moving: frame ignored
+488,approach,79.508,0.9123,0.0485,3.6,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+489,approach_moving,79.542,0.9159,0.0486,3.7,block,0.4886,0.0432,-0.039,1.4011,0.1223,,arm moving: frame ignored
+490,approach,79.542,0.9159,0.0486,3.7,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+491,approach_moving,79.575,0.9197,0.0489,3.7,block,0.4849,0.042,-0.039,1.4011,0.1223,,arm moving: frame ignored
+492,approach,79.575,0.9197,0.0489,3.7,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+493,approach_moving,79.608,0.9235,0.0493,3.7,block,0.481,0.0417,-0.039,1.4011,0.1223,,arm moving: frame ignored
+494,approach,79.608,0.9235,0.0493,3.7,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+495,approach_moving,79.642,0.927,0.0494,3.8,block,0.4776,0.0419,-0.039,1.4011,0.1223,,arm moving: frame ignored
+496,approach,79.642,0.927,0.0494,3.8,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+497,approach_moving,79.675,0.9308,0.0495,3.7,block,0.4735,0.042,-0.039,1.4011,0.1223,,arm moving: frame ignored
+498,approach,79.675,0.9308,0.0495,3.7,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+499,approach_moving,79.708,0.9349,0.05,3.7,block,0.4696,0.042,-0.039,1.4011,0.1223,,arm moving: frame ignored
+500,approach,79.708,0.9349,0.05,3.7,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+501,approach_moving,79.742,0.9386,0.05,3.7,block,0.4661,0.0421,-0.039,1.4011,0.1223,,arm moving: frame ignored
+502,approach,79.742,0.9386,0.05,3.7,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+503,approach_moving,79.775,0.9423,0.0505,3.7,block,0.4621,0.0418,-0.039,1.4011,0.1223,,arm moving: frame ignored
+504,approach,79.775,0.9423,0.0505,3.7,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+505,approach_moving,79.808,0.9462,0.0509,3.7,block,0.4584,0.0421,-0.039,1.4011,0.1223,,arm moving: frame ignored
+506,approach,79.808,0.9462,0.0509,3.7,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+507,approach_moving,79.842,0.9498,0.0506,3.8,block,0.4548,0.0414,-0.039,1.4011,0.1223,,arm moving: frame ignored
+508,approach,79.842,0.9498,0.0506,3.8,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+509,approach_moving,79.875,0.9532,0.0513,3.9,block,0.4511,0.0405,-0.039,1.4011,0.1223,,arm moving: frame ignored
+510,approach,79.875,0.9532,0.0513,3.9,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+511,approach_moving,79.908,0.9571,0.0515,3.9,block,0.4476,0.0404,-0.039,1.4011,0.1223,,arm moving: frame ignored
+512,approach,79.908,0.9571,0.0515,3.9,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+513,approach_moving,79.942,0.9608,0.052,3.9,block,0.4441,0.0399,-0.039,1.4011,0.1223,,arm moving: frame ignored
+514,approach,79.942,0.9608,0.052,3.9,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+515,approach_moving,79.975,0.9646,0.0526,3.8,block,0.44,0.0403,-0.039,1.4011,0.1223,,arm moving: frame ignored
+516,approach,79.975,0.9646,0.0526,3.8,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+517,approach_moving,80.008,0.9682,0.053,3.8,block,0.4364,0.04,-0.039,1.4011,0.1223,,arm moving: frame ignored
+518,approach,80.008,0.9682,0.053,3.8,block,,,-0.039,1.4011,0.1223,,NOT seen (kept the last estimate)
+519,approach,80.042,0.972,0.0534,3.8,block,0.4327,0.0405,-0.039,1.401,0.1222,,seen
+520,approach,80.075,0.9754,0.0543,3.8,block,0.4288,0.0394,-0.039,1.4006,0.1219,,seen
+521,approach,80.108,0.9783,0.0554,3.8,block,0.4262,0.0387,-0.039,1.4011,0.1223,,seen
+522,approach,80.142,0.9815,0.0562,3.8,block,0.4227,0.0378,-0.039,1.4008,0.1221,,seen
+523,approach,80.175,0.9851,0.0569,3.8,block,0.4193,0.0374,-0.039,1.4009,0.1222,,seen
+524,approach,80.208,0.9886,0.0572,3.9,block,0.4159,0.0372,-0.039,1.4011,0.1224,,seen
+525,approach,80.242,0.9921,0.0573,4.0,block,0.4124,0.0364,-0.039,1.4009,0.1222,,seen
+526,approach,80.275,0.9958,0.0577,4.0,block,0.4084,0.0359,-0.039,1.4006,0.1222,,seen
+527,approach,80.308,0.9997,0.0578,4.1,block,0.405,0.0358,-0.039,1.4011,0.1223,,seen
+528,approach,80.342,1.0033,0.058,4.0,block,0.4014,0.0361,-0.039,1.4011,0.1223,,seen
+529,approach,80.375,1.0068,0.0586,4.0,block,0.3977,0.0357,-0.039,1.401,0.1222,,seen
+530,approach_moving,80.408,1.0108,0.0589,4.0,block,0.3939,0.0359,-0.039,1.401,0.1222,,arm moving: frame ignored
+531,approach,80.408,1.0108,0.0589,4.0,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+532,approach_moving,80.442,1.014,0.0588,4.0,block,0.3905,0.036,-0.039,1.401,0.1222,,arm moving: frame ignored
+533,approach,80.442,1.014,0.0588,4.0,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+534,approach_moving,80.475,1.0166,0.0603,4.1,block,0.3879,0.0348,-0.039,1.401,0.1222,,arm moving: frame ignored
+535,approach,80.475,1.0166,0.0603,4.1,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+536,approach_moving,80.508,1.0197,0.0608,4.0,block,0.3846,0.0346,-0.039,1.401,0.1222,,arm moving: frame ignored
+537,approach,80.508,1.0197,0.0608,4.0,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+538,approach_moving,80.542,1.0234,0.0607,4.0,block,0.3807,0.0349,-0.039,1.401,0.1222,,arm moving: frame ignored
+539,approach,80.542,1.0234,0.0607,4.0,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+540,approach_moving,80.575,1.0272,0.0611,4.0,block,0.3773,0.0352,-0.039,1.401,0.1222,,arm moving: frame ignored
+541,approach,80.575,1.0272,0.0611,4.0,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+542,approach_moving,80.608,1.0312,0.0614,3.9,block,0.3739,0.0355,-0.039,1.401,0.1222,,arm moving: frame ignored
+543,approach,80.608,1.0312,0.0614,3.9,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+544,approach_moving,80.642,1.0351,0.0619,4.0,block,0.3692,0.0349,-0.039,1.401,0.1222,,arm moving: frame ignored
+545,approach,80.642,1.0351,0.0619,4.0,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+546,approach_moving,80.675,1.0391,0.062,4.0,block,0.3655,0.0353,-0.039,1.401,0.1222,,arm moving: frame ignored
+547,approach,80.675,1.0391,0.062,4.0,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+548,approach_moving,80.708,1.0424,0.0626,3.9,block,0.3618,0.0349,-0.039,1.401,0.1222,,arm moving: frame ignored
+549,approach,80.708,1.0424,0.0626,3.9,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+550,approach_moving,80.742,1.046,0.0631,3.9,block,0.358,0.0352,-0.039,1.401,0.1222,,arm moving: frame ignored
+551,approach,80.742,1.046,0.0631,3.9,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+552,approach_moving,80.775,1.0499,0.0633,3.8,block,0.3543,0.0355,-0.039,1.401,0.1222,,arm moving: frame ignored
+553,approach,80.775,1.0499,0.0633,3.8,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+554,approach_moving,80.808,1.0534,0.0632,3.8,block,0.3507,0.036,-0.039,1.401,0.1222,,arm moving: frame ignored
+555,approach,80.808,1.0534,0.0632,3.8,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+556,approach_moving,80.842,1.057,0.064,3.7,block,0.347,0.0358,-0.039,1.401,0.1222,,arm moving: frame ignored
+557,approach,80.842,1.057,0.064,3.7,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+558,approach_moving,80.875,1.0604,0.0647,3.7,block,0.344,0.0351,-0.039,1.401,0.1222,,arm moving: frame ignored
+559,approach,80.875,1.0604,0.0647,3.7,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+560,approach_moving,80.908,1.064,0.065,3.7,block,0.34,0.0353,-0.039,1.401,0.1222,,arm moving: frame ignored
+561,approach,80.908,1.064,0.065,3.7,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+562,approach_moving,80.942,1.0682,0.0651,3.7,block,0.3364,0.0355,-0.039,1.401,0.1222,,arm moving: frame ignored
+563,approach,80.942,1.0682,0.0651,3.7,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+564,approach_moving,80.975,1.0723,0.0653,3.8,block,0.3319,0.035,-0.039,1.401,0.1222,,arm moving: frame ignored
+565,approach,80.975,1.0723,0.0653,3.8,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+566,approach_moving,81.008,1.0758,0.0654,3.8,block,0.3285,0.0353,-0.039,1.401,0.1222,,arm moving: frame ignored
+567,approach,81.008,1.0758,0.0654,3.8,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+568,approach_moving,81.042,1.0796,0.0657,3.8,block,0.3245,0.0353,-0.039,1.401,0.1222,,arm moving: frame ignored
+569,approach,81.042,1.0796,0.0657,3.8,block,,,-0.039,1.401,0.1222,,NOT seen (kept the last estimate)
+570,approach,81.075,1.0834,0.0661,3.7,block,0.3208,0.0353,-0.039,1.4012,0.1223,,seen
+571,approach,81.108,1.0873,0.0663,3.8,block,0.3167,0.0352,-0.039,1.4011,0.1222,,seen
+572,approach,81.142,1.0912,0.0667,3.7,block,0.3127,0.0352,-0.039,1.4009,0.1223,,seen
+573,approach,81.175,1.095,0.0667,3.7,block,0.309,0.0356,-0.039,1.401,0.1223,,seen
+574,approach,81.208,1.0985,0.0666,3.7,block,0.3054,0.0358,-0.039,1.401,0.1223,,seen
+575,approach,81.242,1.1027,0.0669,3.8,block,0.3013,0.0357,-0.039,1.4011,0.1223,,seen
+576,approach,81.275,1.1069,0.0668,3.7,block,0.297,0.0364,-0.039,1.401,0.1223,,seen
+577,approach,81.308,1.1108,0.0671,3.7,block,0.2931,0.0362,-0.039,1.401,0.1222,,seen
+578,approach,81.342,1.1148,0.0672,3.7,block,0.2892,0.0363,-0.039,1.4011,0.1221,,seen
+579,approach,81.375,1.1184,0.0671,3.7,block,0.2856,0.0365,-0.039,1.4011,0.1222,,seen
+580,approach,81.408,1.1219,0.0679,3.7,block,0.2819,0.0361,-0.039,1.4008,0.1223,,seen
+581,approach_moving,81.442,1.1256,0.068,3.8,block,0.2784,0.0359,-0.039,1.4008,0.1223,,arm moving: frame ignored
+582,approach,81.442,1.1256,0.068,3.8,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+583,approach_moving,81.475,1.1293,0.0681,3.9,block,0.2748,0.0356,-0.039,1.4008,0.1223,,arm moving: frame ignored
+584,approach,81.475,1.1293,0.0681,3.9,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+585,approach_moving,81.508,1.1327,0.0687,3.8,block,0.2713,0.0356,-0.039,1.4008,0.1223,,arm moving: frame ignored
+586,approach,81.508,1.1327,0.0687,3.8,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+587,approach_moving,81.542,1.1365,0.0688,3.8,block,0.2674,0.0357,-0.039,1.4008,0.1223,,arm moving: frame ignored
+588,approach,81.542,1.1365,0.0688,3.8,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+589,approach_moving,81.575,1.1401,0.0693,3.7,block,0.2638,0.0359,-0.039,1.4008,0.1223,,arm moving: frame ignored
+590,approach,81.575,1.1401,0.0693,3.7,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+591,approach_moving,81.608,1.143,0.0706,3.7,block,0.2605,0.0348,-0.039,1.4008,0.1223,,arm moving: frame ignored
+592,approach,81.608,1.143,0.0706,3.7,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+593,approach_moving,81.642,1.1466,0.0708,3.7,block,0.2573,0.0347,-0.039,1.4008,0.1223,,arm moving: frame ignored
+594,approach,81.642,1.1466,0.0708,3.7,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+595,approach_moving,81.675,1.1504,0.0711,3.7,block,0.2534,0.0348,-0.039,1.4008,0.1223,,arm moving: frame ignored
+596,approach,81.675,1.1504,0.0711,3.7,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+597,approach_moving,81.708,1.1544,0.0712,3.7,block,0.2495,0.0349,-0.039,1.4008,0.1223,,arm moving: frame ignored
+598,approach,81.708,1.1544,0.0712,3.7,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+599,approach_moving,81.742,1.1586,0.0714,3.7,block,0.2452,0.0349,-0.039,1.4008,0.1223,,arm moving: frame ignored
+600,approach,81.742,1.1586,0.0714,3.7,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+601,approach_moving,81.775,1.1623,0.0718,3.7,block,0.2415,0.0348,-0.039,1.4008,0.1223,,arm moving: frame ignored
+602,approach,81.775,1.1623,0.0718,3.7,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+603,approach_moving,81.808,1.1663,0.0721,3.8,block,0.2376,0.0346,-0.039,1.4008,0.1223,,arm moving: frame ignored
+604,approach,81.808,1.1663,0.0721,3.8,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+605,approach_moving,81.842,1.17,0.0725,3.8,block,0.2339,0.0345,-0.039,1.4008,0.1223,,arm moving: frame ignored
+606,approach,81.842,1.17,0.0725,3.8,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+607,approach_moving,81.875,1.1735,0.0722,3.8,block,0.2303,0.0348,-0.039,1.4008,0.1223,,arm moving: frame ignored
+608,approach,81.875,1.1735,0.0722,3.8,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+609,approach_moving,81.908,1.177,0.0721,3.8,block,0.2268,0.0352,-0.039,1.4008,0.1223,,arm moving: frame ignored
+610,approach,81.908,1.177,0.0721,3.8,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+611,approach_moving,81.942,1.1808,0.0723,3.7,block,0.2229,0.0356,-0.039,1.4008,0.1223,,arm moving: frame ignored
+612,approach,81.942,1.1808,0.0723,3.7,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+613,approach_moving,81.975,1.1846,0.0726,3.7,block,0.2191,0.0357,-0.039,1.4008,0.1223,,arm moving: frame ignored
+614,approach,81.975,1.1846,0.0726,3.7,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+615,approach_moving,82.008,1.1885,0.0726,3.7,block,0.2158,0.0358,-0.039,1.4008,0.1223,,arm moving: frame ignored
+616,approach,82.008,1.1885,0.0726,3.7,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+617,approach_moving,82.042,1.1925,0.0727,3.7,block,0.2113,0.0361,-0.039,1.4008,0.1223,,arm moving: frame ignored
+618,approach,82.042,1.1925,0.0727,3.7,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+619,approach_moving,82.075,1.1962,0.0732,3.7,block,0.2077,0.0356,-0.039,1.4008,0.1223,,arm moving: frame ignored
+620,approach,82.075,1.1962,0.0732,3.7,block,,,-0.039,1.4008,0.1223,,NOT seen (kept the last estimate)
+621,approach,82.108,1.1999,0.0731,3.7,block,0.2039,0.0361,-0.039,1.4011,0.1222,,seen
+622,approach,82.142,1.2038,0.0731,3.7,block,0.2,0.0363,-0.039,1.4011,0.1223,,seen
+623,approach,82.175,1.207,0.0734,3.7,block,0.1968,0.0362,-0.039,1.401,0.1223,,seen
+624,approach,82.208,1.2101,0.0733,3.7,block,0.1937,0.0364,-0.039,1.401,0.1223,,seen
+625,approach,82.242,1.2131,0.0732,3.8,block,0.1907,0.0366,-0.039,1.401,0.1222,,seen
+626,approach,82.275,1.2153,0.0736,3.8,block,0.1884,0.0363,-0.039,1.401,0.1222,,seen
+627,approach,82.308,1.2179,0.0736,3.8,block,0.186,0.0365,-0.039,1.4011,0.1223,,seen
+628,approach,82.342,1.2203,0.0734,3.7,block,0.1836,0.037,-0.039,1.4011,0.1223,,seen
+629,approach,82.375,1.2229,0.0735,3.8,block,0.181,0.0369,-0.039,1.4011,0.1223,,seen
+630,approach,82.408,1.2254,0.0739,3.8,block,0.1785,0.0365,-0.039,1.401,0.1222,,seen
+631,live,83.442,1.2347,0.0742,4.0,block,0.1693,0.0364,-0.039,1.4011,0.1222,0.0041,aimed look
+632,down,84.875,1.2349,0.0743,3.9,block,0.1692,0.0367,-0.039,,,,straight-down look (full resolution)
+633,approach_moving,105.542,1.3418,0.1314,4.8,block,0.2675,-0.1414,-0.039,1.6203,0.0129,,arm moving: frame ignored
+634,approach,105.542,1.3418,0.1314,4.8,block,,,-0.039,1.6203,0.0129,,NOT seen (kept the last estimate)
+635,live,106.975,1.3531,0.1213,5.0,block,0.2566,-0.1311,-0.039,1.6202,0.013,0.142,aimed look
+636,live,111.508,1.4556,0.0312,3.9,block,0.1631,-0.0296,-0.039,1.6203,0.0129,0.0098,aimed look
+637,down,112.942,1.4555,0.0312,3.9,block,0.1633,-0.0294,-0.039,,,,straight-down look (full resolution)
+638,grab,115.642,1.4555,0.0312,3.9,block,0.1634,-0.0293,-0.039,1.6205,0.013,,"arm at grasp pose; commanded [442, 269, 214, 266, 613] real [442, 265, 213, 266, 613]"
+639,live,129.542,1.457,0.0066,4.1,block,0.2153,0.0988,-0.0301,1.6647,0.1204,0.1098,aimed look
+640,live,134.542,1.5005,0.0978,4.7,block,0.1706,0.0142,-0.0301,1.6693,0.126,0.0177,aimed look
+641,down,136.075,1.5006,0.0978,4.7,block,0.1654,0.0092,-0.0301,,,,straight-down look (full resolution)
+642,grab,138.942,1.5011,0.0978,4.7,block,0.165,0.0092,-0.0301,1.6648,0.1206,,"arm at grasp pose; commanded [518, 293, 211, 244, 670] real [518, 289, 210, 244, 670]"
+643,approach_moving,151.175,1.4987,0.1456,5.0,block,0.4122,-0.1718,-0.0415,1.9242,0.0102,,arm moving: frame ignored
+644,approach,151.175,1.4987,0.1456,5.0,block,,,-0.0415,1.9242,0.0102,,NOT seen (kept the last estimate)
+645,approach_moving,151.308,1.4987,0.1456,5.0,block,0.4122,-0.1717,-0.0415,1.9242,0.0102,,arm moving: frame ignored
+646,approach,151.308,1.4987,0.1456,5.0,block,,,-0.0415,1.9242,0.0102,,NOT seen (kept the last estimate)
+647,approach,151.908,1.5555,0.1316,4.0,block,0.3596,-0.1465,-0.0415,1.9244,0.0102,,seen
+648,approach,152.242,1.5911,0.1228,4.0,block,0.3246,-0.1353,-0.0415,1.9243,0.0103,,seen
+649,approach_moving,152.442,1.6127,0.1163,3.7,block,0.3042,-0.1258,-0.0415,1.9243,0.0103,,arm moving: frame ignored
+650,approach,152.442,1.6127,0.1163,3.7,block,,,-0.0415,1.9243,0.0103,,NOT seen (kept the last estimate)
+651,approach_moving,152.708,1.6391,0.1064,3.2,block,0.2794,-0.112,-0.0415,1.9243,0.0103,,arm moving: frame ignored
+652,approach,152.708,1.6391,0.1064,3.2,block,,,-0.0415,1.9243,0.0103,,NOT seen (kept the last estimate)
+653,approach,152.975,1.6633,0.0963,3.3,block,0.2557,-0.1007,-0.0415,1.9243,0.0103,,seen
+654,approach_moving,153.275,1.6942,0.0855,3.3,block,0.2256,-0.0884,-0.0415,1.9243,0.0103,,arm moving: frame ignored
+655,approach,153.275,1.6942,0.0855,3.3,block,,,-0.0415,1.9243,0.0103,,NOT seen (kept the last estimate)
+656,approach_moving,153.475,1.7131,0.0761,3.0,block,0.2071,-0.0769,-0.0415,1.9243,0.0103,,arm moving: frame ignored
+657,approach,153.475,1.7131,0.0761,3.0,block,,,-0.0415,1.9243,0.0103,,NOT seen (kept the last estimate)
+658,approach_moving,153.508,1.7168,0.0753,2.9,block,0.2039,-0.0756,-0.0415,1.9243,0.0103,,arm moving: frame ignored
+659,approach,153.508,1.7168,0.0753,2.9,block,,,-0.0415,1.9243,0.0103,,NOT seen (kept the last estimate)
+660,approach_moving,153.808,1.7384,0.0608,3.1,block,0.1829,-0.0604,-0.0415,1.9243,0.0103,,arm moving: frame ignored
+661,approach,153.808,1.7384,0.0608,3.1,block,,,-0.0415,1.9243,0.0103,,NOT seen (kept the last estimate)
+662,live,154.975,1.7534,0.0467,2.6,block,0.1691,-0.044,-0.0415,1.9243,0.0103,0.0035,aimed look
+663,down,156.375,1.7533,0.0467,2.6,block,0.1694,-0.0439,-0.0415,,,,straight-down look (full resolution)
+664,help,154.975,1.7581,0.0302,2.9,cow,,,,,,,HELP look: cow NOT seen

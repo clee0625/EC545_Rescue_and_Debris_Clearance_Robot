@@ -1,0 +1,29 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+3.08,INIT,0.001,-0.0,0.0,nan,"arm to the boot pose, gripper open"
+5.64,COW,0.001,-0.0,0.0,0.03,"found the cow in the survey look: odom (1.61, -0.74), 1.77 m from base_link at -25 deg | top 76 mm, 116 x 46 mm, white 0.51"
+6.98,SURVEY,0.001,-0.0,0.0,0.03,"10 block(s) seen: 6 in the lane, 4 to its right, 0 to its left, 0 obstacle(s) | where (along, across the lane, m): lane (0.11, -0.06), lane (0.40, -0.02), lane (0.56, +0.01), right (0.91, -0.43), right (0.90, -0.61), lane (1.03, -0.07), lane (1.06, +0.01), right (1.09, -0.43), right (1.07, -0.55), lane (1.33, -0.09)"
+6.98,MEMORY,0.001,-0.0,0.0,0.03,"MEMORY: 6 pending / 0 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | after the survey"
+7.41,LOOK,0.001,-0.0,0.0,0.032,"lane ok True offset 0.0115 heading 4.3 width 0.3712 | target None | cubes: block (0.70, -0.04) IN | flags: -"
+7.41,MEMORY,0.001,-0.0,0.0,0.032,"MEMORY: 6 pending / 0 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | decision: next object 1 is ahead and in this LOOK: the normal approach"
+7.41,CRUISE,0.001,-0.0,0.0,0.032,vx 0.28 vy -0.08 wz +0.11 | vision age 0.07 s | 0.00 m since the newest frame | block cube at 0.70 m now
+7.71,CRUISE,0.026,-0.01,1.2,0.02,stopped: cube (block cube at 0.68 m now (vision age 0.03 s))
+7.71,APPROACH,0.026,-0.01,1.2,0.02,block cube: driving to it while the arm tracks it
+9.21,OBSTACLE,0.196,-0.018,3.6,-0.0,"OBSTACLE (103 x 21 mm): 103 x 21 mm at 0.48 m along the lane, +0.14 m across - not debris, the robot goes around it"
+9.24,OBSTACLE,0.2,-0.017,3.6,-0.0,"OBSTACLE updated: now 114 x 21 mm (was 103 mm long), a longer view"
+10.94,APPROACH,0.389,-0.022,3.9,-0.018,"block cube 0.149 m from the pick spot and in sight (seen 36 times while driving, last 0.2 s ago): driving on without stopping"
+12.44,APPROACH,0.532,-0.036,3.8,-0.043,block cube: base at the pick spot on the camera's running estimate (seen 48 times while driving): one still look before the grab
+13.31,APPROACH,0.542,-0.037,3.6,-0.044,"live look 1 (aimed look): block cube at (0.166, -0.011), base 0.007 m from the pick spot (lane edge: the arm reaches sideways) | cut off at the view's edge, no whole view yet: used"
+14.61,OBSTACLE,0.542,-0.037,3.6,-0.044,"OBSTACLE (114 x 23 mm): 114 x 23 mm at 0.05 m along the lane, -0.08 m across - not debris, the robot goes around it | the survey had counted it as debris: one block fewer to clear"
+14.61,PICK,0.542,-0.037,3.6,-0.044,"straight-down look: object 47 x 28 mm, 25 mm tall, at (0.161, -0.014) base_link (6 mm from the earlier estimate)"
+14.61,PICK,0.542,-0.037,3.6,-0.044,"block cube at (0.161, -0.014) base_link, z -0.042"
+14.61,PICK,0.542,-0.037,3.6,-0.044,"fingertips 6 mm above the floor (object 25 mm tall, from the straight-down look: 19 mm of it between the jaws, floor clearance 6 mm)"
+16.21,PICK,0.542,-0.037,3.6,-0.044,"wrist turned +34 deg to grip ACROSS the narrow side (long block) (servo 5 -> 643) | direction from the straight-down look (whole view, 47 mm) | cube side 27 deg, jaws close along 83 deg (base_link, TF), wrist axis sign +1, real-robot mirror +1, joint5 0.00 -> 0.60 rad"
+17.24,PICK,0.542,-0.037,3.6,-0.044,"grasp pose commanded [471, 261, 187, 300, 643] | sim [470, 262, 184, 298, 642] | sim - commanded [-1, 1, -3, -2, 0]"
+18.11,PICK,0.542,-0.037,3.6,-0.044,sim jaws stopped 27.0 mm apart (the close command asks for 19.4 mm): holding something 27 mm wide
+18.11,PLACE,0.542,-0.037,3.6,-0.044,"carrying the block cube to the pile outside the right line: beside the robot, 0.00 m back (robot -0.044 m off centre) | the held block will take 27 mm of the row (jaw gap; the camera said 28 mm)"
+23.18,PLACE,0.542,-0.037,3.6,-0.044,"arm home, then the camera turned to the drop location (89 deg to the right); wheels not moved yet: sim jaws stopped 27.0 mm apart (the close command asks for 19.4 mm): holding something 27 mm wide"
+23.18,PLACE,0.542,-0.037,3.6,-0.044,"bar (114 x 23 mm) beside the put-down slide: backing up 0.07 m along the lane first, then the slide (back: 0.07 m, ahead: none)"
+23.18,DETOUR,0.542,-0.037,3.6,-0.044,"DETOUR refused: body would leave the lane (obstacle 114 x 23 mm; going round on the left needs the robot centre at +0.13 m, lane limit 0.05 m)"
+39.28,ABORT,0.542,-0.037,3.6,-0.044,Ctrl+C
+39.31,MEMORY,0.542,-0.037,3.6,-0.044,"MEMORY: 6 pending / 0 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | end of the mission"
+39.31,MEMORY,0.542,-0.037,3.6,-0.044,skipped objects: none

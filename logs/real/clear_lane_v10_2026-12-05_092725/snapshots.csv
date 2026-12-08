@@ -1,0 +1,11 @@
+k,tag,frame_t,robot_odom_x,robot_odom_y,robot_odom_yaw_deg,cube_color,cube_R_x,cube_R_y,cube_z,cube_odom_x,cube_odom_y,base_err,note
+1,approach_moving,1795253253.907,0.4509,-0.0655,-30.9,block,0.5235,-0.0799,-0.0433,0.8601,-0.403,,arm moving: frame ignored
+2,approach,1795253253.907,0.4509,-0.0655,-30.9,block,,,-0.0433,0.8601,-0.403,,NOT seen (kept the last estimate)
+3,approach,1795253254.451,0.4803,-0.0909,-30.5,block,,,-0.0433,0.8601,-0.403,,NOT seen (kept the last estimate)
+4,approach_moving,1795253254.793,0.5037,-0.1109,-31.0,block,0.4708,-0.0999,-0.0412,0.8601,-0.403,,arm moving: frame ignored
+5,approach,1795253254.793,0.5037,-0.1109,-31.0,block,,,-0.0433,0.8601,-0.403,,NOT seen (kept the last estimate)
+6,approach_moving,1795253255.537,0.5546,-0.1543,-32.1,block,0.4161,-0.058,-0.0437,0.8601,-0.403,,arm moving: frame ignored
+7,approach,1795253255.537,0.5546,-0.1543,-32.1,block,,,-0.0433,0.8601,-0.403,,NOT seen (kept the last estimate)
+8,live,1795253257.576,0.6159,-0.2069,-32.2,block,0.3192,-0.0543,-0.0446,0.857,-0.423,0.1587,aimed look
+9,live,1795253261.387,0.7144,-0.3066,-33.2,block,0.1888,-0.0225,-0.0445,0.86,-0.4289,0.0256,aimed look
+10,live,1795253264.781,0.7242,-0.3226,-34.5,block,0.1829,-0.0104,-0.0445,0.869,-0.4349,0.0176,aimed look

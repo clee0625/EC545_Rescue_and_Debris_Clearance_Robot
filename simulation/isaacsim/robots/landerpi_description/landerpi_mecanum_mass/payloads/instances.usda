@@ -331,7 +331,9 @@ def Scope "Instances"
             apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
         )
         {
-            token physics:approximation = "convexHull"
+            # EC545 2026-12-08 (CJ): convex decomposition - one convex hull bridged the finger's step/chamfer (jaws)
+            # and the gap between the bracket's arms (gripper_link), so objects touched air.
+            token physics:approximation = "convexDecomposition"
             token purpose = "guide"
         }
     }
@@ -511,7 +513,9 @@ def Scope "Instances"
             apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
         )
         {
-            token physics:approximation = "convexHull"
+            # EC545 2026-12-08 (CJ): convex decomposition - one convex hull bridged the finger's step/chamfer (jaws)
+            # and the gap between the bracket's arms (gripper_link), so objects touched air.
+            token physics:approximation = "convexDecomposition"
             token purpose = "guide"
         }
     }
@@ -547,7 +551,9 @@ def Scope "Instances"
             apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
         )
         {
-            token physics:approximation = "convexHull"
+            # EC545 2026-12-08 (CJ): convex decomposition - one convex hull bridged the finger's step/chamfer (jaws)
+            # and the gap between the bracket's arms (gripper_link), so objects touched air.
+            token physics:approximation = "convexDecomposition"
             token purpose = "guide"
         }
     }
