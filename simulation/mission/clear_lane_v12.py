@@ -65,6 +65,16 @@ v11 is unchanged (SY and Mingjin tune it on the robot). Arena: build_arena_v4.py
      (d) sliding sideways keeps RESCUE_CLEAR only on the side the body slides toward (moving away is never blocked);
      (e) "PUSH not possible" counts as a push try (PUSH_TRIES -> pick aside);
      (f) PUSH_BEYOND 0.015 -> 0.025 m.
+  r5 (sim run clear_lane_v12_2026-12-08_133021: three pushes worked (frames 249, 252, 254), then the robot backed up and
+     picked up the 61 x 40 block: frames 255-256 show the cardboard tube lying ACROSS the lane centre in front of the
+     bumper; at 0.000 m across the tube AND the block were "in the way", the block only because it was a circle of
+     half its diagonal (36 mm across instead of its real 20 mm, lying along the lane), and as the nearer one it was
+     pushed - not possible - picked. Then a crash: the pick-aside's put-down cleared help_busy and the HELP call that
+     started the rescue was raised again):
+     (1) REAL EXTENT: each object keeps its long side's direction (block_find heading, odom) and its L x W from the
+         newest WHOLE view; the map box is its extent along / across the lane. Circle only when the direction is not
+         known. A cut-off view no longer moves a known object (its visible centre is not the object's centre).
+     (2) Once the rescue starts the HELP call counts as handled (event cleared, check_help off): no second HelpCalled.
 Below: the v11 description.
 
 clear_lane_v11.py - EC545 mission v11 (2026-12-07) = SY's clear_lane_v10_sy3.py, unchanged in behaviour
@@ -3097,7 +3107,7 @@ def check_help(n):
     """v9: called from every wait (Mission.wait) and every wheel-control loop. A HELP call that is not being handled
     yet ends whatever is running by raising HelpCalled - except during a put-down (help_busy), which finishes first."""
     ev = getattr(n, "help_evt", None)
-    if ev is not None and ev.is_set() and not getattr(n, "help_busy", False):
+    if ev is not None and ev.is_set() and not getattr(n, "help_busy", False) and not getattr(n, "rescue_on", False):
         raise HelpCalled()
 
 
@@ -3344,12 +3354,17 @@ def rescue_map_update(n, cubes, mark):
             d = math.hypot(e["o"][0] - o[0], e["o"][1] - o[1])
             if d < RESCUE_SAME and (best is None or d < best[0]):
                 best = (d, e)
+        hd = c.get("heading_out_deg")                         # r5 (1): the long side's direction (base_link, deg)
+        yaw_o = None if (hd is None or c.get("edge")) else S.wrap(n.yaw + math.radians(hd))
         if best is not None:
             e = best[1]
-            e.update(o=(float(o[0]), float(o[1])), r=max(e["r"], r), cz=float(c["pos"][2]))
+            if not c.get("edge"):                             # r5 (1): a whole view: newest position, size and direction
+                e.update(o=(float(o[0]), float(o[1])), r=r, cz=float(c["pos"][2]), L=L, W=W, yaw_o=yaw_o)
+            elif e.get("yaw_o") is None:                      # cut off: the centre seen is not the object's centre;
+                e.update(r=max(e["r"], r))                    # only a circle-only object grows
         else:
             e = dict(o=(float(o[0]), float(o[1])), r=r, cz=float(c["pos"][2]), why="block %.0f x %.0f mm" % (1000 * L, 1000 * W),
-                     pushes=0)
+                     pushes=0, L=L, W=W, yaw_o=yaw_o)
             n.rescue_map.append(e)
             mark("RESCUE", "object in the lane: %s at %.2f m along, %+.2f m across (%.2f m ahead of base_link)" % (
                 e["why"], a, l, c["pos"][0]))
@@ -3370,7 +3385,13 @@ def rescue_items(n):
     out = []
     for e in n.rescue_map:
         a, l = lane_coords(n, *e["o"])
-        out.append((a - e["r"], a + e["r"], l - e["r"], l + e["r"], e))
+        if e.get("yaw_o") is None:                            # direction unknown: a circle of half the diagonal
+            ha = hl = e["r"]
+        else:                                                 # r5 (1): its real extent along / across the lane
+            ph = e["yaw_o"] - n.lane_o[2]
+            ha = abs(0.5 * e["L"] * math.cos(ph)) + abs(0.5 * e["W"] * math.sin(ph))
+            hl = abs(0.5 * e["L"] * math.sin(ph)) + abs(0.5 * e["W"] * math.cos(ph))
+        out.append((a - ha, a + ha, l - hl, l + hl, e))
     for ob in getattr(n, "obstacles", []):
         (a1, l1), (a2, l2) = lane_coords(n, *ob["p1"]), lane_coords(n, *ob["p2"])
         out.append((min(a1, a2) - ob["r"], max(a1, a2) + ob["r"], min(l1, l2) - ob["r"], max(l1, l2) + ob["r"], ob))
@@ -3592,6 +3613,10 @@ def rescue_go(n, picker, mark):
         mark("RESCUE", "no cow position / no lane: no rescue drive")
         return False
     n.rescue_map, n.rescue_placed = [], []
+    n.rescue_on = True                                        # r5 (2): the HELP call is handled; a later one changes nothing
+    ev = getattr(n, "help_evt", None)
+    if ev is not None:
+        ev.clear()
     hd = getattr(n, "help_drop", None)                        # r4: the block the HELP response just dropped (it may lie
     if hd is not None:                                        # where the camera does not see it): known from the start
         n.rescue_map.append(dict(o=(float(hd[0][0]), float(hd[0][1])), r=max(0.015, hd[1] * 1.42), cz=-BASE_UP + 0.015,
@@ -3696,7 +3721,7 @@ def main():
     global V_MAX, V_CRUISE, V_SLOW, V_TRACK, V_MEMORY, VY_MAX, WZ_MAX, PARK_SEE, REAL, LINE_CHECK, TARGET_MIN
     LINE_CHECK = bool(a.linecheck)
     TARGET_MIN = a.target_min if a.target_min is not None else (1.0 if LDM.LANE_COLOR == "yellow" else 0.0)
-    print("v12 r4 (rescue, stage C: drive to the cow) on v11 (= SY's v10 sy3: object memory + one retry; v10: go around the bar) on v5b: lane lines %s | OPENBLAS_NUM_THREADS=%s | a line across the lane within %.1f m of the start is not the target%s" % (
+    print("v12 r5 (rescue, stage C: drive to the cow) on v11 (= SY's v10 sy3: object memory + one retry; v10: go around the bar) on v5b: lane lines %s | OPENBLAS_NUM_THREADS=%s | a line across the lane within %.1f m of the start is not the target%s" % (
         LDM.LANE_COLOR.upper(), os.environ.get("OPENBLAS_NUM_THREADS"), TARGET_MIN, "" if TARGET_MIN > 0 else " (off)"))
     cubes_auto = a.cubes is None and not a.park       # v7: no --cubes -> stop after the number the survey counts in the lane
     if a.cubes is None:                               # v5 r4: --park = clear every cube, then park in the target box
