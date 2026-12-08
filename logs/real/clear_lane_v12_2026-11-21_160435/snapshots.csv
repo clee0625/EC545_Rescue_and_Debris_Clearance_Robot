@@ -1,0 +1,41 @@
+k,tag,frame_t,robot_odom_x,robot_odom_y,robot_odom_yaw_deg,cube_color,cube_R_x,cube_R_y,cube_z,cube_odom_x,cube_odom_y,base_err,note
+1,survey,1795277081.97,0.4382,-0.2911,-58.2,block,,,,,,,survey look
+2,approach_moving,1795277085.03,0.4382,-0.2911,-58.4,block,0.5432,0.0338,-0.0433,0.7515,-0.7362,,arm moving: frame ignored
+3,approach,1795277085.03,0.4382,-0.2911,-58.4,block,,,-0.0432,0.7515,-0.7362,,NOT seen (kept the last estimate)
+4,approach,1795277085.369,0.458,-0.3176,-57.9,block,,,-0.0432,0.7515,-0.7362,,NOT seen (kept the last estimate)
+5,approach_moving,1795277085.702,0.4816,-0.3498,-57.6,block,0.4856,0.0308,-0.0429,0.7515,-0.7362,,arm moving: frame ignored
+6,approach,1795277085.702,0.4816,-0.3498,-57.6,block,,,-0.0432,0.7515,-0.7362,,NOT seen (kept the last estimate)
+7,approach_moving,1795277085.916,0.4968,-0.3705,-57.6,block,0.4613,0.0244,-0.043,0.7515,-0.7362,,arm moving: frame ignored
+8,approach,1795277085.916,0.4968,-0.3705,-57.6,block,,,-0.0432,0.7515,-0.7362,,NOT seen (kept the last estimate)
+9,approach_moving,1795277086.455,0.5351,-0.4227,-57.3,block,0.3789,0.012,-0.0436,0.7515,-0.7362,,arm moving: frame ignored
+10,approach,1795277086.455,0.5351,-0.4227,-57.3,block,,,-0.0432,0.7515,-0.7362,,NOT seen (kept the last estimate)
+11,live,1795277088.295,0.5792,-0.4827,-57.8,block,0.3073,0.0124,-0.0445,0.7535,-0.7361,0.1433,aimed look
+12,live,1795277093.115,0.6658,-0.5903,-59.2,block,0.1935,0.0099,-0.0444,0.7734,-0.7514,0.03,aimed look
+13,live,1795277095.967,0.6838,-0.6049,-59.0,block,0.1805,0.0105,-0.0444,0.7857,-0.7543,0.0169,aimed look
+14,down,1795277097.673,0.6838,-0.6049,-59.1,block,0.1628,0.0105,-0.0445,,,,straight-down look (full resolution)
+15,grab,1795277101.613,0.6838,-0.6049,-59.1,block,0.1628,0.0106,-0.0445,0.7764,-0.7392,,"arm at grasp pose; commanded [521, 274, 195, 288, 818] real [516.0, 266.0, 191.0, 283.0, 814.0]"
+16,help,1795277109.488,0.6838,-0.6049,-59.4,cow,,,,,,,HELP look: cow NOT seen
+17,rescue,1795277112.081,0.6838,-0.6049,-59.5,,,,,,,,at the side lane's entrance
+18,rescue,1795277115.474,0.7634,-0.7803,-58.8,,,,,,,,at the side lane's entrance
+19,push_check,1795277125.192,0.8352,-0.8706,-59.1,,,,,1.0382,-0.9505,,after push 1 of block 27 x 27 mm
+20,rescue,1795277127.434,0.8352,-0.8706,-59.3,,,,,,,,at the side lane's entrance
+21,rescue,1795277130.76,0.9211,-1.04,-60.8,,,,,,,,at the side lane's entrance
+22,push_check,1795277141.705,0.9508,-1.1926,-61.2,,,,,0.9514,-1.3918,,after push 1 of block 52 x 27 mm
+23,rescue,1795277144.022,0.9508,-1.1926,-61.3,,,,,,,,at the side lane's entrance
+24,push_check,1795277154.957,1.0348,-1.1614,-59.5,,,,,1.218,-1.2532,,after push 1 of block 44 x 44 mm
+25,rescue,1795277157.263,1.0348,-1.1614,-59.6,,,,,,,,at the side lane's entrance
+26,rescue,1795277162.631,1.1152,-1.3393,-61.5,,,,,,,,at the side lane's entrance
+27,push_check,1795277172.286,1.0757,-1.3619,-60.7,,,,,1.0662,-1.553,,after push 1 of block 41 x 16 mm
+28,rescue,1795277174.595,1.0757,-1.3619,-60.9,,,,,,,,at the side lane's entrance
+29,push_check,1795277185.4,1.1155,-1.3385,-61.4,,,,,1.3,-1.4286,,after push 1 of block 55 x 11 mm
+30,rescue,1795277187.708,1.1155,-1.3385,-61.6,,,,,,,,at the side lane's entrance
+31,rescue,1795277190.574,1.2013,-1.5093,-62.0,,,,,,,,at the side lane's entrance
+32,rescue,1795277193.358,1.2495,-1.6111,-61.7,,,,,,,,at the side lane's entrance
+33,rescue,1795277197.362,1.2496,-1.6111,-150.5,,,,,,,,at the cow
+34,push_check,1795277209.452,1.1594,-1.718,-151.4,,,,,1.0551,-1.8809,,after push 1 of block 35 x 28 mm
+35,rescue,1795277211.833,1.1594,-1.718,-151.5,,,,,,,,at the cow
+36,push_check,1795277222.237,1.0175,-1.7851,-151.3,,,,,0.9137,-1.9487,,after push 1 of block 55 x 27 mm
+37,rescue,1795277225.013,1.0175,-1.7851,-151.4,,,,,,,,at the cow
+38,rescue,1795277228.217,0.8315,-1.8421,-151.4,,,,,,,,at the cow
+39,rescue,1795277230.187,0.7636,-1.8794,-150.4,,,,,,,,at the cow
+40,cow_look,1795277233.176,0.7636,-1.8794,-150.4,cow,,,,,,,close look at the cow
