@@ -1558,8 +1558,8 @@ def sy_relocate(n, e, mark, why):
 
 def sy_back(n, e, mark):
     """SY (A): an object behind / beside the robot (less than MEM_SEE_X ahead): drive back along the lane CENTRE (drive()
-    keeps the goal inside the lane band) until it lies MEM_BACK_X ahead. False (no motion) if another remembered
-    object (open or skipped) lies in the band the body sweeps on the way."""
+    keeps the goal inside the lane band) until it lies MEM_BACK_X ahead. By default, refuse motion if another
+    remembered object (open or skipped) lies in the band the body sweeps on the way."""
     R = P.to_robot(n, e["o"])
     if R[0] >= MEM_SEE_X:
         return True
@@ -1568,16 +1568,18 @@ def sy_back(n, e, mark):
     ae, _ = mem_lane(n, e)
     ar, lr = lane_coords(n, *n.pos)
     ga = ae - MEM_BACK_X
-    lo_a, hi_a = min(ga, ar) - BODY_BACK - MEM_SWEEP, max(ga, ar) + P.FRONT + MEM_SWEEP
-    lo_c, hi_c = min(lr, 0.0) - HALF_W - MEM_SWEEP, max(lr, 0.0) + HALF_W + MEM_SWEEP
-    for q in mem_list(n):
-        if q is e or q["status"] not in ("pending", "retry1", "skipped"):
-            continue
-        qa, qc = mem_lane(n, q)
-        if lo_a < qa < hi_a and lo_c < qc < hi_c:
-            mark("MEMORY", "back-drive refused for object %d: object %d at (%.2f, %+.2f) lies in the path of the body" % (
-                e["id"], q["id"], qa, qc))
-            return False
+    # Temporary experiment: omit --ignore-reverse-blocks to restore the remembered-block check.
+    if not getattr(n, "ignore_reverse_blocks", False):
+        lo_a, hi_a = min(ga, ar) - BODY_BACK - MEM_SWEEP, max(ga, ar) + P.FRONT + MEM_SWEEP
+        lo_c, hi_c = min(lr, 0.0) - HALF_W - MEM_SWEEP, max(lr, 0.0) + HALF_W + MEM_SWEEP
+        for q in mem_list(n):
+            if q is e or q["status"] not in ("pending", "retry1", "skipped"):
+                continue
+            qa, qc = mem_lane(n, q)
+            if lo_a < qa < hi_a and lo_c < qc < hi_c:
+                mark("MEMORY", "back-drive refused for object %d: object %d at (%.2f, %+.2f) lies in the path of the body" % (
+                    e["id"], q["id"], qa, qc))
+                return False
     gx, gy = lane_to_odom(n, ga, 0.0)
     mark("MEMORY", "object %d is %.2f m ahead of base_link (behind / beside the robot): driving back %.2f m along the lane "
          "centre first" % (e["id"], R[0], ar - ga))
@@ -3285,6 +3287,8 @@ def main():
     ap.add_argument("--drop-out", type=float, default=None, help="SY: m from the line centre to the drop spot before the PLACE_SHIFT slide (default %.3f; 0.030 .. 0.100)" % DROP_OUT)
     ap.add_argument("--no-memory", action="store_true", help="SY (TASK_231): no object memory / retry / camera-first "
                     "(sy2 behaviour: targets from the current frame only)")
+    ap.add_argument("--ignore-reverse-blocks", action="store_true",
+                    help="temporarily bypass the remembered-block check when backing up to a target")
     ap.add_argument("--square-tol", type=float, default=None, help="SY: m; a turned grip within this of the first width "
                     "is kept as a roughly square object (default %.3f; 0 .. 0.015)" % SQUARE_TOL)
     ap.add_argument("--wide-mm", type=float, default=None, help="SY: mm; a first touch wider than this = gripped along the "
@@ -3342,6 +3346,7 @@ def main():
     else:
         rclpy.init()   # Ctrl+C -> KeyboardInterrupt, ROS stays up so
     n = Mission()                                                # the zero-speed stop below still gets out
+    n.ignore_reverse_blocks = a.ignore_reverse_blocks
     n.help_evt, n.help_busy, n.holding, n.help_t = threading.Event(), False, False, 0.0   # v9
     n.obstacles, n.survey_lane_o, n.goal_minus = [], [], 0      # v10
     BF.SIZE_MAX = max(BF.SIZE_MAX, OBST_SIZE_MAX)                # v10: a long bar must still be seen
@@ -3358,6 +3363,8 @@ def main():
     print("object memory: %s (retry once per object, camera first; merge %.0f mm; gone if unseen in view within %.2f m) | "
           "detour that would take the body outside the line: refused (stop)" % (
               "ON" if SY_MEM else "OFF (--no-memory)", 1000 * MEM_MERGE, MEM_GONE_R))
+    if SY_MEM and n.ignore_reverse_blocks:
+        print("Reverse-path check for remembered blocks disabled (--ignore-reverse-blocks).")
     print("re-grip: turn when the first touch is wider than %.0f mm; a turned grip within %.0f mm of the first is kept "
           "(roughly square)" % (WIDE_MM, 1000 * SQUARE_TOL))
     print("put-down: the base slides %.3f m further toward the line (body %.3f m inside the tape), drop spot %.3f m beyond "
