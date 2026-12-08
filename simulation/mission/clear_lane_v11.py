@@ -81,6 +81,18 @@ sy3 = v10 r15 + SY's edits, each marked "SY" in the code (see sy_work/README.md 
          sim arm tracks its commands within 1-3 pulses (run 000028: sim - commanded [-1, 1, -3, -2, 0]), so the 6 mm
          floor clearance was really ~2 mm. Every IK target is now raised TIP_Z_CORR (also the put-downs). The real
          arm is built like the URDF, so this applies there too; J2_OFFSET (servo 2 sag) is a separate correction.
+  r6 (2026-12-08, sim run 000950: 7/7 cleared; CJ: the octagon went "too far in", the lying tube (6th) was "perfect"
+     - both 24 mm in): corrected jaw numbers from the sim's COLLISION shapes (convex hulls of the robot model's
+     meshes): the gripper bracket reaches between the jaws 29 mm above the fingertips (guide rod 30 mm; r4's "32 mm"
+     came from the visible mesh only); the last ~6 mm of the tip is chamfered.
+     ROUND vs FLAT top (CJ: "dividing rounded objects vs flat"), from the straight-down look's depth: the top's height
+     across the object's short side, 8 bins (90th percentile each), outer 2+2 bins / middle 2. Run 000950: all six
+     flat-topped objects 1.00 (25 25 25 25 25 25 25 25 mm ...), the lying tube 0.87 (40 44 48 48 48 48 44 40 mm).
+     ROUND_RATIO 0.93 between them.
+       flat  (or no straight-down look): fingertips GRIP_DEPTH_MAX 24 -> 18 mm below the top (CJ: "try 18 mm ... move
+             to 15" if still too deep): 12 mm of flat jaw on it, 11 mm free below the bracket.
+       round: fingertips ROUND_BELOW under its middle (the widest line), at most GRIP_DEPTH_ROUND (24 mm, 5 mm free
+             below the bracket) below the top -> the 49 mm tube keeps run 000950's grip (tips 24 mm up).
 
 Below: the v10 description (r1-r15), unchanged.
 
@@ -480,7 +492,7 @@ import survey_lidar as S   # noqa: E402
 import park_table as P     # noqa: E402
 import pick as PK          # noqa: E402
 import gaze as G           # noqa: E402
-from estimate import estimate                                      # noqa: E402
+from estimate import estimate, depth_m, floor_plane               # noqa: E402  (r6: depth_m, floor_plane)
 from block_find import find_blocks                                 # noqa: E402  (v7)
 import block_find as BF                                            # noqa: E402  (v10)
 from cow_find import find_cow                                      # noqa: E402  (v10 r8)
@@ -547,7 +559,10 @@ CONTACT_DT = 0.15    # s per step (v10 r3; v7: 0.25)
 PRESS_LAG = 20.0     # pulses, v10 r5 (r3: 12): the SETTLED servo this far below its hold command = the jaws press on the block
 SETTLE_GAP, SETTLE_TOL, SETTLE_TRIES = 0.15, 2.0, 5   # v10 r5: s between two gripper readings, pulses = "stopped", tries
 GRASP_TIP_MIN = 0.006  # m, v10 r5: the fingertips aim at least this high above the floor at the grab (v11 r4: 0.012 -> 0.006)
-GRIP_DEPTH_MAX = 0.024 # m, v11 r4 (1): fingertips at most this far below the object's top (jaw tip -> guide rod 32 mm; 8 kept)
+GRIP_DEPTH_MAX = 0.018 # m, v11 r4 (1): fingertips at most this far below the object's top (r6: 0.024 -> 0.018; palm 29 mm in)
+GRIP_DEPTH_ROUND = 0.024 # m, v11 r6: the same for a ROUND top (lying tube): its widest line is at half its height
+ROUND_BELOW = 0.002    # m, v11 r6: round top -> fingertips this far below its middle (when the depth limit allows)
+ROUND_RATIO = 0.93     # v11 r6: top height at the edges / in the middle below this = round (run 000950: flat 1.00, tube 0.87)
 TIP_Z_CORR = 0.0043   # m, v11 r5 (3): IK targets raised this much (DH tool point 4.0-4.5 mm above the URDF fingertips)
 BODY_SELF_MARGIN = 0.02 # m, v11 r5 (2): a detection this close to / inside the robot's outline is the robot itself
 BAR_SIDE_MARGIN = 0.02 # m, v11 r4 (3): free floor kept between the body and a bar at the pick spot / on the way to it
@@ -1867,6 +1882,35 @@ def wrist_step(attempt, wide, widths):
     return "back"
 
 
+def top_profile(depth, K, T, enc, c):
+    """v11 r6: the object's top height across its short side, 8 bins over its middle 70 % along the long side (90th
+    percentile of the height above the fitted floor in each bin) -> (edges / middle ratio, the 8 heights in m) or
+    (None, None). c: a block_find detection (pos_b, heading_deg, length, width in base_footprint)."""
+    z = depth_m(depth, enc)
+    v, u = np.nonzero(np.isfinite(z) & (z > BF.MIN_RANGE) & (z < BF.MAX_RANGE))
+    zz = z[v, u]
+    pb = np.stack([(u - K[0, 2]) * zz / K[0, 0], (v - K[1, 2]) * zz / K[1, 1], zz], 1) @ T[:3, :3].T + T[:3, 3]
+    pl = floor_plane(pb)
+    if pl is None:
+        return None, None
+    h = pb @ pl[0] + pl[1]
+    a = math.radians(c["heading_deg"])
+    rel = pb[:, :2] - np.array(c["pos_b"][:2])
+    s_l, s_w = rel @ np.array([math.cos(a), math.sin(a)]), rel @ np.array([-math.sin(a), math.cos(a)])
+    L, W = c["length"], c["width"]
+    m = (np.abs(s_l) < 0.35 * L) & (np.abs(s_w) < 0.5 * W) & (h > BF.H_MIN)
+    edges = np.linspace(-0.5 * W, 0.5 * W, 9)
+    prof = []
+    for i in range(8):
+        mm = m & (s_w >= edges[i]) & (s_w < edges[i + 1])
+        prof.append(float(np.percentile(h[mm], 90)) if mm.sum() > 5 else float("nan"))
+    prof = np.array(prof)
+    mid = np.nanmean(prof[3:5])
+    if not np.isfinite(mid) or mid <= 0:
+        return None, None
+    return float(np.nanmean(prof[[0, 1, 6, 7]]) / mid), prof
+
+
 def down_look(n, picker, cube_o, mark):
     """v11 r4 (2): camera straight above the object (DOWN_POSES), one still look, block_find at full resolution.
     Returns dict(o, cz, height, length, width, yaw_o, long) of the object seen WHOLE there, or None."""
@@ -1921,11 +1965,16 @@ def down_look(n, picker, cube_o, mark):
             1000 * c["length"], 1000 * c["width"]))
         return None
     o = to_odom_at(pose, c["pos"][:2])
+    ratio, prof = top_profile(img_to_np(dmsg), K, T, dmsg.encoding, c)   # r6: round or flat top
     out = dict(o=(float(o[0]), float(o[1])), cz=float(c["pos"][2]), height=float(c.get("height") or 2 * (c["pos"][2] + BASE_UP)),
                length=float(c["length"]), width=float(c["width"]), long=bool(c.get("heading_ok")),
-               yaw_o=None if c.get("heading_out_deg") is None else c["heading_out_deg"] + math.degrees(pose[2]))
+               yaw_o=None if c.get("heading_out_deg") is None else c["heading_out_deg"] + math.degrees(pose[2]),
+               round=ratio is not None and ratio < ROUND_RATIO)
     mark("PICK", "straight-down look: object %.0f x %.0f mm, %.0f mm tall, at (%.3f, %+.3f) base_link (%.0f mm from the "
-         "earlier estimate)" % (1000 * out["length"], 1000 * out["width"], 1000 * out["height"], c["pos"][0], c["pos"][1], 1000 * d))
+         "earlier estimate) | top %s (edges at %s of the middle height; across the short side %s mm)" % (
+             1000 * out["length"], 1000 * out["width"], 1000 * out["height"], c["pos"][0], c["pos"][1], 1000 * d,
+             "ROUND" if out["round"] else "flat", "?" if ratio is None else "%.0f %%" % (100 * ratio),
+             "?" if prof is None else " ".join("-" if not np.isfinite(x) else "%.0f" % (1000 * x) for x in prof)))
     return out
 
 
@@ -2076,10 +2125,10 @@ def track_pick(n, picker, color, cube_o, cz, mark):
                 color, left, FINAL_LOOKS))
             n.sy_fail = "base not at the pick spot"           # SY (TASK_231 B)
             return None, cz
-        down_dir, height = None, None
+        down_dir, height, rnd = None, None, False
         dl = down_look(n, picker, cube_o, mark)               # v11 r4 (2): straight-down look, full resolution
         if dl is not None:
-            cube_o, cz, height = dl["o"], dl["cz"], dl["height"]
+            cube_o, cz, height, rnd = dl["o"], dl["cz"], dl["height"], dl["round"]
             if dl["yaw_o"] is not None:
                 down_dir = (dl["length"], "the straight-down look", dl["yaw_o"], dl["long"], (dl["length"], dl["width"], dl["long"]))
         if getattr(n, "pick_shift", None):                    # v11 r4 (3)
@@ -2092,15 +2141,24 @@ def track_pick(n, picker, color, cube_o, cz, mark):
         ax = [cube_R[0] - G.AX, cube_R[1], cz + G.ZOFF]
         top_h = height if height is not None else 2.0 * (cz + BASE_UP)   # v11 r4 (1): top above the floor (centre = top / 2)
         floor_ax = -BASE_UP + G.ZOFF
-        tip_lo, tip_top = floor_ax + GRASP_TIP_MIN, floor_ax + top_h - GRIP_DEPTH_MAX
-        grasp = [ax[0], ax[1], max(ax[2] - PK.GRASP_BELOW, tip_lo, tip_top)]   # v10 r5 floor clearance; r4: depth limit
+        tip_lo = floor_ax + GRASP_TIP_MIN
+        if rnd:                                               # v11 r6: round top -> at its widest line (the middle)
+            tip_top = floor_ax + top_h - GRIP_DEPTH_ROUND
+            tip_c = floor_ax + top_h / 2.0 - ROUND_BELOW
+            grasp = [ax[0], ax[1], max(tip_c, tip_lo, tip_top)]
+            why_t = ("limited to %.0f mm below the top" % (1000 * GRIP_DEPTH_ROUND) if grasp[2] == tip_top and tip_top > tip_c
+                     else "floor clearance %.0f mm" % (1000 * GRASP_TIP_MIN) if grasp[2] == tip_lo and tip_lo > tip_c
+                     else "%.0f mm below its middle" % (1000 * ROUND_BELOW))
+        else:
+            tip_top = floor_ax + top_h - GRIP_DEPTH_MAX
+            grasp = [ax[0], ax[1], max(ax[2] - PK.GRASP_BELOW, tip_lo, tip_top)]   # v10 r5 floor clearance; r4: depth limit
+            why_t = ("limited to %.0f mm below the top" % (1000 * GRIP_DEPTH_MAX) if grasp[2] == tip_top and tip_top > ax[2] - PK.GRASP_BELOW
+                     else "floor clearance %.0f mm" % (1000 * GRASP_TIP_MIN) if grasp[2] == tip_lo and tip_lo > ax[2] - PK.GRASP_BELOW
+                     else "%.0f mm below the centre" % (1000 * PK.GRASP_BELOW))
         n.grasp_tip_z = grasp[2] - G.ZOFF                  # v10 r5: fingertip height (base_link) the block was gripped at
-        mark("PICK", "fingertips %.0f mm above the floor (object %.0f mm tall%s: %.0f mm of it between the jaws, %s)" % (
-            1000 * (grasp[2] - floor_ax), 1000 * top_h, ", from the straight-down look" if height is not None else "",
-            1000 * (top_h - (grasp[2] - floor_ax)),
-            "limited to %.0f mm below the top" % (1000 * GRIP_DEPTH_MAX) if grasp[2] == tip_top and tip_top > ax[2] - PK.GRASP_BELOW
-            else "floor clearance %.0f mm" % (1000 * GRASP_TIP_MIN) if grasp[2] == tip_lo and tip_lo > ax[2] - PK.GRASP_BELOW
-            else "%.0f mm below the centre" % (1000 * PK.GRASP_BELOW)))
+        mark("PICK", "fingertips %.0f mm above the floor (%s object %.0f mm tall%s: %.0f mm of it between the jaws, %s)" % (
+            1000 * (grasp[2] - floor_ax), "ROUND" if rnd else "flat", 1000 * top_h,
+            ", from the straight-down look" if height is not None else "", 1000 * (top_h - (grasp[2] - floor_ax)), why_t))
         sy_kind = getattr(n, "sy_retry", None)                # SY (TASK_231 B): this pick is the object's ONE retry
         if retry_dz(sy_kind):
             grasp[2] += retry_dz(sy_kind)
