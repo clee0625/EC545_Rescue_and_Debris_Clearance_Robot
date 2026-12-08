@@ -98,6 +98,20 @@ sy3 = v10 r15 + SY's edits, each marked "SY" in the code (see sy_work/README.md 
      004619 (23.2 vs 28, 27.2 vs 32, 40.3 vs 45, 25.2 vs 30, 25.2 vs 30, 44.3 vs 49, 31.3 vs 36 mm): the hulls had
      padded each jaw face by ~2.4 mm. JAW_OPEN_GAP 0.049 -> 0.05375 so the sim widths read true again (the "something
      held" test compares two readings of the same formula and is unchanged). Sim only.
+  r8 (2026-12-08, first real run of v11, clear_lane_v11_2026-11-21_121311 by the Pi's clock: the yellow block was
+     between the jaws but "NO contact up to 450 ... real 448"; the new
+     80/20 bar reads 196-199 mm):
+     (1) CONTACT_LIMIT 450 -> 560. By the 11/16 calibration (385 = 30 mm, 5.6 pulses/mm) 450 still leaves the jaws
+         ~18.4 mm apart, and the straight-down look measured that object 17 mm across: the jaws could not reach it.
+         560 is ~0 mm (inside the 200-700 gripper range). The limit only matters while nothing is touched: the hold
+         stays first touch + CONTACT_SQUEEZE, raised by the press check only until the jaws press.
+     (2) FAST PRE-CLOSE to the straight-down look's width + PRE_MARGIN (first close of a grab only): one move to
+         CONTACT_REF + (30 - width_mm - PRE_MARGIN) x CONTACT_PER_MM (never below CONTACT_PRE), then the fine steps.
+         30 mm block: 275 -> 357 in one move, ~3 steps after. A wider object than measured stops the jaws in that move;
+         that case was already detected after the pre-close. No straight-down width (or a re-grip) -> CONTACT_PRE.
+     (3) CONTACT_STEP 12 -> 16 pulses, CONTACT_DT 0.15 -> 0.10 s.
+     (4) OBST_SIZE_MAX 0.20 -> 0.30 m: the 80/20 piece (~197 x 25 mm from photo next to the 3 cm cube) read
+         196-199 mm, right at the old cut-off, above which a detection is dropped unseen.
 
 Below: the v10 description (r1-r15), unchanged.
 
@@ -548,14 +562,15 @@ BAR_NEAR = 0.20      # m, v11 r3: an object this close to a remembered bar's axi
                      # the block or within one body width of the put-down slide)
 BAR_BACK_MAX = 0.40  # m, v11 r3: the put-down moves at most this far along the lane (back or ahead) to clear a bar (choice)
 PLACE_SPACING = 0.06 # m, v11 r3: a moved put-down keeps its drop spot this far along the lane from an earlier one (agreed)
-OBST_SIZE_MAX = 0.20 # m, v10: block_find.SIZE_MAX (0.12) raised to this, so a long bar is still seen
+OBST_SIZE_MAX = 0.30 # m, v10: block_find.SIZE_MAX (0.12) raised to this, so a long bar is still seen (v11 r8: 0.20 -> 0.30)
 GATHER_BACK = 0.10   # m, v7 r2: the gather spot lies this far BEFORE the first block in the lane (choice)
 CONTACT_PRE = 275.0  # v10 r3: one fast move to here first (jaws ~49 mm apart; the 11/16 calibration: 30 mm cube touches
                      # at ~385, ~5.6 pulses per mm; real contacts seen 2026-12-05: 305, 319, 367)
 CONTACT_PRE_DT = 0.3 # s for that move
-CONTACT_STEP = 12.0  # pulses per step of the contact close (v10 r3: 12, a too-early contact is fixed by the press check;
+CONTACT_STEP = 16.0  # (v11 r8: 12 -> 16) pulses per step of the contact close (v10 r3: 12, a too-early contact is fixed by the press check;
                      # v7: 8, egg runs)
-CONTACT_DT = 0.15    # s per step (v10 r3; v7: 0.25)
+CONTACT_DT = 0.10    # s per step (v11 r8: 0.15 -> 0.10; v10 r3; v7: 0.25)
+PRE_MARGIN = 5.0     # mm, v11 r8 (2): the fast pre-close stops this much wider than the straight-down look's width
 PRESS_LAG = 20.0     # pulses, v10 r5 (r3: 12): the SETTLED servo this far below its hold command = the jaws press on the block
 SETTLE_GAP, SETTLE_TOL, SETTLE_TRIES = 0.15, 2.0, 5   # v10 r5: s between two gripper readings, pulses = "stopped", tries
 GRASP_TIP_MIN = 0.006  # m, v10 r5: the fingertips aim at least this high above the floor at the grab (v11 r4: 0.012 -> 0.006)
@@ -588,7 +603,7 @@ J2_OFFSET = 8            # pulses, v10 r13, --real: added to servo 2 at the gras
                          # below its command at every grab = fingertips 4-5 mm lower and ~8 mm nearer than commanded, gaze.py
                          # model; +10 pulses = about +5 mm up, +6 mm forward). --j2-offset N
 SQUEEZE_MAX = 45.0       # pulses, v10 r7: highest --squeeze (choice; the press check may still add PRESS_STEPs, up to CONTACT_LIMIT)
-CONTACT_LIMIT = 450.0    # v10 r5 (v7: 420, when 420 was a FIXED close that overshot and heated on the 30 mm cube, 2026-11-16):
+CONTACT_LIMIT = 560.0    # v11 r8: 450 -> 560 (~0 mm apart; 450 = ~18.4 mm). v10 r5 (v7: 420, when 420 was a FIXED close that overshot and heated on the 30 mm cube, 2026-11-16):
                          # the contact close is never commanded past this; its squeeze is capped by the press rule
 GRIP_OPEN = 150
 REAL_J1_MAX = 869    # v9 r5, --real: turntable (servo 1) pulse limit for camera aims; 869 = left side pose checked 2026-11-20
@@ -1823,7 +1838,12 @@ def close_to_contact(n, picker):
             gp0 = gp1
         return gp0, gt0
     n.grip_hold, n.grip_note, n.grip_contact = None, "", None
-    cmd = min(CONTACT_PRE, CONTACT_LIMIT)
+    ew, n.expect_w = getattr(n, "expect_w", None), None       # v11 r8 (2): the straight-down width, first close only
+    cmd = CONTACT_PRE
+    if ew is not None:
+        cmd = max(CONTACT_PRE, min(CONTACT_LIMIT - CONTACT_STEP, CONTACT_REF + (30.0 - 1000.0 * ew - PRE_MARGIN) * CONTACT_PER_MM))
+    n.grip_pre = (cmd, ew)
+    cmd = min(cmd, CONTACT_LIMIT)
     picker.send(None, cmd, CONTACT_PRE_DT)                    # fast: nothing that fits touches before this
     gp, gt = read()
     if gp is None:
@@ -1986,6 +2006,7 @@ def track_pick(n, picker, color, cube_o, cz, mark):
     t0, t_aim, seen_stamp, phase, seen_n, cube_yaw_o = time.monotonic(), -1e9, None, "track", 0, None
     t_seen, closing = -1e9, False                             # v7 r5: frame time of the last sighting; driving on past FINAL_DIST
     n.pick_shift = None                                       # v11 r4 (3)
+    n.expect_w = None                                         # v11 r8 (2)
     cube_long = False                                         # v7: long block (from the last still look)
     trk_whole = []                                            # v11 r2: the last TRACK_WHOLE_N whole views while driving in
     aim_end = -1.0                                            # v4: frames before this time (node clock) are not used
@@ -2129,6 +2150,7 @@ def track_pick(n, picker, color, cube_o, cz, mark):
         dl = down_look(n, picker, cube_o, mark)               # v11 r4 (2): straight-down look, full resolution
         if dl is not None:
             cube_o, cz, height, rnd = dl["o"], dl["cz"], dl["height"], dl["round"]
+            n.expect_w = dl["width"]                          # v11 r8 (2): the fast pre-close goes to this + PRE_MARGIN
             if dl["yaw_o"] is not None:
                 down_dir = (dl["length"], "the straight-down look", dl["yaw_o"], dl["long"], (dl["length"], dl["width"], dl["long"]))
         if getattr(n, "pick_shift", None):                    # v11 r4 (3)
@@ -2241,10 +2263,12 @@ def track_pick(n, picker, color, cube_o, cz, mark):
             n.grip_hold, n.grip_contact = None, None
             if getattr(n, "reader", None) is not None:            # v7 (real robot): close until the jaws touch the block
                 has, gp, gt, hold = close_to_contact(n, picker)
-                mark("PICK", "contact close: %s | real %s | hold command %s | temperature %s C" % (
+                gpre = getattr(n, "grip_pre", None) or (CONTACT_PRE, None)
+                mark("PICK", "contact close: %s | real %s | hold command %s | temperature %s C | fast pre-close to %d%s" % (
                     ("jaws on the block (%s)" % n.grip_note) if has else (
                         "NO contact up to %d: nothing in the jaws%s" % (CONTACT_LIMIT, " (%s)" % n.grip_note if n.grip_note else "")) if has is False
-                    else "no servo reading, fixed close %d instead" % PK.GRIP_CLOSE, gp, None if hold is None else int(hold), gt))
+                    else "no servo reading, fixed close %d instead" % PK.GRIP_CLOSE, gp, None if hold is None else int(hold), gt,
+                    gpre[0], " (the straight-down look's %.0f mm + %.0f)" % (1000 * gpre[1], PRE_MARGIN) if gpre[1] is not None else ""))
                 if has is None:
                     picker.send(None, PK.GRIP_CLOSE, PK.T_CLOSE)
                     has, gp, gt = holding(n)
