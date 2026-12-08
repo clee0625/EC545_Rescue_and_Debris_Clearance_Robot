@@ -67,6 +67,20 @@ sy3 = v10 r15 + SY's edits, each marked "SY" in the code (see sy_work/README.md 
          read-back in the existing blocked-arm check (servo 2 held up >= BLOCK_D2 / servo 4 below >= BLOCK_D4 -> lift,
          no close, back to LOOK), and every grasp logs commanded / sim / difference. A pose the arm REACHES by lifting
          the robot (the tube case) does not show in the joint angles: (1) is what prevents that.
+  r5 (2026-12-08, sim run clear_lane_v11_2026-12-08_000028: the 1st grab hit the floor; the robot then sat in a
+     refused detour beside a second "bar" that was its own front):
+     (1) The straight-down look took a normal still look, which also registers obstacles, changes the survey count
+         and stores the lane. Frame 237_down showed the robot's front bumper at the bottom of the view; block_find saw
+         it as 114 x 23 x 42 mm at x 0.107 m (the front is at 0.109) -> registered as a bar where the robot stood. Now the
+         look takes its frame directly (no lane / obstacle / memory / cow side effects) and ignores detections inside
+         the robot's outline. Its measurement of the block was exact: 47 x 28 x 25 mm at (0.161, -0.014); truth
+         47 x 28 x 25 at (0.1606, -0.0143).
+     (2) Obstacle registration (every look) ignores detections inside the robot's outline (+ BODY_SELF_MARGIN).
+     (3) TIP_Z_CORR: Hiwonder's DH model (the IK; transform.py) puts the tool point 4.0-4.5 mm ABOVE the fingertips
+         of the robot model (URDF joints of physics.usda + the jaw meshes), at all 6 grasp poses of run 233006. The
+         sim arm tracks its commands within 1-3 pulses (run 000028: sim - commanded [-1, 1, -3, -2, 0]), so the 6 mm
+         floor clearance was really ~2 mm. Every IK target is now raised TIP_Z_CORR (also the put-downs). The real
+         arm is built like the URDF, so this applies there too; J2_OFFSET (servo 2 sag) is a separate correction.
 
 Below: the v10 description (r1-r15), unchanged.
 
@@ -534,6 +548,8 @@ PRESS_LAG = 20.0     # pulses, v10 r5 (r3: 12): the SETTLED servo this far below
 SETTLE_GAP, SETTLE_TOL, SETTLE_TRIES = 0.15, 2.0, 5   # v10 r5: s between two gripper readings, pulses = "stopped", tries
 GRASP_TIP_MIN = 0.006  # m, v10 r5: the fingertips aim at least this high above the floor at the grab (v11 r4: 0.012 -> 0.006)
 GRIP_DEPTH_MAX = 0.024 # m, v11 r4 (1): fingertips at most this far below the object's top (jaw tip -> guide rod 32 mm; 8 kept)
+TIP_Z_CORR = 0.0043   # m, v11 r5 (3): IK targets raised this much (DH tool point 4.0-4.5 mm above the URDF fingertips)
+BODY_SELF_MARGIN = 0.02 # m, v11 r5 (2): a detection this close to / inside the robot's outline is the robot itself
 BAR_SIDE_MARGIN = 0.02 # m, v11 r4 (3): free floor kept between the body and a bar at the pick spot / on the way to it
 # v11 r4 (2): straight-down camera poses (servos 2, 3, 4) by distance (m) of the object from the turntable axis; servo 1
 # turns to its bearing. Searched offline with gaze.py (cam_pose / tip_pos) for a 40 mm top; checked at 25 and 50 mm.
@@ -1027,6 +1043,17 @@ def add_obstacle(n, c_o, length, width, head_o_deg, why):
     return True
 
 
+def ik_tip(picker, p, *a):
+    """v11 r5 (3): picker.ik for a FINGERTIP target: the DH tool point the IK solves for lies TIP_Z_CORR above the
+    fingertips of the robot model, so the target is raised by that much"""
+    return picker.ik([p[0], p[1], p[2] + TIP_Z_CORR], *a)
+
+
+def on_body(pos_R, margin):
+    """v11 r5 (2): is the base_link point inside the robot's outline grown by margin?"""
+    return -BODY_BACK - margin < pos_R[0] < P.FRONT + margin and abs(pos_R[1]) < HALF_W + margin
+
+
 def obst_box(n, ob, margin=None):
     """v11 r3: the box (a_lo, a_hi, l_lo, l_hi) in lane coordinates the robot CENTRE must stay out of for obstacle ob:
     the obstacle grown by the robot's outline + OBST_MARGIN (the same box detour_goal uses); r4: or + `margin`"""
@@ -1089,6 +1116,8 @@ def sort_obstacles(n, cubes, pose):
         return cubes
     keep = []
     for c in cubes:
+        if on_body(c["pos"], BODY_SELF_MARGIN):            # v11 r5 (2): the robot's own front / jaws, not an object
+            continue
         o = to_odom_at(pose, c["pos"][:2])
         bar = c["length"] >= OBST_LEN and c["width"] <= OBST_MAX_W   # r2: long AND narrow
         if bar and n.lane_o is not None and abs(lane_coords(n, o[0], o[1])[1]) < n.lane_o[3] / 2 + 0.02:
@@ -1852,17 +1881,31 @@ def down_look(n, picker, cube_o, mark):
     cur = n.pulses()
     Pp = [j1, j234[0], j234[1], j234[2], cur[4]]
     picker.send(Pp, None, 0.3 + max(abs(a - b) for a, b in zip(Pp[:4], cur[:4])) / AIM_SPEED)
-    r_ = n.look()
-    raw = getattr(n, "_last_look_raw", None)
-    if not r_ or raw is None or raw[3] is None:
-        mark("PICK", "straight-down look: no frame: earlier estimates kept")
+    f = n.frame()                                         # r5 (1): stop, settle, one frame - NOT n.look() (no lane /
+    T = T_out = None                                      # obstacle / memory / cow side effects)
+    if f is not None:
+        try:
+            try:
+                tr = n.tfb.lookup_transform("base_footprint", f[1].header.frame_id, Time.from_msg(f[1].header.stamp))
+            except Exception:  # noqa: BLE001
+                tr = n.tfb.lookup_transform("base_footprint", f[1].header.frame_id, Time())
+            to = n.tfb.lookup_transform("base_link", "base_footprint", Time())
+            T, _ = to_optical(quat_to_T(tr.transform.translation, tr.transform.rotation))
+            T_out = quat_to_T(to.transform.translation, to.transform.rotation)
+        except Exception:  # noqa: BLE001
+            T = None
+    if f is None or T is None:
+        mark("PICK", "straight-down look: no frame / no camera pose: earlier estimates kept")
         return None
-    stamp, _rm, dmsg, T, T_out = raw
+    raw = (f[2], f[0], f[1], T, T_out)
+    stamp, dmsg = f[2], f[1]
     K = np.array(n.cinfo.k, float).reshape(3, 3)
     cubes, _ = find_blocks(img_to_np(dmsg), K, T, dmsg.encoding, T_out_base=T_out, out_frame="base_link")   # full resolution
     pose = n.pose_at(stamp)
     best = None
     for c in cubes:
+        if on_body(c["pos"], 0.01):                           # r5 (1): the robot's front bumper / jaws in the view
+            continue
         d = math.hypot(c["pos"][0] - c_R[0], c["pos"][1] - c_R[1])
         if d < 0.05 and (best is None or d < best[0]):
             best = (d, c)
@@ -2063,7 +2106,7 @@ def track_pick(n, picker, color, cube_o, cz, mark):
             grasp[2] += retry_dz(sy_kind)
             n.grasp_tip_z = grasp[2] - G.ZOFF
             mark("PICK", "SY retry after %s: fingertips %.0f mm higher" % (sy_kind, 1000 * retry_dz(sy_kind)))
-        p_pre, p_grasp = picker.ik([grasp[0], grasp[1], grasp[2] + PK.PRE_UP]), picker.ik(grasp)
+        p_pre, p_grasp = ik_tip(picker, [grasp[0], grasp[1], grasp[2] + PK.PRE_UP]), ik_tip(picker, grasp)
         if p_pre is None or p_grasp is None:
             mark("PICK", "no IK solution for the pick at (%.3f, %+.3f): back to LOOK" % (cube_R[0], cube_R[1]))
             n.sy_fail = "no IK for the pick"                  # SY (TASK_231 B)
@@ -2476,19 +2519,19 @@ def carry_place(n, picker, color, cz, placed_o, mark):
             tz = getattr(n, "grasp_tip_z", None)              # v10 r5: RELEASE_DROP above the height it was gripped at
             tip = [R2[0] - G.AX, R2[1], (tz + G.ZOFF + RELEASE_DROP) if tz is not None else
                    cz + G.ZOFF - PK.GRASP_BELOW + PK.RELEASE_ABOVE]
-            p_put = picker.ik(tip, PK.PITCH, PK.PITCH_RANGE)
+            p_put = ik_tip(picker, tip, PK.PITCH, PK.PITCH_RANGE)
             if p_put is not None:
                 n.help_busy = True                            # v9: a HELP call does not interrupt the put-down (released below)
                 p_put = list(p_put[:4]) + [500]               # v8: wrist straight -> the jaws close ALONG the lane (header, v8 item 4)
-                p_pre2 = picker.ik([tip[0], tip[1], tip[2] + PK.PRE_UP], PK.PITCH, PK.PITCH_RANGE)
+                p_pre2 = ik_tip(picker, [tip[0], tip[1], tip[2] + PK.PRE_UP], PK.PITCH, PK.PITCH_RANGE)
                 if p_pre2 is not None:                        # v7 r4: base stopped; from the carry pose to above the spot first
                     p_pre2 = list(p_pre2[:4]) + [500]
                     picker.send(p_pre2, None, max(0.8, max(abs(a - b) for a, b in zip(p_pre2, n.pulses())) / CARRY_SPEED))
                 picker.send(p_put, None, max(T_PUT, max(abs(a - b) for a, b in zip(p_put, n.pulses())) / CARRY_SPEED))
                 picker.send(None, PK.GRIP_OPEN, T_RELEASE)
                 n.holding = False
-                p_up = picker.ik([tip[0], tip[1], tip[2] + LIFT_CLEAR], PK.PITCH, PK.PITCH_RANGE) or \
-                    picker.ik([tip[0], tip[1], tip[2] + PK.PRE_UP], PK.PITCH, PK.PITCH_RANGE)
+                p_up = ik_tip(picker, [tip[0], tip[1], tip[2] + LIFT_CLEAR], PK.PITCH, PK.PITCH_RANGE) or \
+                    ik_tip(picker, [tip[0], tip[1], tip[2] + PK.PRE_UP], PK.PITCH, PK.PITCH_RANGE)
                 if p_up is not None:                          # straight up, clear of the cube, THEN home (caller)
                     picker.send(list(p_up[:4]) + [500], None, T_CLEAR)
                 else:
@@ -2893,7 +2936,7 @@ def help_response(n, picker, mark, target_o):
         cz = G.CUBE_Z if cz is None else cz
         put = [GRASP_X - G.AX, 0.0, cz + G.ZOFF - PK.GRASP_BELOW + PK.RELEASE_ABOVE]
         picker.send(BOOT, None, slow(BOOT, 1.2))          # home first: the proven way out of every carry pose
-        p_pre, p_put = picker.ik([put[0], put[1], put[2] + PK.PRE_UP]), picker.ik(put)
+        p_pre, p_put = ik_tip(picker, [put[0], put[1], put[2] + PK.PRE_UP]), ik_tip(picker, put)
         if p_pre is None or p_put is None:
             still = True
             mark("HELP", "no IK to put the block down in front of the robot: it stays in the jaws")
