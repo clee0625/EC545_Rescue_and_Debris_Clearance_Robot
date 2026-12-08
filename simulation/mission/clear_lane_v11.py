@@ -112,6 +112,25 @@ sy3 = v10 r15 + SY's edits, each marked "SY" in the code (see sy_work/README.md 
      (3) CONTACT_STEP 12 -> 16 pulses, CONTACT_DT 0.15 -> 0.10 s.
      (4) OBST_SIZE_MAX 0.20 -> 0.30 m: the 80/20 piece (~197 x 25 mm from photo next to the 3 cm cube) read
          196-199 mm, right at the old cut-off, above which a detection is dropped unseen.
+  r9 (2026-12-08, real run clear_lane_v11_2026-11-21_122159: the survey registered a "bar" 121 x 19 mm in the middle of
+     the lane besides the real 80/20 (192 x 25 mm); its full-resolution check found nothing but kept it; at put-down 4
+     the robot backed up for it, the slide's detour was refused and the robot waited until Ctrl+C; the straight-down
+     look found nothing on both 30-31 mm cubes):
+     (1) A bar the full-resolution check does NOT find (valid frame, camera aimed at it) is forgotten (logged). If it
+         had taken one block off the survey count, the count gets it back.
+     (2) DETOUR REFUSED DURING THE PUT-DOWN SLIDE: the slide stops and the block is put down from where the robot is,
+         at the arm's usual reach (so it lands as much nearer the line as the slide fell short; logged). Before: the
+         slide loop kept asking for 240 s.
+     (3) STRAIGHT-DOWN LOOK HIGHER. In frames 014 / 026 the cube is in the colour image but the depth image has NO
+         values on it (closest valid pixel 156 / 171 mm; the floor at 179 mm, the cube top at ~148 mm); the 27 mm block
+         (008, top ~152 mm) was measured with a ring of missing depth. So the real depth camera returns nothing closer
+         than ~15 cm (measured from these frames, not a spec sheet); the sim has no such limit. The r4 poses put the
+         camera 18 cm above the floor (gaze.py model: 0.179 m at r 0.13, as measured). Straight down (<= 4 deg) the
+         arm cannot go higher than ~0.19 m (servo 4 at its 42 limit), so the poses now allow up to 15 deg of tilt
+         (the camera looks slightly forward): 0.20-0.21 m above the floor at 0.11-0.20 m from the turntable axis ->
+         the top of a 31 mm cube ~0.18 m away, a 50 mm top ~0.16 m. No object found + no depth on the colour image's
+         spot -> logged as "too close for the depth camera".
+     (4) The survey look is saved (NNN_survey.npz).
 
 Below: the v10 description (r1-r15), unchanged.
 
@@ -583,10 +602,12 @@ BODY_SELF_MARGIN = 0.02 # m, v11 r5 (2): a detection this close to / inside the 
 BAR_SIDE_MARGIN = 0.02 # m, v11 r4 (3): free floor kept between the body and a bar at the pick spot / on the way to it
 # v11 r4 (2): straight-down camera poses (servos 2, 3, 4) by distance (m) of the object from the turntable axis; servo 1
 # turns to its bearing. Searched offline with gaze.py (cam_pose / tip_pos) for a 40 mm top; checked at 25 and 50 mm.
-DOWN_POSES = [(0.08, (595, 125, 42)), (0.09, (565, 140, 57)), (0.10, (535, 170, 57)), (0.11, (500, 205, 57)),
-              (0.12, (470, 235, 57)), (0.13, (435, 275, 52)), (0.14, (395, 325, 42)), (0.15, (360, 360, 42)),
-              (0.16, (315, 405, 42)), (0.17, (290, 435, 42)), (0.18, (290, 450, 42)), (0.19, (255, 490, 42)),
-              (0.20, (250, 495, 47))]
+# v11 r9 (3): searched again for the HIGHEST camera with tilt <= 15 deg, a 40 mm top within 1.5 deg of the image centre
+# (25 / 50 mm tops within 2.4 deg), fingertips >= 8 cm above the floor: camera 0.18-0.21 m above the floor (r4: 0.16-0.18)
+DOWN_POSES = [(0.08, (640, 100, 42)), (0.09, (660, 100, 42)), (0.10, (670, 105, 42)), (0.11, (650, 130, 42)),
+              (0.12, (615, 165, 42)), (0.13, (585, 195, 42)), (0.14, (560, 220, 42)), (0.15, (545, 235, 42)),
+              (0.16, (515, 265, 42)), (0.17, (480, 300, 42)), (0.18, (450, 330, 42)), (0.19, (410, 370, 42)),
+              (0.20, (370, 410, 42))]
 RELEASE_DROP = 0.015   # m, v10 r5: the block is released this much higher than it was gripped (a short drop)
                      # (choice; 11/16: 400 held the 30 mm cube, ~15 past its touch)
 BLOCK_D2, BLOCK_D4 = 10, 15   # pulses, v10 r4: servo 2 / servo 4 this far from the grasp pose = the arm is blocked (item 1)
@@ -1063,6 +1084,7 @@ def add_obstacle(n, c_o, length, width, head_o_deg, why):
         if _seg_dist(q, new) < new["r"] + 0.08:
             n.survey_lane_o.pop(i)
             n.goal_minus = getattr(n, "goal_minus", 0) + 1
+            new["minus"] = True                               # v11 r9 (1): given back if the bar is forgotten
             gone = " | the survey had counted it as debris: one block fewer to clear"
             break
     al, lat = lane_coords(n, c_o[0], c_o[1]) if n.lane_o is not None else (float("nan"), float("nan"))
@@ -1121,9 +1143,15 @@ def bar_check(n, ob, cz, mark):
             best = (o, c)
     rec(n, "bar_check", raw=raw, pose=pose, color="bar", cube_R=None if best is None else best[1]["pos"][:2],
         cube_o=None if best is None else best[0], note="bar check (full resolution)")
-    if best is None:
-        mark("OBSTACLE", "bar check: no bar found near (%.2f, %+.2f) base_link in the full-resolution look (%.1f s): kept %s" % (
-            c_R[0], c_R[1], dt, ob["why"]))
+    if best is None:                                          # v11 r9 (1): not there -> forgotten
+        if ob in n.obstacles:                                 # in place: the vision thread uses the same list
+            n.obstacles.remove(ob)
+        back = ""
+        if ob.get("minus"):
+            n.goal_minus = getattr(n, "goal_minus", 0) - 1
+            back = " | the survey count gets its block back"
+        mark("OBSTACLE", "bar check: no bar found near (%.2f, %+.2f) base_link in the full-resolution look (%.1f s): %s not "
+             "there anymore: forgotten%s" % (c_R[0], c_R[1], dt, ob["why"], back))
         return
     o, c = best
     if c.get("edge"):
@@ -1705,6 +1733,7 @@ def vel_toward(n, gx, gy, gyaw, vmax=None, lim_extra=0.0):
     note_detour(n, det)
     if det is not None and det[0] == 0.0:              # SY (TASK_231 D): detour refused (body would leave the lane): stop
         n.cmd.publish(Twist())
+        n.det_refused = True                           # v11 r9 (2): carry_place puts the block down from here
         return err
     if det is not None:
         ex, ey = wx - n.pos[0], wy - n.pos[1]
@@ -1976,8 +2005,19 @@ def down_look(n, picker, cube_o, mark):
     rec(n, "down", raw=raw, pose=pose, color="block", cube_R=None if best is None else best[1]["pos"][:2],
         cz=None if best is None else best[1]["pos"][2], note="straight-down look (full resolution)")
     if best is None:
-        mark("PICK", "straight-down look (servos %s): no object within 5 cm of (%.3f, %+.3f): earlier estimates kept" % (
-            [int(round(v)) for v in Pp[:4]], c_R[0], c_R[1]))
+        hole = ""
+        try:                                                  # v11 r9 (3): no depth where the object should be?
+            p = np.linalg.inv(T) @ np.linalg.inv(T_out) @ np.array([c_R[0], c_R[1], -BASE_UP + 0.02, 1.0])
+            if p[2] > 0:
+                u, v = int(K[0, 0] * p[0] / p[2] + K[0, 2]), int(K[1, 1] * p[1] / p[2] + K[1, 2])
+                z = img_to_np(dmsg)[max(0, v - 15):v + 15, max(0, u - 15):u + 15]
+                if z.size and (z == 0).mean() > 0.5:
+                    hole = " | NO depth on %.0f %% of the object's spot (pixel %d, %d): too close for the depth camera" % (
+                        100 * (z == 0).mean(), u, v)
+        except Exception:  # noqa: BLE001
+            pass
+        mark("PICK", "straight-down look (servos %s): no object within 5 cm of (%.3f, %+.3f): earlier estimates kept%s" % (
+            [int(round(v)) for v in Pp[:4]], c_R[0], c_R[1], hole))
         return None
     d, c = best
     if c.get("edge"):
@@ -2469,11 +2509,16 @@ def carry_place(n, picker, color, cz, placed_o, mark):
     looked, n_frames = False, 0
     min_err, passed, quiet = float("inf"), False, False       # v10 r9: closest so far, went past the spot, camera paused
     goal_last = (gx, gy)                                      # v10 r10
+    short = None                                              # v11 r9 (2): the slide's shortfall (odom) if a detour is refused
     aim_end, t_aim, n_aims = n.now(), n.now(), 0              # v9 r3: frames before aim_end (node clock) show a moving camera
     V.start_new()
     try:
         while time.monotonic() - t0 < TRACK_MAX_S:
+            n.det_refused = False
             err = vel_toward(n, gx, gy, gyaw, lim_extra=PLACE_SHIFT)   # v7 r4: the arm stays where it is (r14: slide PLACE_SHIFT further)
+            if n.det_refused:                                 # v11 r9 (2): no way round: put down from here
+                short = (gx - n.pos[0], gy - n.pos[1])
+                break
             if err < CARRY_QUIET and not quiet:               # v10 r9: the last cm: the wheel loop gets the Pi to itself
                 V.stop_new()
                 quiet = True
@@ -2549,6 +2594,10 @@ def carry_place(n, picker, color, cz, placed_o, mark):
             time.sleep(dt)
         V.stop_new()
         n.stop()
+        if short is not None:                                 # v11 r9 (2): same reach as at the spot -> the block
+            drop_o = (drop_o[0] - short[0], drop_o[1] - short[1])   # lands this much nearer the line
+            mark("PLACE", "DETOUR refused during the put-down slide: putting down from here, %.0f mm short of the slide's "
+                 "end (the block lands that much nearer the line)" % (1000 * math.hypot(*short)))
         if passed:                                            # v10 r9
             line_note += " | the base went past its spot: stopped %.0f mm from it (closest %.0f mm)" % (1000 * err, 1000 * min_err)
         mark("PLACE", "at the pile. Drop spot %s%s" % (
@@ -2812,6 +2861,8 @@ def survey(n, mark):
             to = n.tfb.lookup_transform("base_link", "base_footprint", Time())
             T, _ = to_optical(quat_to_T(tr.transform.translation, tr.transform.rotation))
             T_out = quat_to_T(to.transform.translation, to.transform.rotation)
+            rec(n, "survey", raw=(f[2], f[0], f[1], T, T_out), pose=n.pose_at(f[2]), color="block",   # v11 r9 (4)
+                note="survey look")
             blocks, _ = find_blocks(img_to_np(d), np.array(n.cinfo.k, float).reshape(3, 3), T, d.encoding,
                                     T_out_base=T_out, out_frame="base_link", max_range=SURVEY_RANGE)
             cow = see_cow(n, f[0], d, "survey look", SURVEY_RANGE)   # v10 r8: the cow is not debris
