@@ -1,0 +1,3 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+0.0,MEMORY,nan,nan,0.0,nan,"MEMORY: 0 pending / 0 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | end of the mission"
+0.0,MEMORY,nan,nan,0.0,nan,skipped objects: none

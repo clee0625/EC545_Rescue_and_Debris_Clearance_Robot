@@ -1,0 +1,97 @@
+t,state,odom_x,odom_y,odom_yaw_deg,lane_offset_of_robot,note
+17.38,INIT,0.001,-0.0,0.0,nan,"arm to the boot pose, gripper open"
+19.88,COW,0.001,-0.0,0.0,0.032,"found the cow in the survey look: odom (1.61, -0.74), 1.77 m from base_link at -25 deg | top 76 mm, 116 x 46 mm, white 0.50"
+21.18,SURVEY,0.001,-0.0,0.0,0.032,"10 block(s) seen: 6 in the lane, 4 to its right, 0 to its left, 0 obstacle(s) | where (along, across the lane, m): lane (0.11, -0.06), lane (0.40, -0.02), lane (0.56, +0.01), right (0.91, -0.43), right (0.90, -0.61), lane (1.03, -0.07), lane (1.06, +0.01), right (1.09, -0.43), right (1.06, -0.55), lane (1.33, -0.10)"
+21.18,MEMORY,0.001,-0.0,0.0,0.032,"MEMORY: 6 pending / 0 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | after the survey"
+21.61,LOOK,0.001,-0.0,0.0,0.031,"lane ok True offset 0.0108 heading 4.13 width 0.3697 | target None | cubes: block (0.70, -0.04) IN | flags: -"
+21.61,MEMORY,0.001,-0.0,0.0,0.031,"MEMORY: 6 pending / 0 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | decision: next object 1 is ahead and in this LOOK: the normal approach"
+21.61,CRUISE,0.001,-0.0,0.0,0.031,vx 0.28 vy -0.08 wz +0.11 | vision age 0.07 s | 0.00 m since the newest frame | block cube at 0.70 m now
+21.94,CRUISE,0.026,-0.011,0.7,0.02,stopped: cube (block cube at 0.68 m now (vision age 0.03 s))
+21.94,APPROACH,0.026,-0.011,0.7,0.02,block cube: driving to it while the arm tracks it
+23.18,OBSTACLE,0.161,-0.017,3.5,0.004,"OBSTACLE (91 x 20 mm): 91 x 20 mm at 0.48 m along the lane, +0.14 m across - not debris, the robot goes around it"
+25.18,APPROACH,0.389,-0.029,4.1,-0.026,"block cube 0.149 m from the pick spot and in sight (seen 36 times while driving, last 0.2 s ago): driving on without stopping"
+26.61,APPROACH,0.533,-0.04,4.0,-0.047,block cube: base at the pick spot on the camera's running estimate (seen 48 times while driving): one still look before the grab
+27.61,APPROACH,0.537,-0.042,3.9,-0.05,"live look 1 (aimed look): block cube at (0.167, -0.010), base 0.003 m from the pick spot (lane edge: the arm reaches sideways) | cut off at the view's edge, no whole view yet: used"
+27.61,PICK,0.537,-0.042,3.9,-0.05,"block cube at (0.167, -0.010) base_link, z -0.042"
+27.61,PICK,0.537,-0.042,3.9,-0.05,fingertips raised 8 mm to stay 12 mm above the floor
+29.14,PICK,0.537,-0.042,3.9,-0.05,"wrist turned +32 deg to grip ACROSS the narrow side (long block) (servo 5 -> 632) | direction from driving in (longest of the last 5 whole frames) (whole view, 47 mm) | cube side 27 deg, jaws close along 85 deg (base_link, TF), wrist axis sign +1, real-robot mirror +1, joint5 0.00 -> 0.55 rad"
+30.78,PICK,0.537,-0.042,3.9,-0.05,sim jaws stopped 26.2 mm apart (the close command asks for 19.4 mm): holding something 26 mm wide
+30.78,PLACE,0.537,-0.042,3.9,-0.05,"carrying the block cube to the pile outside the right line: beside the robot, 0.00 m back (robot -0.050 m off centre) | the held block will take 26 mm of the row (jaw gap; the camera said 28 mm)"
+35.91,PLACE,0.537,-0.042,3.9,-0.05,"arm home, then the camera turned to the drop location (89 deg to the right); wheels not moved yet: sim jaws stopped 26.2 mm apart (the close command asks for 19.4 mm): holding something 26 mm wide"
+36.28,PLACE,0.535,-0.055,3.9,-0.063,at the pile. Drop spot from MEMORY (first block: no pile yet) | camera re-aimed 0 time(s) on the way
+36.28,PLACE,0.535,-0.055,3.9,-0.063,before the put-down: sim jaws stopped 26.2 mm apart (the close command asks for 19.4 mm): holding something 26 mm wide
+40.54,PLACE,0.535,-0.06,3.7,-0.068,"put down at (0.049, -0.228), 0.105 m beyond the line, jaws lifted clear"
+40.54,PLACE,0.535,-0.06,3.7,-0.068,"placed at (0.049, -0.228)"
+41.88,MEMORY,0.535,-0.06,3.7,-0.068,"MEMORY: 5 pending / 1 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | object 1 placed"
+41.88,PLACE,0.535,-0.06,3.7,-0.068,1 cube(s) cleared - straight on to the next one
+42.31,LOOK,0.535,-0.06,3.7,-0.066,"lane ok True offset 0.0716 heading 0.57 width 0.3708 | target 0.8347 | cubes: block (0.46, +0.05) IN, block (0.61, +0.10) IN | flags: -"
+42.31,MEMORY,0.535,-0.06,3.7,-0.066,"MEMORY: 5 pending / 1 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | next: object 2 at (-0.14, -0.02), remembered object (seen in this LOOK)"
+42.31,APPROACH,0.535,-0.06,3.7,-0.066,block cube: driving to it while the arm tracks it
+43.78,APPROACH,0.683,-0.033,4.5,-0.05,"block cube 0.148 m from the pick spot and in sight (seen 12 times while driving, last 0.5 s ago): driving on without stopping"
+45.08,APPROACH,0.822,0.003,5.0,-0.025,block cube: base at the pick spot on the camera's running estimate (seen 26 times while driving): one still look before the grab
+46.11,APPROACH,0.827,0.008,5.2,-0.022,"live look 1 (aimed look): block cube at (0.166, -0.003), base 0.002 m from the pick spot | cut off at the view's edge, no whole view yet: used"
+46.11,PICK,0.827,0.008,5.2,-0.022,"block cube at (0.166, -0.003) base_link, z -0.034"
+47.68,PICK,0.827,0.008,5.2,-0.022,"wrist turned -34 deg to grip ACROSS the narrow side (long block) (servo 5 -> 357) | direction from driving in (longest of the last 5 whole frames) (whole view, 55 mm) | cube side 55 deg, jaws close along 89 deg (base_link, TF), wrist axis sign +1, real-robot mirror +1, joint5 0.00 -> -0.60 rad"
+49.28,PICK,0.825,0.007,5.1,-0.022,sim jaws stopped 31.8 mm apart (the close command asks for 19.4 mm): holding something 32 mm wide
+49.28,PLACE,0.825,0.007,5.1,-0.022,"carrying the block cube to the pile outside the right line: beside the robot, 0.00 m back (robot -0.022 m off centre) | the held block will take 32 mm of the row (jaw gap; the camera said 32 mm)"
+54.38,PLACE,0.824,0.007,5.0,-0.023,"arm home, then the camera turned to the drop location (91 deg to the right); wheels not moved yet: sim jaws stopped 31.8 mm apart (the close command asks for 19.4 mm): holding something 32 mm wide"
+55.04,PLACE,0.827,-0.034,3.3,-0.063,at the pile. Drop spot from MEMORY (first block: no pile yet) | camera re-aimed 0 time(s) on the way
+55.04,PLACE,0.827,-0.034,3.3,-0.063,before the put-down: sim jaws stopped 31.8 mm apart (the close command asks for 19.4 mm): holding something 32 mm wide
+59.08,PLACE,0.825,-0.039,3.2,-0.068,"put down at (0.047, -0.226), 0.105 m beyond the line, jaws lifted clear"
+59.08,PLACE,0.825,-0.039,3.2,-0.068,"placed at (0.047, -0.226)"
+60.38,MEMORY,0.825,-0.039,3.2,-0.068,"MEMORY: 4 pending / 2 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | object 2 placed"
+60.38,PLACE,0.825,-0.039,3.2,-0.068,2 cube(s) cleared - straight on to the next one
+60.84,LOOK,0.825,-0.039,3.2,-0.067,"lane ok True offset 0.0722 heading 0.62 width 0.3707 | target 0.5532 | cubes: block (0.32, +0.10) IN, block (0.58, +0.13) IN, block (0.68, -0.36) out, block (0.79, +0.01) IN, block (0.83, +0.12) IN, block (0.84, -0.35) out, block (0.83, -0.46) out | flags: -"
+60.84,MEMORY,0.825,-0.039,3.2,-0.067,"MEMORY: 5 pending / 2 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | next: object 3 at (-0.14, +0.02), remembered object (seen in this LOOK)"
+60.84,APPROACH,0.825,-0.039,3.2,-0.067,block cube: driving to it while the arm tracks it
+61.28,APPROACH,0.856,-0.023,3.7,-0.054,block cube 0.150 m from the pick spot (seen 0 times while driving): live looks
+62.18,APPROACH,0.865,-0.02,3.4,-0.061,"live look 1 (aimed look): block cube at (0.282, +0.078), base 0.142 m from the pick spot"
+66.31,APPROACH,0.976,0.057,3.7,0.009,"live look 2 (aimed look): block cube at (0.173, +0.008), base 0.013 m from the pick spot | cut off at the view's edge but mildly (45 mm long, whole view 45 mm): used (fresher than odometry)"
+66.31,PICK,0.976,0.057,3.7,0.009,"block cube at (0.173, +0.008) base_link, z -0.033"
+67.91,PICK,0.976,0.057,3.7,0.009,"wrist turned -43 deg to grip the faces (servo 5 -> 322) | direction from live look 1 (whole view, 45 mm) | cube side 51 deg, jaws close along 93 deg (base_link, TF), wrist axis sign +1, real-robot mirror +1, joint5 0.00 -> -0.75 rad"
+69.51,PICK,0.973,0.057,3.8,0.009,sim jaws stopped 44.8 mm apart (the close command asks for 19.4 mm): holding something 45 mm wide
+69.51,PLACE,0.973,0.057,3.8,0.009,"carrying the block cube to the pile outside the left line: beside the robot, 0.00 m back (robot +0.009 m off centre) | the held block will take 45 mm of the row (jaw gap; the camera said 45 mm)"
+74.71,PLACE,0.973,0.057,3.7,0.009,"arm home, then the camera turned to the drop location (89 deg to the left); wheels not moved yet: sim jaws stopped 44.8 mm apart (the close command asks for 19.4 mm): holding something 45 mm wide"
+75.51,PLACE,0.971,0.11,2.9,0.062,at the pile. Drop spot from MEMORY (first block: no pile yet) | camera re-aimed 0 time(s) on the way
+75.51,PLACE,0.971,0.11,2.9,0.062,before the put-down: sim jaws stopped 44.9 mm apart (the close command asks for 19.4 mm): holding something 45 mm wide
+79.61,PLACE,0.974,0.112,3.2,0.064,"put down at (0.044, +0.227), 0.105 m beyond the line, jaws lifted clear"
+79.61,PLACE,0.974,0.112,3.2,0.064,"placed at (0.044, +0.227)"
+80.94,MEMORY,0.974,0.112,3.2,0.064,"MEMORY: 4 pending / 3 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | object 3 placed"
+80.94,PLACE,0.974,0.112,3.2,0.064,3 cube(s) cleared - straight on to the next one
+80.94,MEMORY,0.974,0.112,3.2,0.064,"MEMORY: 4 pending / 3 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | goal 3 reached (3 cleared + 0 skipped) but objects are still open: no DONE yet"
+81.38,LOOK,0.974,0.112,3.2,0.073,"lane ok True offset -0.0633 heading 0.87 width 0.3702 | target 0.7972 | cubes: block (0.43, -0.01) IN, block (0.64, -0.13) IN, block (0.69, -0.03) IN | flags: -"
+81.38,MEMORY,0.974,0.112,3.2,0.073,"MEMORY: 4 pending / 3 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | next: object 7 at (-0.19, +0.05), remembered object (seen in this LOOK)"
+81.38,APPROACH,0.974,0.112,3.2,0.073,block cube: driving to it while the arm tracks it
+82.48,APPROACH,1.09,0.113,3.4,0.066,"block cube 0.147 m from the pick spot and in sight (seen 11 times while driving, last 0.1 s ago): driving on without stopping"
+83.84,APPROACH,1.229,0.113,3.5,0.055,block cube: base at the pick spot on the camera's running estimate (seen 22 times while driving): one still look before the grab
+84.81,APPROACH,1.234,0.111,3.6,0.053,"live look 1 (aimed look): block cube at (0.167, +0.001), base 0.003 m from the pick spot (lane edge: the arm reaches sideways) | cut off at the view's edge, no whole view yet: used"
+84.81,PICK,1.234,0.111,3.6,0.053,"block cube at (0.167, +0.001) base_link, z -0.039"
+84.81,PICK,1.234,0.111,3.6,0.053,fingertips raised 5 mm to stay 12 mm above the floor
+86.41,PICK,1.235,0.111,3.7,0.053,"wrist turned -41 deg to grip the faces (servo 5 -> 330) | direction from driving in (longest of the last 5 whole frames) (whole view, 30 mm) | cube side 49 deg, jaws close along 90 deg (base_link, TF), wrist axis sign +1, real-robot mirror +1, joint5 0.00 -> -0.71 rad"
+88.01,PICK,1.235,0.111,3.6,0.053,sim jaws stopped 29.2 mm apart (the close command asks for 19.4 mm): holding something 29 mm wide
+88.01,PLACE,1.235,0.111,3.6,0.053,"carrying the block cube to the pile outside the left line: beside the robot, 0.00 m back (robot +0.053 m off centre) | the held block will take 29 mm of the row (jaw gap; the camera said 30 mm)"
+93.14,PLACE,1.235,0.111,3.5,0.053,"arm home, then the camera turned to the drop location (91 deg to the left); wheels not moved yet: sim jaws stopped 29.2 mm apart (the close command asks for 19.4 mm): holding something 29 mm wide"
+93.38,PLACE,1.235,0.119,3.8,0.062,at the pile. Drop spot from MEMORY (first block: no pile yet) | camera re-aimed 0 time(s) on the way
+93.38,PLACE,1.235,0.119,3.8,0.062,before the put-down: sim jaws stopped 29.2 mm apart (the close command asks for 19.4 mm): holding something 29 mm wide
+97.44,PLACE,1.235,0.123,3.8,0.066,"put down at (0.043, +0.229), 0.105 m beyond the line, jaws lifted clear"
+97.44,PLACE,1.235,0.123,3.8,0.066,"placed at (0.043, +0.229)"
+98.78,MEMORY,1.235,0.123,3.8,0.065,"MEMORY: 3 pending / 4 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | object 7 placed"
+98.78,PLACE,1.235,0.123,3.8,0.065,4 cube(s) cleared - straight on to the next one
+98.78,MEMORY,1.235,0.123,3.8,0.065,"MEMORY: 3 pending / 4 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | goal 3 reached (4 cleared + 0 skipped) but objects are still open: no DONE yet"
+99.21,LOOK,1.235,0.123,3.8,0.065,"lane ok True offset -0.0621 heading 0.23 width 0.37 | target 0.5278 | cubes: block (0.38, -0.14) IN, block (0.43, -0.03) IN, block (0.68, -0.16) IN | flags: -"
+99.21,MEMORY,1.235,0.123,3.8,0.065,"MEMORY: 3 pending / 4 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | next: object 4 at (-0.33, -0.07), remembered object (seen in this LOOK)"
+99.21,APPROACH,1.235,0.123,3.8,0.065,block cube: driving to it while the arm tracks it
+99.21,DETOUR,1.235,0.123,3.8,0.065,"obstacle (91 x 20 mm) in the way: going around on the right, robot centre -0.01 m from the lane centre (inside the lane)"
+100.74,APPROACH,1.31,0.051,3.5,-0.012,"block cube 0.147 m from the pick spot and in sight (seen 11 times while driving, last 0.6 s ago): driving on without stopping"
+102.31,APPROACH,1.461,0.024,3.9,-0.05,block cube: base at the pick spot on the camera's running estimate (seen 33 times while driving): one still look before the grab
+103.38,APPROACH,1.469,0.025,3.8,-0.05,"live look 1 (aimed look): block cube at (0.163, -0.021), base 0.003 m from the pick spot (lane edge: the arm reaches sideways) | cut off at the view's edge, no whole view yet: used"
+103.38,PICK,1.469,0.025,3.8,-0.05,"block cube at (0.163, -0.021) base_link, z -0.039"
+103.38,PICK,1.469,0.025,3.8,-0.05,fingertips raised 5 mm to stay 12 mm above the floor
+104.88,PICK,1.469,0.025,3.8,-0.05,"wrist turned +24 deg to grip the faces (servo 5 -> 599) | direction from driving in (longest of the last 5 whole frames) (whole view, 30 mm) | cube side 13 deg, jaws close along 80 deg (base_link, TF), wrist axis sign +1, real-robot mirror +1, joint5 0.00 -> 0.42 rad"
+106.48,PICK,1.469,0.025,3.8,-0.05,sim jaws stopped 29.2 mm apart (the close command asks for 19.4 mm): holding something 29 mm wide
+106.48,PLACE,1.469,0.025,3.8,-0.05,"carrying the block cube to the pile outside the right line: beside the robot, 0.00 m back (robot -0.050 m off centre) | the held block will take 29 mm of the row (jaw gap; the camera said 30 mm)"
+107.48,HELP,1.469,0.025,3.8,-0.05,"HELP call 0.1 s ago: wheels stopped, arm stopped where it was | the jaws may hold a block"
+107.94,HELP,1.469,0.025,3.8,-0.05,"block dropped where the jaws were: (0.16, -0.02) from base_link, 54 mm outside the robot's outline"
+111.34,HELP,1.469,0.025,3.8,-0.05,"camera turned toward the rescue target (the cow, last seen by the camera): bearing -87 deg, 0.78 m away (odom 1.61, -0.74) | still look: 4 block(s) in view | cow in this look: yes, at odom (1.62, -0.74), 0.015 m from where it was before | the base has not moved. Driving there is stage C (not built yet)"
+111.34,MEMORY,1.469,0.025,3.8,-0.05,"MEMORY: 3 pending / 4 done / 0 skipped (0 of the pending waiting for their retry, 0 gone) | end of the mission"
+111.34,MEMORY,1.469,0.025,3.8,-0.05,skipped objects: none

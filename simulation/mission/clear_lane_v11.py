@@ -93,6 +93,13 @@ sy3 = v10 r15 + SY's edits, each marked "SY" in the code (see sy_work/README.md 
              to 15" if still too deep): 12 mm of flat jaw on it, 11 mm free below the bracket.
        round: fingertips ROUND_BELOW under its middle (the widest line), at most GRIP_DEPTH_ROUND (24 mm, 5 mm free
              below the bracket) below the top -> the 49 mm tube keeps run 000950's grip (tips 24 mm up).
+  r7 (2026-12-08, CJ found it in the GUI: "the colliders don't follow the chamfer"): the robot model's jaw and gripper-
+     bracket colliders were ONE convex hull each, which bridged the finger's step / chamfer and the gap between the
+     bracket's arms. Now convexDecomposition (robots/.../payloads/instances.usda: left_jaw_link_1, right_jaw_link_1,
+     gripper_link_1). With it the sim jaw readings came out 4.7-4.8 mm under the true widths in all 7 grabs of run
+     004619 (23.2 vs 28, 27.2 vs 32, 40.3 vs 45, 25.2 vs 30, 25.2 vs 30, 44.3 vs 49, 31.3 vs 36 mm): the hulls had
+     padded each jaw face by ~2.4 mm. JAW_OPEN_GAP 0.049 -> 0.05375 so the sim widths read true again (the "something
+     held" test compares two readings of the same formula and is unchanged). Sim only.
 
 Below: the v10 description (r1-r15), unchanged.
 
@@ -513,7 +520,8 @@ DROP_SIDE = 0.0      # v7: +1 = debris always goes outside the LEFT lane line, -
 GATHER = False       # v10 r12 (CJ: "scrap gathering debris at one place. just move it aside outside the line like the
                      # baseline"): False = each block goes down outside the line BESIDE where it was picked; True = the pile (v7-r11)
 CARRY_SPEED = 200.0  # pulses/s, v7 r3: fastest any arm servo moves while a block is in the jaws (choice; egg runs: 80)
-JAW_OPEN_GAP = 0.049 # m, v7 r3: gap between the jaws' inner faces when open (URDF: jaw origins +0.0368 / -0.0382 m, each
+JAW_OPEN_GAP = 0.05375 # (v11 r7: 0.049 + 4.75 mm, convex-decomposition jaw colliders)
+# m, v7 r3: gap between the jaws' inner faces when open (URDF: jaw origins +0.0368 / -0.0382 m, each
                      # jaw mesh reaches 0.013 m inward; each jaw travels 0.0115995 m per rad of gripper_base_joint, up to 0.019 m)
 SIM_HOLD_MIN = 0.003 # m, v7 r3 (sim): jaws stopped this much wider than their command = something is between them
 PILE_GAP = 0.02      # m, v8: free floor left between two blocks of the pile (choice; block_find merges blocks closer than ~1.6 cm)

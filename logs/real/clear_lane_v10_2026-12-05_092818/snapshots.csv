@@ -1,0 +1,19 @@
+k,tag,frame_t,robot_odom_x,robot_odom_y,robot_odom_yaw_deg,cube_color,cube_R_x,cube_R_y,cube_z,cube_odom_x,cube_odom_y,base_err,note
+1,approach_moving,1795253307.461,0.7848,-0.3312,-33.6,block,0.5201,-0.0628,-0.0434,1.1841,-0.6701,,arm moving: frame ignored
+2,approach,1795253307.461,0.7848,-0.3312,-33.6,block,,,-0.0433,1.1841,-0.6701,,NOT seen (kept the last estimate)
+3,approach,1795253308.009,0.8151,-0.3595,-33.7,block,,,-0.0433,1.1841,-0.6701,,NOT seen (kept the last estimate)
+4,approach_moving,1795253308.477,0.8459,-0.3882,-35.0,block,0.4579,-0.0673,-0.043,1.1841,-0.6701,,arm moving: frame ignored
+5,approach,1795253308.477,0.8459,-0.3882,-35.0,block,,,-0.0433,1.1841,-0.6701,,NOT seen (kept the last estimate)
+6,approach_moving,1795253309.098,0.887,-0.4261,-35.0,block,0.4126,-0.0503,-0.0436,1.1841,-0.6701,,arm moving: frame ignored
+7,approach,1795253309.098,0.887,-0.4261,-35.0,block,,,-0.0433,1.1841,-0.6701,,NOT seen (kept the last estimate)
+8,live,1795253311.062,0.9402,-0.4755,-36.5,block,0.3256,-0.0231,-0.0446,1.1884,-0.6875,0.163,aimed look
+9,live,1795253315.005,1.0369,-0.5772,-35.1,block,0.193,-0.0158,-0.0445,1.1858,-0.701,0.0323,aimed look
+10,live,1795253318.942,1.0456,-0.5987,-36.8,block,0.1786,-0.0006,-0.0445,1.1882,-0.7062,0.015,aimed look
+11,approach,1795253325.672,1.0456,-0.5987,-35.2,block,,,-0.0384,1.4659,-0.7052,,NOT seen (kept the last estimate)
+12,approach,1795253326.145,1.0819,-0.6026,-32.5,block,,,-0.0384,1.4659,-0.7052,,NOT seen (kept the last estimate)
+13,approach,1795253326.352,1.1004,-0.6049,-30.7,block,,,-0.0384,1.4659,-0.7052,,NOT seen (kept the last estimate)
+14,approach,1795253326.615,1.1239,-0.6078,-29.5,block,,,-0.0384,1.4659,-0.7052,,NOT seen (kept the last estimate)
+15,live,1795253328.392,1.1755,-0.614,-30.1,block,0.3756,0.0146,-0.0417,1.5076,-0.7901,0.211,aimed look
+16,live,1795253331.444,1.3031,-0.6786,-29.1,block,0.245,-0.0034,-0.0413,1.5156,-0.8006,0.0801,aimed look
+17,live,1795253335.184,1.3641,-0.7154,-28.9,block,0.1815,0.0009,-0.0411,1.5233,-0.8024,0.0166,aimed look
+18,grab,1795253337.964,1.3641,-0.7154,-28.9,block,0.1815,0.0009,-0.0411,1.5233,-0.8024,,"arm at grasp pose; commanded [501, 211, 314, 224, 534] real [502.0, 203.0, 311.0, 218.0, 533.0]"

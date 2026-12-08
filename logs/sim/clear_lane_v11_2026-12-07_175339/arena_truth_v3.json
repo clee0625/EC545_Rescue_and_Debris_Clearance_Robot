@@ -1,0 +1,372 @@
+{
+ "version": 3,
+ "seed": 805905,
+ "arena_origin_world": [
+  0.2694,
+  0.0043
+ ],
+ "arena_yaw_deg": -3.54,
+ "robot_start_world": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "lane_width_m": 0.37,
+ "tape_width_m": 0.024,
+ "lines_world": {
+  "left": [
+   [
+    0.2808,
+    0.1889
+   ],
+   [
+    2.2271,
+    0.0686
+   ]
+  ],
+  "right_near": [
+   [
+    0.258,
+    -0.1804
+   ],
+   [
+    1.3559,
+    -0.2482
+   ]
+  ],
+  "right_far": [
+   [
+    1.7551,
+    -0.2729
+   ],
+   [
+    2.2043,
+    -0.3007
+   ]
+  ],
+  "side_near": [
+   [
+    1.3559,
+    -0.2482
+   ],
+   [
+    1.3065,
+    -1.0467
+   ]
+  ],
+  "side_far": [
+   [
+    1.7551,
+    -0.2729
+   ],
+   [
+    1.7058,
+    -1.0714
+   ]
+  ]
+ },
+ "side_opening_world": [
+  [
+   1.3559,
+   -0.2482
+  ],
+  [
+   1.7551,
+   -0.2729
+  ]
+ ],
+ "rescue_target_world": [
+  1.5154,
+  -0.9093
+ ],
+ "rescue_cow": {
+  "name": "RescueCow",
+  "size_m": [
+   0.1,
+   0.05,
+   0.079
+  ],
+  "mass_kg": 0.06,
+  "arena_xy": [
+   1.3,
+   -0.835
+  ],
+  "world_xy": [
+   1.5154,
+   -0.9093
+  ],
+  "yaw_deg": 177.7,
+  "note": "sizes GUESS from depth frames"
+ },
+ "obstacle_bar": {
+  "name": "aluminium_bar",
+  "lane": "main",
+  "shape": "box",
+  "size_m": [
+   0.115,
+   0.021,
+   0.018
+  ],
+  "top_m": 0.018,
+  "mass_kg": 0.03,
+  "arena_xy": [
+   0.7833,
+   -0.1425
+  ],
+  "world_xy": [
+   1.0424,
+   -0.1863
+  ],
+  "yaw_deg": -3.4,
+  "note": "measured ~115 x 21 x 16-19 (L profile drawn as a box)",
+  "obstacle": true
+ },
+ "stop_point_world": [
+  2.5151,
+  -0.1345
+ ],
+ "blocks": [
+  {
+   "name": "dark_wood_4",
+   "lane": "main",
+   "shape": "box",
+   "size_m": [
+    0.05,
+    0.036,
+    0.025
+   ],
+   "top_m": 0.025,
+   "mass_kg": 0.027,
+   "arena_xy": [
+    0.8438,
+    0.0418
+   ],
+   "world_xy": [
+    1.1141,
+    -0.006
+   ],
+   "yaw_deg": 8.3,
+   "note": "measured range"
+  },
+  {
+   "name": "dark_wood_3",
+   "lane": "main",
+   "shape": "box",
+   "size_m": [
+    0.047,
+    0.028,
+    0.025
+   ],
+   "top_m": 0.025,
+   "mass_kg": 0.02,
+   "arena_xy": [
+    1.4658,
+    0.0582
+   ],
+   "world_xy": [
+    1.736,
+    -0.028
+   ],
+   "yaw_deg": 67.0,
+   "note": "measured range, smallest"
+  },
+  {
+   "name": "dark_wood_2",
+   "lane": "main",
+   "shape": "box",
+   "size_m": [
+    0.062,
+    0.04,
+    0.025
+   ],
+   "top_m": 0.025,
+   "mass_kg": 0.037,
+   "arena_xy": [
+    1.0673,
+    0.0153
+   ],
+   "world_xy": [
+    1.3356,
+    -0.0463
+   ],
+   "yaw_deg": 129.3,
+   "note": "measured range, largest"
+  },
+  {
+   "name": "green_cube",
+   "lane": "main",
+   "shape": "box",
+   "size_m": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "top_m": 0.03,
+   "mass_kg": 0.02,
+   "arena_xy": [
+    1.2238,
+    -0.1052
+   ],
+   "world_xy": [
+    1.4843,
+    -0.1762
+   ],
+   "yaw_deg": 0.5,
+   "note": "size GUESS: baseline kit cube"
+  },
+  {
+   "name": "dark_wood_1",
+   "lane": "main",
+   "shape": "box",
+   "size_m": [
+    0.055,
+    0.034,
+    0.025
+   ],
+   "top_m": 0.025,
+   "mass_kg": 0.03,
+   "arena_xy": [
+    1.108,
+    -0.1137
+   ],
+   "world_xy": [
+    1.3683,
+    -0.1776
+   ],
+   "yaw_deg": 151.8,
+   "note": "measured range 28-40 x 47-62 x 25"
+  },
+  {
+   "name": "yellow_printed",
+   "lane": "main",
+   "shape": "box",
+   "size_m": [
+    0.055,
+    0.032,
+    0.04
+   ],
+   "top_m": 0.04,
+   "mass_kg": 0.02,
+   "arena_xy": [
+    1.6502,
+    0.0513
+   ],
+   "world_xy": [
+    1.9196,
+    -0.0463
+   ],
+   "yaw_deg": 15.0,
+   "note": "measured 32 x 55 x 40, hollow (mass GUESS)"
+  },
+  {
+   "name": "light_wood_cube",
+   "lane": "main",
+   "shape": "box",
+   "size_m": [
+    0.038,
+    0.038,
+    0.032
+   ],
+   "top_m": 0.032,
+   "mass_kg": 0.028,
+   "arena_xy": [
+    1.0198,
+    0.1221
+   ],
+   "world_xy": [
+    1.2948,
+    0.0632
+   ],
+   "yaw_deg": 25.7,
+   "note": "measured ~38 x 38 x 30-35"
+  },
+  {
+   "name": "blue_cube",
+   "lane": "side",
+   "shape": "box",
+   "size_m": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "top_m": 0.03,
+   "mass_kg": 0.02,
+   "arena_xy": [
+    1.2511,
+    -0.4684
+   ],
+   "world_xy": [
+    1.4892,
+    -0.5404
+   ],
+   "yaw_deg": 145.0,
+   "note": "size GUESS: baseline kit cube"
+  },
+  {
+   "name": "cardboard_tube",
+   "lane": "side",
+   "shape": "cyl_lying",
+   "size_m": [
+    0.049,
+    0.076
+   ],
+   "top_m": 0.049,
+   "mass_kg": 0.015,
+   "arena_xy": [
+    1.1978,
+    -0.6424
+   ],
+   "world_xy": [
+    1.4253,
+    -0.7108
+   ],
+   "yaw_deg": 16.9,
+   "note": "measured ~49 dia x 76; lying GUESS"
+  },
+  {
+   "name": "gray_octagon",
+   "lane": "side",
+   "shape": "oct",
+   "size_m": [
+    0.045,
+    0.042
+   ],
+   "top_m": 0.042,
+   "mass_kg": 0.045,
+   "arena_xy": [
+    1.3647,
+    -0.38
+   ],
+   "world_xy": [
+    1.608,
+    -0.4592
+   ],
+   "yaw_deg": 52.9,
+   "note": "measured ~45 across x 42 (mass GUESS)"
+  },
+  {
+   "name": "black_stopper",
+   "lane": "side",
+   "shape": "frustum",
+   "size_m": [
+    0.037,
+    0.044,
+    0.034
+   ],
+   "top_m": 0.034,
+   "mass_kg": 0.045,
+   "arena_xy": [
+    1.2408,
+    -0.2935
+   ],
+   "world_xy": [
+    1.4897,
+    -0.3652
+   ],
+   "yaw_deg": 120.1,
+   "note": "measured 37-44 dia x 34; wide end up GUESS"
+  }
+ ],
+ "floor_z": -0.0075,
+ "units": "m, deg; arena frame x along the main lane from its near end, y left (the side lane runs toward -y)"
+}
