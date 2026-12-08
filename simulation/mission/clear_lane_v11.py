@@ -47,6 +47,26 @@ sy3 = v10 r15 + SY's edits, each marked "SY" in the code (see sy_work/README.md 
          skipping drop spots within PLACE_SPACING (along the lane, same side) of an earlier put-down, and going ahead
          only if no remembered open object lies in the body's way. The base drives there first (same lateral), then
          slides. Nothing within BAR_BACK_MAX either way -> put down where it was, logged.
+  r4 (2026-12-07, sim run 233006: the cardboard tube pressed into the gripper and lifted the robot's front; the approach
+     to the object next to the bar drove through the bar. CJ: "implement all 4"):
+     (1) GRIP DEPTH from the object's height. The jaws (robot model, geometries.usd): 32 mm from the fingertip to the
+         guide rod between them, the last ~6 mm of the tip chamfered back. Old rule: tips 8 mm below the centre, at least
+         12 mm above the floor -> the 49 mm tube had 32.5 mm between the jaws and pressed the rod. Now: tips at least
+         GRASP_TIP_MIN (12 -> 6 mm) above the floor and at most GRIP_DEPTH_MAX (24 mm, 8 mm kept to the rod) below the
+         top. Tube: tips 25 mm up; dark wood (25 mm): 6 mm up, 13 mm of flat jaw on it (was 7).
+     (2) STRAIGHT-DOWN LOOK (CJ's idea) at the pick spot before the arm goes down: the camera straight above the object
+         (DOWN_POSES: joints 2-4 per distance from the turntable axis, searched offline in gaze.py's calibrated model:
+         camera within 0.3-7.5 deg of vertical, object within 1 deg of the image centre (4 deg at 0.20 m), 11-15 cm
+         above its top), one still look, block_find at full resolution. A whole view gives the position, the height
+         (top face vs the floor in the same frame) and the grip direction, and goes first. Not found / cut off / out of
+         the table's reach -> the earlier estimates, logged. Saved as NNN_down.npz.
+     (3) NEXT TO A BAR: the pick spot is moved sideways out of the bar's box (bar + robot outline + BAR_SIDE_MARGIN);
+         the arm reaches sideways. A goal inside the bar's detour box no longer means "straight": if the straight path
+         would enter the tighter box, the robot slides to the goal's lateral first, then drives along the lane.
+     (4) SIM BLOCKED ARM: in the sim the joint angles (joint_states, after 0.3 s) stand in for the real servo
+         read-back in the existing blocked-arm check (servo 2 held up >= BLOCK_D2 / servo 4 below >= BLOCK_D4 -> lift,
+         no close, back to LOOK), and every grasp logs commanded / sim / difference. A pose the arm REACHES by lifting
+         the robot (the tube case) does not show in the joint angles: (1) is what prevents that.
 
 Below: the v10 description (r1-r15), unchanged.
 
@@ -512,7 +532,15 @@ CONTACT_STEP = 12.0  # pulses per step of the contact close (v10 r3: 12, a too-e
 CONTACT_DT = 0.15    # s per step (v10 r3; v7: 0.25)
 PRESS_LAG = 20.0     # pulses, v10 r5 (r3: 12): the SETTLED servo this far below its hold command = the jaws press on the block
 SETTLE_GAP, SETTLE_TOL, SETTLE_TRIES = 0.15, 2.0, 5   # v10 r5: s between two gripper readings, pulses = "stopped", tries
-GRASP_TIP_MIN = 0.012  # m, v10 r5: the fingertips aim at least this high above the floor at the grab
+GRASP_TIP_MIN = 0.006  # m, v10 r5: the fingertips aim at least this high above the floor at the grab (v11 r4: 0.012 -> 0.006)
+GRIP_DEPTH_MAX = 0.024 # m, v11 r4 (1): fingertips at most this far below the object's top (jaw tip -> guide rod 32 mm; 8 kept)
+BAR_SIDE_MARGIN = 0.02 # m, v11 r4 (3): free floor kept between the body and a bar at the pick spot / on the way to it
+# v11 r4 (2): straight-down camera poses (servos 2, 3, 4) by distance (m) of the object from the turntable axis; servo 1
+# turns to its bearing. Searched offline with gaze.py (cam_pose / tip_pos) for a 40 mm top; checked at 25 and 50 mm.
+DOWN_POSES = [(0.08, (595, 125, 42)), (0.09, (565, 140, 57)), (0.10, (535, 170, 57)), (0.11, (500, 205, 57)),
+              (0.12, (470, 235, 57)), (0.13, (435, 275, 52)), (0.14, (395, 325, 42)), (0.15, (360, 360, 42)),
+              (0.16, (315, 405, 42)), (0.17, (290, 435, 42)), (0.18, (290, 450, 42)), (0.19, (255, 490, 42)),
+              (0.20, (250, 495, 47))]
 RELEASE_DROP = 0.015   # m, v10 r5: the block is released this much higher than it was gripped (a short drop)
                      # (choice; 11/16: 400 held the 30 mm cube, ~15 past its touch)
 BLOCK_D2, BLOCK_D4 = 10, 15   # pulses, v10 r4: servo 2 / servo 4 this far from the grasp pose = the arm is blocked (item 1)
@@ -999,12 +1027,13 @@ def add_obstacle(n, c_o, length, width, head_o_deg, why):
     return True
 
 
-def obst_box(n, ob):
+def obst_box(n, ob, margin=None):
     """v11 r3: the box (a_lo, a_hi, l_lo, l_hi) in lane coordinates the robot CENTRE must stay out of for obstacle ob:
-    the obstacle grown by the robot's outline + OBST_MARGIN (the same box detour_goal uses)"""
+    the obstacle grown by the robot's outline + OBST_MARGIN (the same box detour_goal uses); r4: or + `margin`"""
+    m = OBST_MARGIN if margin is None else margin
     (a1, l1), (a2, l2) = lane_coords(n, *ob["p1"]), lane_coords(n, *ob["p2"])
-    return (min(a1, a2) - ob["r"] - P.FRONT - OBST_MARGIN, max(a1, a2) + ob["r"] + BODY_BACK + OBST_MARGIN,
-            min(l1, l2) - ob["r"] - HALF_W - OBST_MARGIN, max(l1, l2) + ob["r"] + HALF_W + OBST_MARGIN)
+    return (min(a1, a2) - ob["r"] - P.FRONT - m, max(a1, a2) + ob["r"] + BODY_BACK + m,
+            min(l1, l2) - ob["r"] - HALF_W - m, max(l1, l2) + ob["r"] + HALF_W + m)
 
 
 def bar_check(n, ob, cz, mark):
@@ -1101,13 +1130,15 @@ def detour_goal(n, gx, gy):
         return gx, gy, None
     ar, lr = lane_coords(n, *n.pos)
     ag, lg = lane_coords(n, gx, gy)
-    hit = None
+    hit, side_first = None, None
     for ob in obs:
         (a1, l1), (a2, l2) = lane_coords(n, *ob["p1"]), lane_coords(n, *ob["p2"])
         box = (min(a1, a2) - ob["r"] - P.FRONT - OBST_MARGIN, max(a1, a2) + ob["r"] + BODY_BACK + OBST_MARGIN,
                min(l1, l2) - ob["r"] - HALF_W - OBST_MARGIN, max(l1, l2) + ob["r"] + HALF_W + OBST_MARGIN)
         if box[0] < ag < box[1] and box[2] < lg < box[3]:
-            continue                                          # the goal itself is beside it: nothing better than straight
+            if abs(lr - lg) > 0.005 and _seg_hits_box((ar, lr), (ag, lg), obst_box(n, ob, BAR_SIDE_MARGIN)):
+                side_first = ob                               # v11 r4 (3): the straight path would touch it
+            continue                                          # the goal itself is beside it (v10: straight)
         if _seg_hits_box((ar, lr), (ag, lg), box):
             d = 0.0 if box[0] <= ar <= box[1] else min(abs(box[0] - ar), abs(box[1] - ar))
             if hit is None or d < hit[0]:
@@ -1115,6 +1146,9 @@ def detour_goal(n, gx, gy):
         else:
             ob.pop("side", None)                              # passed: the side is chosen afresh next time
     if hit is None:
+        if side_first is not None:                            # v11 r4 (3): slide to the goal's lateral first, then along
+            wx, wy = lane_to_odom(n, ar, lg)
+            return wx, wy, (1.0 if lg > lr else -1.0, lg, side_first)
         return gx, gy, None
     _, box, ob = hit
     if "side" not in ob:                                      # left (+) or right (-): inside the lane if only one fits,
@@ -1668,7 +1702,18 @@ def pick_goal(n, cube_o):
     """odom goal pose that puts the cube at the grasp spot (clamped to the lane later), parallel to the lane"""
     yaw = n.lane_o[2] if n.lane_o else n.yaw
     c, s = math.cos(yaw), math.sin(yaw)
-    return cube_o[0] - c * GRASP_X, cube_o[1] - s * GRASP_X, yaw
+    gx, gy = cube_o[0] - c * GRASP_X, cube_o[1] - s * GRASP_X
+    if n.lane_o is not None and getattr(n, "obstacles", None):   # v11 r4 (3): keep the body off a bar at the pick spot
+        a, l = lane_coords(n, gx, gy)
+        for ob in n.obstacles:
+            tb = obst_box(n, ob, BAR_SIDE_MARGIN)
+            if tb[0] < a < tb[1] and tb[2] < l < tb[3]:
+                bar_l = 0.5 * (lane_coords(n, *ob["p1"])[1] + lane_coords(n, *ob["p2"])[1])
+                l_new = tb[2] - 0.005 if bar_l > l else tb[3] + 0.005
+                n.pick_shift = (ob["why"], l, l_new)          # logged once at the PICK line
+                gx, gy = lane_to_odom(n, a, l_new)
+                l = l_new
+    return gx, gy, yaw
 
 
 def _fake(pose):
@@ -1793,6 +1838,54 @@ def wrist_step(attempt, wide, widths):
     return "back"
 
 
+def down_look(n, picker, cube_o, mark):
+    """v11 r4 (2): camera straight above the object (DOWN_POSES), one still look, block_find at full resolution.
+    Returns dict(o, cz, height, length, width, yaw_o, long) of the object seen WHOLE there, or None."""
+    c_R = P.to_robot(n, cube_o)
+    r = math.hypot(c_R[0] - G.AX, c_R[1])
+    if not DOWN_POSES[0][0] - 0.005 <= r <= DOWN_POSES[-1][0] + 0.005:
+        mark("PICK", "straight-down look: object %.3f m from the turntable axis, outside the poses (%.2f-%.2f m): skipped" % (
+            r, DOWN_POSES[0][0], DOWN_POSES[-1][0]))
+        return None
+    j234 = min(DOWN_POSES, key=lambda e: abs(e[0] - r))[1]
+    j1 = min(max(500 + math.atan2(c_R[1], c_R[0] - G.AX) / G.RAD_PER_PULSE, G.P_LIM[0][0]), G.P_LIM[0][1])
+    cur = n.pulses()
+    Pp = [j1, j234[0], j234[1], j234[2], cur[4]]
+    picker.send(Pp, None, 0.3 + max(abs(a - b) for a, b in zip(Pp[:4], cur[:4])) / AIM_SPEED)
+    r_ = n.look()
+    raw = getattr(n, "_last_look_raw", None)
+    if not r_ or raw is None or raw[3] is None:
+        mark("PICK", "straight-down look: no frame: earlier estimates kept")
+        return None
+    stamp, _rm, dmsg, T, T_out = raw
+    K = np.array(n.cinfo.k, float).reshape(3, 3)
+    cubes, _ = find_blocks(img_to_np(dmsg), K, T, dmsg.encoding, T_out_base=T_out, out_frame="base_link")   # full resolution
+    pose = n.pose_at(stamp)
+    best = None
+    for c in cubes:
+        d = math.hypot(c["pos"][0] - c_R[0], c["pos"][1] - c_R[1])
+        if d < 0.05 and (best is None or d < best[0]):
+            best = (d, c)
+    rec(n, "down", raw=raw, pose=pose, color="block", cube_R=None if best is None else best[1]["pos"][:2],
+        cz=None if best is None else best[1]["pos"][2], note="straight-down look (full resolution)")
+    if best is None:
+        mark("PICK", "straight-down look (servos %s): no object within 5 cm of (%.3f, %+.3f): earlier estimates kept" % (
+            [int(round(v)) for v in Pp[:4]], c_R[0], c_R[1]))
+        return None
+    d, c = best
+    if c.get("edge"):
+        mark("PICK", "straight-down look: the object is cut off at the view's edge (%.0f x %.0f mm): earlier estimates kept" % (
+            1000 * c["length"], 1000 * c["width"]))
+        return None
+    o = to_odom_at(pose, c["pos"][:2])
+    out = dict(o=(float(o[0]), float(o[1])), cz=float(c["pos"][2]), height=float(c.get("height") or 2 * (c["pos"][2] + BASE_UP)),
+               length=float(c["length"]), width=float(c["width"]), long=bool(c.get("heading_ok")),
+               yaw_o=None if c.get("heading_out_deg") is None else c["heading_out_deg"] + math.degrees(pose[2]))
+    mark("PICK", "straight-down look: object %.0f x %.0f mm, %.0f mm tall, at (%.3f, %+.3f) base_link (%.0f mm from the "
+         "earlier estimate)" % (1000 * out["length"], 1000 * out["width"], 1000 * out["height"], c["pos"][0], c["pos"][1], 1000 * d))
+    return out
+
+
 def track_pick(n, picker, color, cube_o, cz, mark):
     """v2: base drives to the pick spot at CONTROL_HZ while the vision thread re-measures the cube and the arm keeps
     the camera on it; PRE_START from the spot the arm goes to pre-grasp; grasp, wrist turned to the faces, close,
@@ -1800,6 +1893,7 @@ def track_pick(n, picker, color, cube_o, cz, mark):
     V, dt = n.vision, 1.0 / CONTROL_HZ
     t0, t_aim, seen_stamp, phase, seen_n, cube_yaw_o = time.monotonic(), -1e9, None, "track", 0, None
     t_seen, closing = -1e9, False                             # v7 r5: frame time of the last sighting; driving on past FINAL_DIST
+    n.pick_shift = None                                       # v11 r4 (3)
     cube_long = False                                         # v7: long block (from the last still look)
     trk_whole = []                                            # v11 r2: the last TRACK_WHOLE_N whole views while driving in
     aim_end = -1.0                                            # v4: frames before this time (node clock) are not used
@@ -1939,15 +2033,31 @@ def track_pick(n, picker, color, cube_o, cz, mark):
                 color, left, FINAL_LOOKS))
             n.sy_fail = "base not at the pick spot"           # SY (TASK_231 B)
             return None, cz
+        down_dir, height = None, None
+        dl = down_look(n, picker, cube_o, mark)               # v11 r4 (2): straight-down look, full resolution
+        if dl is not None:
+            cube_o, cz, height = dl["o"], dl["cz"], dl["height"]
+            if dl["yaw_o"] is not None:
+                down_dir = (dl["length"], "the straight-down look", dl["yaw_o"], dl["long"], (dl["length"], dl["width"], dl["long"]))
+        if getattr(n, "pick_shift", None):                    # v11 r4 (3)
+            mark("PICK", "pick spot moved sideways off the bar (%s): base %+.3f -> %+.3f m across the lane, the arm reaches "
+                 "sideways" % n.pick_shift)
+            n.pick_shift = None
         cube_R = P.to_robot(n, cube_o)
         mark("PICK", "%s cube at (%.3f, %+.3f) base_link, z %.3f" % (color, cube_R[0], cube_R[1], cz))
         n.last_pick_o = (float(cube_o[0]), float(cube_o[1]))   # v11 r3: the held object, left out of the put-down's way check
         ax = [cube_R[0] - G.AX, cube_R[1], cz + G.ZOFF]
-        grasp = [ax[0], ax[1], max(ax[2] - PK.GRASP_BELOW, -BASE_UP + G.ZOFF + GRASP_TIP_MIN)]   # v10 r5: floor clearance
+        top_h = height if height is not None else 2.0 * (cz + BASE_UP)   # v11 r4 (1): top above the floor (centre = top / 2)
+        floor_ax = -BASE_UP + G.ZOFF
+        tip_lo, tip_top = floor_ax + GRASP_TIP_MIN, floor_ax + top_h - GRIP_DEPTH_MAX
+        grasp = [ax[0], ax[1], max(ax[2] - PK.GRASP_BELOW, tip_lo, tip_top)]   # v10 r5 floor clearance; r4: depth limit
         n.grasp_tip_z = grasp[2] - G.ZOFF                  # v10 r5: fingertip height (base_link) the block was gripped at
-        if grasp[2] > ax[2] - PK.GRASP_BELOW + 1e-4:
-            mark("PICK", "fingertips raised %.0f mm to stay %.0f mm above the floor" % (
-                1000 * (grasp[2] - (ax[2] - PK.GRASP_BELOW)), 1000 * GRASP_TIP_MIN))
+        mark("PICK", "fingertips %.0f mm above the floor (object %.0f mm tall%s: %.0f mm of it between the jaws, %s)" % (
+            1000 * (grasp[2] - floor_ax), 1000 * top_h, ", from the straight-down look" if height is not None else "",
+            1000 * (top_h - (grasp[2] - floor_ax)),
+            "limited to %.0f mm below the top" % (1000 * GRIP_DEPTH_MAX) if grasp[2] == tip_top and tip_top > ax[2] - PK.GRASP_BELOW
+            else "floor clearance %.0f mm" % (1000 * GRASP_TIP_MIN) if grasp[2] == tip_lo and tip_lo > ax[2] - PK.GRASP_BELOW
+            else "%.0f mm below the centre" % (1000 * PK.GRASP_BELOW)))
         sy_kind = getattr(n, "sy_retry", None)                # SY (TASK_231 B): this pick is the object's ONE retry
         if retry_dz(sy_kind):
             grasp[2] += retry_dz(sy_kind)
@@ -1963,7 +2073,7 @@ def track_pick(n, picker, color, cube_o, cz, mark):
             p_grasp[1] += J2_OFFSET
             mark("PICK", "servo 2 %+d pulses at the grasp pose (it sags 7-8 below its command: fingertips ~4-5 mm low)" % J2_OFFSET)
         picker.send(p_pre, PK.GRIP_OPEN, PK.T_PRE)           # v4: from the camera-aim pose to pre-grasp
-        d_use = best_dir or trk_dir or cut_dir                # v11 r1 (2): a whole view first; a cut-off one only if none (r2: + driving in)
+        d_use = down_dir or best_dir or trk_dir or cut_dir    # v11 r1 (2): a whole view first; a cut-off one only if none (r2: + driving in; r4: down look first)
         if d_use is not None:
             cube_yaw_o, cube_long, n.held = d_use[2], d_use[3], d_use[4]
         w = wrist_for_faces(n, None if cube_yaw_o is None else cube_yaw_o - math.degrees(n.yaw), cube_long)
@@ -1973,7 +2083,7 @@ def track_pick(n, picker, color, cube_o, cz, mark):
             picker.send(p_pre, None, 0.25 + abs(w[1]) / 180.0)
             mark("PICK", "wrist turned %+.0f deg to grip %s (servo 5 -> %.0f) | direction from %s (%s, %.0f mm) | %s" % (
                 w[1], "ACROSS the narrow side (long block)" if cube_long else "the faces", w[0],
-                d_use[1] if d_use else "-", "whole view" if (best_dir or trk_dir) else "CUT-OFF view, no whole view", 1000 * d_use[0] if d_use else 0,
+                d_use[1] if d_use else "-", "whole view" if (down_dir or best_dir or trk_dir) else "CUT-OFF view, no whole view", 1000 * d_use[0] if d_use else 0,
                 getattr(n, "wrist_dbg", "")))
         else:
             mark("PICK", "wrist not turned (no cube heading or no TF)")
@@ -1998,10 +2108,13 @@ def track_pick(n, picker, color, cube_o, cz, mark):
         for attempt in (1, 2, 3):                             # v10 r4 (3): a 2nd try with the wrist turned 90 deg (r7: a 3rd = back)
             picker.send(p_grasp, None, PK.T_DOWN)
             real = read_arm(n)                                    # v4: does the arm reach the commanded grasp pose?
+            if real is None and not REAL and all("joint%d" % i in n.js for i in range(1, 6)):   # v11 r4 (4): sim joint angles
+                n.wait(0.3)
+                real = [int(round(v)) for v in n.pulses()]
             if real is not None:
-                mark("PICK", "grasp pose commanded %s | real %s | real - commanded %s" % (
-                    [int(round(v)) for v in p_grasp[:5]], [None if v is None else int(v) for v in real],
-                    [None if v is None else int(v - c_) for v, c_ in zip(real, p_grasp[:5])]))
+                mark("PICK", "grasp pose commanded %s | %s %s | %s - commanded %s" % (
+                    [int(round(v)) for v in p_grasp[:5]], "real" if REAL else "sim", [None if v is None else int(v) for v in real],
+                    "real" if REAL else "sim", [None if v is None else int(v - c_) for v, c_ in zip(real, p_grasp[:5])]))
             if real is not None and None not in real[1:4] and (                                        # v10 r4 (1);
                     real[1] - (p_grasp[1] - (J2_OFFSET if REAL else 0)) >= BLOCK_D2 or   # r6: held UP only, not sag;
                     p_grasp[3] - real[3] >= BLOCK_D4):                # r13: servo 2 against its command WITHOUT the offset
