@@ -39,6 +39,17 @@ v11 is unchanged (SY and Mingjin tune it on the robot). Arena: build_arena_v4.py
      (5) AFTER A PUSH the camera is aimed at the planned spot and measures the object again (NNN_push_check.npz);
          its position in the map is updated (not seen -> assumed at the planned spot). A push that did not happen
          keeps the object where it was. PUSH_TRIES pushes -> picked up and put aside (bars: stop).
+  r3: the bar (+0.144 m across, along the left line) was picked as "the
+     nearest object ahead" although the right-side blocks were what closed the corridor, and r2 aimed every push at
+     the lane limit: the bar was already beyond that target, so the sweep ran from +0.108 to +0.081 m, between the
+     robot and the bar, toward the lane centre, touching nothing ("left by -52 mm").
+     (1) Blocked -> the lateral position with the FEWEST objects in the way (nearest the wanted one on a tie) is
+         chosen, and the nearest of THOSE objects is pushed.
+     (2) The push target is "just enough" for the body at THAT position (+ RESCUE_CLEAR + PUSH_BEYOND), away from it
+         first, but never past the tape (then as far as it may go); a push of under 5 mm is never made.
+     (3) RESCUE_CLEAR 0.03 -> 0.02 m (the bar + a block on the right left 22.3 cm; the body + 2 x 3 cm needs 23.3).
+     (4) JAWS CLOSED from the start of the drive until the cow;
+         opened only for a pick-aside and at the cow.
 Below: the v11 description.
 
 clear_lane_v11.py - EC545 mission v11 (2026-12-07) = SY's clear_lane_v10_sy3.py, unchanged in behaviour
@@ -3283,7 +3294,8 @@ RESCUE_STEP = 0.20     # m, v12 r1 (2): at most this far between two still looks
 RESCUE_MAX_IT = 60     # v12 r1: still looks on one leg of the route before it gives up
 RESCUE_LANE_TOL = (math.radians(15.0), 0.08)   # v12 r1 (1): a side-lane look within this heading / centre of the frame = kept
 RESCUE_SAME = 0.08     # m, v12 r1 (3): a detection this close to a remembered object is that object
-RESCUE_CLEAR = 0.03    # m, v12 r2 (1): free floor kept between the body and any object on the rescue path (choice)
+RESCUE_CLEAR = 0.02    # m, v12 r2 (1): free floor kept between the body and any object on the rescue path (choice; r3: 0.03
+                       # -> 0.02: the bar along the left line + a block on the right left 22.3 cm, body + 2 x 3 cm = 23.3)
 RESCUE_SEEN = (0.30, 0.80)   # m ahead, v12 r2 (3): a remembered object here, in the field of view and not seen -> gone
 RESCUE_LAT_STEP = 0.01 # m, v12 r2 (1): spacing of the lateral positions tried
 PUSH_TRIES = 2         # v12 r1 (3): pushes of one object before it is picked up and put aside
@@ -3397,7 +3409,7 @@ def rescue_lane_check(n, ref, mark):
         n.lane_o = ref
 
 
-def rescue_push(n, picker, mark, it, items):
+def rescue_push(n, picker, mark, it, items, l_pass):
     """v12 r2 (4)(5): push the object of box `it` sideways with the arm, just enough for the body to pass on the other
     side inside the lane. The base position is chosen BEFORE moving: free path there and IK for the whole sweep.
     After the sweep the camera is aimed at where the object should be and measures it again. Returns True if a sweep
@@ -3408,19 +3420,21 @@ def rescue_push(n, picker, mark, it, items):
     ar, lr = lane_coords(n, *n.pos)
     lim = lane_limit(n)
     inner = n.lane_o[3] / 2 - TAPE_HALF
-    t = -lim + r + HALF_W + RESCUE_CLEAR + PUSH_BEYOND        # |target lateral| so that the body passes at the lane limit
     others = [q for q in items if q is not it]
     best = None
-    for sd in (1.0, -1.0):                                    # +1 = to the left (the robot passes on the right)
-        lt = sd * t
-        if t > inner - r - 0.005:
-            continue
+    s0 = 1.0 if l_b > l_pass else -1.0                        # r3: away from where the body will pass (l_pass) first
+    for sd in (s0, -s0):                                      # +1 = to the left
+        lt = l_pass + sd * (r + HALF_W + RESCUE_CLEAR + PUSH_BEYOND)   # just enough for the body at l_pass
+        if sd * lt > inner - r - 0.005:                       # r3: never past the tape: as far as it may go instead
+            lt = sd * (inner - r - 0.005)
+        d = sd * (lt - l_b)
+        if d < 0.005:
+            continue                                          # r3: already clear on that side: not this push
         lo, hi = min(l_b, lt) - r, max(l_b, lt) + r           # the strip the object slides through
         if any(q[0] < a_b + r_a and q[1] > a_b - r_a and q[2] < hi and q[3] > lo for q in others):
             continue                                          # another object in that strip
-        d = sd * (lt - l_b)
-        if best is None or d < best[0]:
-            best = (d, sd, lt)
+        best = (d, sd, lt)
+        break
     if best is None:
         mark("RESCUE", "PUSH not possible: %s at %+.2f m across - no side of the lane leaves room (or another object is there)" % (
             ref["why"], l_b))
@@ -3452,13 +3466,13 @@ def rescue_push(n, picker, mark, it, items):
     lb, poses = plan
     mark("RESCUE", "PUSH %d of %d: %s %s by %.0f mm (%+.3f -> %+.3f m across; the body then passes at %+.3f m) | base to %.2f m "
          "along, %+.3f m across (%.2f m %s)" % (ref["pushes"], PUSH_TRIES, ref["why"], "left" if sd > 0 else "right", 1000 * d,
-                                                l_b, lt, -sd * lim, a_p, lb, abs(a_p - ar), "back" if a_p < ar else "ahead"))
+                                                l_b, lt, l_pass, a_p, lb, abs(a_p - ar), "back" if a_p < ar else "ahead"))
     rescue_move(n, ar, lr, a_p, lb)
     q5 = 500 + RETRY_TURN                                     # jaws closed across the lane: a finger's side pushes
     picker.send(None, PK.GRIP_CLOSE, 0.5)
     for k, p in enumerate(poses):
         picker.send(list(p[:4]) + [q5], None, 1.0 if k < 2 else PUSH_DT)
-    picker.send(BOOT, GRIP_OPEN, 1.2)
+    picker.send(BOOT, None, 1.2)                              # r3: the jaws stay closed
     o_old = lane_to_odom(n, a_b, l_b)
     o_new = lane_to_odom(n, a_b, lt)
     lane_ref = n.lane_o
@@ -3493,7 +3507,7 @@ def rescue_leg(n, picker, mark, goal_fn, what):
     the nearest object ahead is pushed with the arm (PUSH_TRIES), then picked up and put aside (a bar: pushed only)."""
     ref = n.lane_o
     for k_it in range(RESCUE_MAX_IT):
-        n.boot_pose()
+        picker.send(BOOT, PK.GRIP_CLOSE, 1.2)                 # r3: boot pose, jaws CLOSED until the cow
         r = n.look()
         rescue_lane_check(n, ref, mark)
         ref = n.lane_o
@@ -3520,11 +3534,12 @@ def rescue_leg(n, picker, mark, goal_fn, what):
                     go, a1 - ar, len(items)))
             rescue_move(n, ar, lr, a1, go)
             continue
-        ahead = [it for it in items if it[1] > ar + P.FRONT - 0.01 and it[0] < a1 + P.FRONT + RESCUE_CLEAR]
-        if not ahead:
-            mark("RESCUE", "no free lateral position for the next %.2f m and nothing ahead to push: stopping %s" % (a1 - ar, what))
-            return False
-        it = min(ahead, key=lambda q: q[0])
+        cands = []                                            # r3: the lateral position with the FEWEST objects in the way
+        for l in rescue_lats(lim, lg):
+            hits = rescue_clear(items, ar, lr, a1, l)
+            cands.append((len(hits), abs(l - lg), l, hits))
+        _, _, l_pass, hits = min(cands, key=lambda c: (c[0], c[1]))
+        it = min(hits, key=lambda q: q[0])                    # the nearest of them is pushed (away from l_pass)
         ob = it[4]
         if ob.get("pushes", 0) >= PUSH_TRIES:
             if "o" not in ob:
@@ -3533,13 +3548,15 @@ def rescue_leg(n, picker, mark, goal_fn, what):
             mark("RESCUE", "%s still in the way after %d pushes: picked up and put outside the lane line" % (ob["why"], ob["pushes"]))
             if ob in n.rescue_map:
                 n.rescue_map.remove(ob)
+            picker.send(None, GRIP_OPEN, 0.5)                 # r3: open for the pick, closed again by the next look
             if handle_cube(n, picker, "block", ob["o"], ob.get("cz", G.CUBE_Z), n.rescue_placed, mark) is False:
                 return False
             n.lane_o = ref
             continue
-        mark("RESCUE", "%s blocks the way (%.2f m ahead, %+.3f m across; no lateral position in the lane clears it)" % (
-            ob["why"], 0.5 * (it[0] + it[1]) - ar, 0.5 * (it[2] + it[3])))
-        if not rescue_push(n, picker, mark, it, items) and ob.get("pushes", 0) >= PUSH_TRIES and "o" not in ob:
+        mark("RESCUE", "%s blocks the way (%.2f m ahead, %+.3f m across): no lateral position clears the next %.2f m; at %+.3f m "
+             "across only %d object(s) are in the way, the nearest is pushed" % (
+                 ob["why"], 0.5 * (it[0] + it[1]) - ar, 0.5 * (it[2] + it[3]), a1 - ar, l_pass, len(hits)))
+        if not rescue_push(n, picker, mark, it, items, l_pass) and ob.get("pushes", 0) >= PUSH_TRIES and "o" not in ob:
             return False
     mark("RESCUE", "gave up %s after %d still looks" % (what, RESCUE_MAX_IT))
     return False
@@ -3572,8 +3589,9 @@ def rescue_go(n, picker, mark):
         math.degrees(sd * math.pi / 2), math.degrees(n.yaw), len(n.rescue_map)))
     ok = rescue_leg(n, picker, mark, lambda: lane_to_odom(n, lane_coords(n, *n.cow_o)[0] - GRASP_X, 0.0), "at the cow")
     if ok:
+        picker.send(BOOT, GRIP_OPEN, 1.2)                     # r3: the jaws open at the cow (for the grab)
         t_R = P.to_robot(n, n.cow_o)
-        mark("RESCUE", "at the cow: it is at (%.3f, %+.3f) from base_link. The grab is step 3 (not built yet)" % (t_R[0], t_R[1]))
+        mark("RESCUE", "at the cow: it is at (%.3f, %+.3f) from base_link, jaws open. The grab is step 3 (not built yet)" % (t_R[0], t_R[1]))
     return ok
 
 
@@ -3649,7 +3667,7 @@ def main():
     global V_MAX, V_CRUISE, V_SLOW, V_TRACK, V_MEMORY, VY_MAX, WZ_MAX, PARK_SEE, REAL, LINE_CHECK, TARGET_MIN
     LINE_CHECK = bool(a.linecheck)
     TARGET_MIN = a.target_min if a.target_min is not None else (1.0 if LDM.LANE_COLOR == "yellow" else 0.0)
-    print("v12 r2 (rescue, stage C: drive to the cow) on v11 (= SY's v10 sy3: object memory + one retry; v10: go around the bar) on v5b: lane lines %s | OPENBLAS_NUM_THREADS=%s | a line across the lane within %.1f m of the start is not the target%s" % (
+    print("v12 r3 (rescue, stage C: drive to the cow) on v11 (= SY's v10 sy3: object memory + one retry; v10: go around the bar) on v5b: lane lines %s | OPENBLAS_NUM_THREADS=%s | a line across the lane within %.1f m of the start is not the target%s" % (
         LDM.LANE_COLOR.upper(), os.environ.get("OPENBLAS_NUM_THREADS"), TARGET_MIN, "" if TARGET_MIN > 0 else " (off)"))
     cubes_auto = a.cubes is None and not a.park       # v7: no --cubes -> stop after the number the survey counts in the lane
     if a.cubes is None:                               # v5 r4: --park = clear every cube, then park in the target box
