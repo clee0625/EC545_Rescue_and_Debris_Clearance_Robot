@@ -1,181 +1,108 @@
-# Isaac Sim GUI on BU SCC: hand-off for teammates and their AI agents
+# Isaac Sim GUI and ROS 2 on BU SCC
 
-2026-11-18.
-Audience: a teammate's LLM agent helping them open the full Isaac Sim GUI on the SCC. The human runs the commands in the OnDemand Desktop; the agent guides, reads the output and reports.
-Sources: working session on 2026-11-07 (logs in `<your SCC folder>/vgl/`), BU support emails from BU RCS, 2026-11-05/06, and checks made on 2026-11-18.
+How to open the Isaac Sim 6.2 GUI on a BU SCC OnDemand Desktop through BU RCS's `run_vulkan.sh` wrapper, and run the LanderPi scene with ROS 2.
+Short version of the same steps: `simulation/scc/README_SCC.md`.
 
-## 0. Rules for the agent (read first)
+Placeholders used below:
 
-1. **Write only in your user's own folder**, `<PROJ>/users/<their SCC user>/`, and in their own `cache/<user>` and `logs/<user>` folders. Everything else is read-only: `<your SCC folder>/`, `<teammate SCC folder>/`, `scripts/`, `containers/`. Never edit, move or delete files there.
-2. **Never submit, hold or cancel another person's jobs.** Don't reuse someone else's `.qsub` files without copying and renaming them.
-3. **Never ask for, paste or store passwords, tokens or keys.** The BU login is done by the human in the browser.
-4. **Don't invent facts.** Each step below is tagged VERIFIED (seen working) or UNVERIFIED. If a step fails, stop, collect the output, and report it (section 8). Don't try random fixes on shared resources.
-5. **Ask the human before** anything that uses a GPU allocation or builds a 12 GB container.
-6. **Don't change `CUDA_VISIBLE_DEVICES`** (BU's advice).
-
-## 1. Background (why the extra steps exist)
-
-| Fact | Status |
+| Placeholder | Replace with |
 |---|---|
-| SCC GPUs default to `Exclusive_Process` compute mode. Vulkan then can't create a device (`vkCreateDevice failed`), so the GUI and video fail while headless CUDA training works | VERIFIED |
-| Fix part 1 (BU): ask for Default compute mode with `-v COMPUTE_MODE=Default` | VERIFIED |
-| Fix part 2 (BU): `vk_follow_cuda.sh` sets `DRI_PRIME` and `SINGULARITYENV_DRI_PRIME` from `CUDA_VISIBLE_DEVICES`, so Vulkan uses the assigned GPU | VERIFIED (used in the working session) |
-| Fix part 3: a container with VirtualGL, launched with `vglrun` | VERIFIED (GUI opened 2026-11-07) |
-| Rendering in plain `qsub` batch jobs still fails (`vkCreateDevice failed`, last tried 2026-11-17) | VERIFIED. Use the OnDemand Desktop |
-| DLSS/NGX and the OptiX denoiser fail, so the default Real-Time 2.0 renderer looks grainy | VERIFIED. Use "Minimal" |
+| `<PROJ>` | your SCC project folder, e.g. `/projectnb/<your project>/<your folder>` |
+| `<SCC project>` | your SCC project name (the one you pick in OnDemand) |
 
-## 2. Names (set in every new terminal)
+## 1. Why the extra steps
 
-```bash
-P=<PROJ>
-U=$P/users/$USER
-SRC=$P/<your SCC folder>/vgl          # read-only for you
-mkdir -p $U/vgl
-```
+- SCC GPUs default to `Exclusive_Process` compute mode. Vulkan then can't create a device (`vkCreateDevice failed`), so the GUI fails while headless CUDA training works. Fix: ask for Default compute mode when the desktop starts (section 3, step 1).
+- `run_vulkan.sh` (BU RCS) shows the container only the GPU the job was given, so Vulkan renders on the right GPU.
+- `run_vulkan.sh` must be called with `--nolocal`. Without it, the SCC's `/usr/local` hides the container's `/usr/local/lib/libcarb.env.shim.so` and Isaac Sim doesn't start.
+- `run_vulkan.sh` starts the container with `--contain`, which gives it a private `/dev/shm`. ROS 2 (Fast DDS) then puts its data where the ROS 2 container can't see it: topics are listed, but no messages arrive. `simulation/scc/isaacsim_ros.sh` shares the node's `/dev/shm`, and both sides use Fast DDS over UDP only (`simulation/scc/fastdds.xml`).
 
-## 3. Step 1: start a GPU desktop in Default mode (human does this)
+## 2. One-time setup
 
-1. Open https://scc-ondemand2.bu.edu → **Interactive Apps → Desktop**.
-2. Project `ece601`, **1 GPU**.
-3. In **Extra qsub arguments**, enter exactly:
+1. Get `run_vulkan.sh` from BU RCS (help@scc.bu.edu) and put it in `<PROJ>/vulkan_test/`.
+2. Isaac Lab container (Isaac Sim 6.2 inside), `nvcr.io/nvidia/isaac-lab:3.0.0`, saved as `<PROJ>/containers/isaaclab.sif`.
+3. ROS 2 Jazzy container:
+   ```bash
+   cd <PROJ>/containers
+   singularity pull ros_jazzy.sif docker://ros:jazzy-ros-base
+   ```
+4. Clone this repo into `<PROJ>/EC545`.
+5. Build the Hiwonder message packages (`simulation/hiwonder_msgs_src/*`) with `colcon build` inside the ROS 2 container, into `<PROJ>/ros_ws`:
+   ```bash
+   mkdir -p <PROJ>/ros_ws/src
+   cp -r <PROJ>/EC545/simulation/hiwonder_msgs_src/* <PROJ>/ros_ws/src/
+   singularity exec -B <PROJ> <PROJ>/containers/ros_jazzy.sif bash -c "source /opt/ros/jazzy/setup.bash && cd <PROJ>/ros_ws && colcon build"
+   ```
+6. GUI launcher `<PROJ>/scripts/isaacsim_gui_vulkan.sh`: runs a command in the Isaac Lab container through `run_vulkan.sh --nolocal exec`, with writable cache folders mounted for Isaac Sim (kit, ov, pip, GL and compute caches, warp) and `ACCEPT_EULA=Y PRIVACY_CONSENT=Y` set. `ACCEPT_EULA=Y` accepts NVIDIA's EULA; read it first. The scripts in `simulation/scc/` call this launcher.
 
-```
--v COMPUTE_MODE=Default
-```
+## 3. Each session
 
-4. Launch. Then open a terminal **inside the desktop**. The OnDemand web shell is outside the desktop job, so GPU commands don't work there.
+1. Open https://scc-ondemand.bu.edu → **Interactive Apps → Desktop**. Pick `<SCC project>` and **1 GPU**. In **Extra qsub arguments**, enter exactly:
+   ```
+   -v COMPUTE_MODE=Default
+   ```
+   Launch, then open a terminal **inside the desktop** (the OnDemand web shell is outside the desktop job, so GPU commands don't work there).
+2. Check the GPU. Your GPU's row should say `Default`. If it says `Exclusive_Process`, the qsub argument didn't apply: start a new desktop.
+   ```bash
+   nvidia-smi --query-gpu=index,name,compute_mode --format=csv
+   ```
+3. In every terminal you open, set the project folder and go to the repo:
+   ```bash
+   export PROJ=<PROJ>
+   cd $PROJ/EC545
+   ```
+4. Terminal 1, Isaac Sim with its ROS 2 bridge on:
+   ```bash
+   simulation/scc/isaacsim_ros.sh
+   ```
+   The first start can take several minutes (shader compile); wait for `app ready`. Then **File → Open** `simulation/isaacsim/LanderPi_rescue.usd` and press **Play**.
+   For the GUI alone (no ROS 2): `$PROJ/scripts/isaacsim_gui_vulkan.sh /isaac-sim/isaac-sim.sh`
+5. Terminal 2, the bridge (restart it after every Stop → Play in Isaac Sim):
+   ```bash
+   simulation/scc/ros_run.sh ros2 launch simulation/ros2_bridge/landerpi_sim_scc.launch.py
+   ```
+6. Terminal 3, check the topics. You should see `/clock`, `/odom`, `/ascamera/...` and `/kinematics/...`:
+   ```bash
+   simulation/scc/ros_run.sh ros2 topic list
+   ```
+   Then run the mission:
+   ```bash
+   simulation/scc/ros_run.sh env LANE_COLOR=yellow python3 simulation/mission/clear_lane_v11.py --cubes 2
+   ```
 
-Tips:
+ROS 2 settings (domain 77, Fast DDS over UDP only) are in `simulation/scc/ros_env.sh`. Isaac Sim and the ROS 2 container must use the same values.
 
-- Open the desktop (noVNC) in a normal browser tab. A small embedded browser resized the desktop session.
-- Idle interactive GPU sessions are killed after about 2 h (BU's SCC tutorial).
+## 4. Messages
 
-## 4. Step 2: check the GPU and point Vulkan at it
+Harmless (ignore them):
 
-```bash
-cp $SRC/vk_follow_cuda.sh $U/vgl/ && cat $U/vgl/vk_follow_cuda.sh      # read it before sourcing
-nvidia-smi --query-gpu=index,name,compute_mode --format=csv
-source $U/vgl/vk_follow_cuda.sh
-echo "CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES DRI_PRIME=$DRI_PRIME SINGULARITYENV_DRI_PRIME=$SINGULARITYENV_DRI_PRIME"
-```
-
-- Expected: your GPU's row says `Default`, and `DRI_PRIME` has a value.
-- Stop if it says `Exclusive_Process`: the qsub argument didn't apply.
-- BU's copy of the script is also at `<folder provided by BU RCS>/`.
-- Source it again in every new terminal; the variables don't carry over.
-
-## 5. Step 3: get the VirtualGL container (choose A or B)
-
-The shared `containers/isaaclab.sif` (Isaac Lab 3.0.0 + Isaac Sim 6.2.0) has no VirtualGL, so you need the extended one.
-
-### Option A: use built container read-only (faster, recommended)
-
-- `$SRC/isaaclab_vgl.sif` (12 GB, built 2026-11-07) is readable by group `ece601`. This is the container the GUI worked with.
-- Use it in place. Don't copy it (it wastes 12 GB of the team's quota). Never write into folder.
-
-```bash
-ls -l $SRC/isaaclab_vgl.sif                       # must be readable (-rwxr-xr-x)
-cp $SRC/isaaclab_vgl_run.sh $U/vgl/               # launcher already points at the shared sif: no edit needed
-SIF=$SRC/isaaclab_vgl.sif
-```
-
-Risk: if the shared sif is rebuilt or moved, your runs change with it. If it is being rebuilt, use Option B.
-
-### Option B: build your own container (independent, about 10 min plus 12 GB)
-
-Ask the human first (step 0, rule 5). Build on a **login node** (`scc-i01` or `scc-i02`), not in the desktop. Keep the temp dir on `/scratch`: fakeroot failed when it was on /projectnb.
-
-```bash
-cp $SRC/isaaclab_vgl.def $U/vgl/ && cat $U/vgl/isaaclab_vgl.def
-mkdir -p /scratch/$USER/sbuild
-cd $U/vgl
-SINGULARITY_TMPDIR=/scratch/$USER/sbuild singularity build --fakeroot isaaclab_vgl.sif isaaclab_vgl.def 2>&1 | tee build.log | tail -20
-cp $SRC/isaaclab_vgl_run.sh $U/vgl/
-sed -i "s#<PROJ>/<your SCC folder>/vgl/isaaclab_vgl.sif#$U/vgl/isaaclab_vgl.sif#" $U/vgl/isaaclab_vgl_run.sh
-grep -n isaaclab_vgl.sif $U/vgl/isaaclab_vgl_run.sh            # must show YOUR path now
-SIF=$U/vgl/isaaclab_vgl.sif
-```
-
-What the def file does (BU's template):
-
-- `Bootstrap: localimage`, `From: $P/containers/isaaclab.sif`.
-- `%post` runs `apt-get update` and installs VirtualGL 3.1.1 from the VirtualGL GitHub `.deb`.
-- It writes `/usr/share/glvnd/egl_vendor.d/10_nvidia.json` pointing at `libEGL_nvidia.so.0`.
-
-Mistakes made in the first def file: a `Boostrap` typo and a missing `apt-get update`.
-
-## 6. Step 4: the run script, and the folders it needs
-
-The script `isaaclab_vgl_run.sh` (VERIFIED, read 2026-11-18) does this:
-
-- Calls BU's wrapper `scc-singularity exec --nv`, which adds the SCC mounts.
-- Binds `-B $P` and `-B /scratch`.
-- Binds per-user caches from `$P/cache/$USER/{kit,kitdata,ov,pip,glcache,computecache,warp}`.
-- Binds `$P/logs/$USER` → `/workspace/isaaclab/logs`.
-- Sets `ACCEPT_EULA=Y PRIVACY_CONSENT=Y` and starts in `/workspace/isaaclab`.
-
-`ACCEPT_EULA=Y` accepts NVIDIA's EULA. Tell the human that, and let them decide.
-
-Create the bind folders first. UNVERIFIED that they're missing for a new user, but Singularity stops if a bind source doesn't exist:
-
-```bash
-mkdir -p $P/cache/$USER/{kit,kitdata,ov,pip,glcache,computecache,warp} $P/logs/$USER
-```
-
-## 7. Step 5: check, then open the GUI (inside the desktop terminal)
-
-Run the compatibility check first (VERIFIED script name):
-
-```bash
-$U/vgl/isaaclab_vgl_run.sh vglrun /isaac-sim/isaac-sim.compatibility_check.sh 2>&1 | tee $U/vgl/compat_$(date +%m%d_%H%M).txt | tail -40
-```
-
-Then open the GUI:
-
-```bash
-$U/vgl/isaaclab_vgl_run.sh vglrun /isaac-sim/isaac-sim.sh 2>&1 | tee $U/vgl/gui_$(date +%m%d_%H%M).txt
-```
-
-- VERIFIED: `/isaac-sim/isaac-sim.sh` starts `apps/isaacsim.exp.full.kit`, the same app working log loaded ("Isaac Sim Full Version: 6.2.0", `app ready` after 33 s). `isaacsim` is not on the PATH in this container.
-- UNVERIFIED: placing `vglrun` inside the container, in front of the command. This follows BU's comment in the def file. history doesn't record the exact line from the working session.
-- The first start can take several minutes (shader compile). Wait for `app ready` in the log before calling it a hang.
-
-**Harmless messages** (they also appear in working log; ignore them):
-
+- Repeated OmniHub warnings while Isaac Sim starts.
 - `WARNING: While bind mounting '/scratch:/scratch': destination is already in the mount point list`
-- `ERROR: ld.so: object '/usr/local/lib/libcarb.env.shim.so' from /etc/ld.so.preload cannot be preloaded ... ignored.`
-- `[Warning] [usd.schema.isaac.robot_schema.utils] Robot at /World/landerpi_mecanum has joints missing from schema relationship` (when the LanderPi loads)
+- `[Warning] [usd.schema.isaac.robot_schema.utils] Robot at ... has joints missing from schema relationship` (when the LanderPi loads)
 
-**Real failures** (stop and report):
+Real failures (stop and collect the output):
 
 - `vkCreateDevice failed`, `No device could be created`, `ERROR_INITIALIZATION_FAILED`
 - No window, or a black window, with GLX/X11 errors
-- `no kernel image` (wrong GPU type)
+- `ros2 topic list` shows the topics but `ros2 topic echo` prints nothing: check that both sides use `simulation/scc/ros_env.sh` and that `/dev/shm` is shared (section 1)
 
 In the GUI:
 
-- Render settings: choose **Minimal** and raise the resolution.
-- LanderPi: it flipped over, or PhysX crashed, when its joints were driven. Settings that reduced this, for inspection only: `base_link` mass 50 kg, max joint force 0.6, self-collision off, a fixed joint on the base. Don't save these into the training asset.
-- ROS 2 control of the robot is **not** set up in this GUI path.
+- If the view looks grainy, set the renderer to **Minimal** and raise the resolution.
+- Use the OnDemand Desktop for anything that renders. Plain `qsub` batch jobs that only train (no rendering) work without it.
 
-## 8. Report back to the human
+## 5. If it still fails
 
-```
-Option used:    A (sif) / B (own sif)
-Node + GPU:     hostname, CUDA_VISIBLE_DEVICES, nvidia-smi line (step 2)
-DRI_PRIME:      value (step 2)
-Compat check:   pass / fail + first real error (section 7 list)
-GUI:            app ready? window shown / black / none + first error lines
-Log files:      paths in users/<user>/vgl/
-```
+Collect: the node name (`hostname`), the `nvidia-smi` line from section 3 step 2, the first error lines of the Isaac Sim log, and the command you ran. Send them to BU RCS at help@scc.bu.edu.
 
-If it still fails, the human can email help@scc.bu.edu and mention ticket from 2026-11-05 (BU RCS).
+## 6. Status (2026-12-09)
 
-## 9. Optional: headless video or frames (no window)
-
-- Same desktop and steps 1–2, but run with `env -u DISPLAY` (this setup has no `--headless` flag).
-- Script example: `SPRINT3/code/tools/arm_verify.py` uses `KitVisualizerCfg(headless=True, eye, lookat, 1280x720)` and sets `/rtx/post/aa/op` = 1 for TAA.
-- Batch `qsub` jobs that only train (no rendering) need `-l gpu_t=L40S`: an older GPU on scc-201 failed with "no kernel image".
+| Item | Status |
+|---|---|
+| Isaac Sim GUI through `run_vulkan.sh` | Opened (`app ready`) on an OnDemand desktop, 2026-12-07 |
+| ROS 2 between Isaac Sim and the ROS 2 container | Topics listed; data flow being fixed with the shared `/dev/shm` + UDP-only Fast DDS settings |
+| Full mission run on the SCC | Not confirmed |
+| Rendering in plain `qsub` batch jobs | Not tested with this method |
 
 ---
-Sources: BU support emails to 2026-11-05/06 (`COMPUTE_MODE=Default`, `vk_follow_cuda.sh`, the def template, `scc-singularity`); BU RCS "Using the SCC" tutorial; logs `<your SCC folder>/vgl/{build.log,compat_vgl.txt,gui_vgl.txt,play_vgl.txt}`; Isaac Sim requirements, https://docs.isaacsim.omniverse.nvidia.com/latest/installation/requirements.html
+Sources: BU RCS support (Default compute mode, `run_vulkan.sh`); BU RCS "Using the SCC" tutorial; Isaac Sim requirements, https://docs.isaacsim.omniverse.nvidia.com/latest/installation/requirements.html
