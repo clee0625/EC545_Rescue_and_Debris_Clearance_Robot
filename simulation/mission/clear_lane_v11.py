@@ -98,57 +98,6 @@ sy3 = v10 r15 + SY's edits, each marked "SY" in the code (see sy_work/README.md 
      004619 (23.2 vs 28, 27.2 vs 32, 40.3 vs 45, 25.2 vs 30, 25.2 vs 30, 44.3 vs 49, 31.3 vs 36 mm): the hulls had
      padded each jaw face by ~2.4 mm. JAW_OPEN_GAP 0.049 -> 0.05375 so the sim widths read true again (the "something
      held" test compares two readings of the same formula and is unchanged). Sim only.
-  r8 (2026-12-08, first real run of v11, clear_lane_v11_2026-11-21_121311 by the Pi's clock: the yellow block was
-     between the jaws but "NO contact up to 450 ... real 448"; the new
-     80/20 bar reads 196-199 mm):
-     (1) CONTACT_LIMIT 450 -> 560. By the 11/16 calibration (385 = 30 mm, 5.6 pulses/mm) 450 still leaves the jaws
-         ~18.4 mm apart, and the straight-down look measured that object 17 mm across: the jaws could not reach it.
-         560 is ~0 mm (inside the 200-700 gripper range). The limit only matters while nothing is touched: the hold
-         stays first touch + CONTACT_SQUEEZE, raised by the press check only until the jaws press.
-     (2) FAST PRE-CLOSE to the straight-down look's width + PRE_MARGIN (first close of a grab only): one move to
-         CONTACT_REF + (30 - width_mm - PRE_MARGIN) x CONTACT_PER_MM (never below CONTACT_PRE), then the fine steps.
-         30 mm block: 275 -> 357 in one move, ~3 steps after. A wider object than measured stops the jaws in that move;
-         that case was already detected after the pre-close. No straight-down width (or a re-grip) -> CONTACT_PRE.
-     (3) CONTACT_STEP 12 -> 16 pulses, CONTACT_DT 0.15 -> 0.10 s.
-     (4) OBST_SIZE_MAX 0.20 -> 0.30 m: the 80/20 piece (~197 x 25 mm from photo next to the 3 cm cube) read
-         196-199 mm, right at the old cut-off, above which a detection is dropped unseen.
-  r9 (2026-12-08, real run clear_lane_v11_2026-11-21_122159: the survey registered a "bar" 121 x 19 mm in the middle of
-     the lane besides the real 80/20 (192 x 25 mm); its full-resolution check found nothing but kept it; at put-down 4
-     the robot backed up for it, the slide's detour was refused and the robot waited until Ctrl+C; the straight-down
-     look found nothing on both 30-31 mm cubes):
-     (1) A bar the full-resolution check does NOT find (valid frame, camera aimed at it) is forgotten (logged). If it
-         had taken one block off the survey count, the count gets it back.
-     (2) DETOUR REFUSED DURING THE PUT-DOWN SLIDE: the slide stops and the block is put down from where the robot is,
-         at the arm's usual reach (so it lands as much nearer the line as the slide fell short; logged). Before: the
-         slide loop kept asking for 240 s.
-     (3) STRAIGHT-DOWN LOOK HIGHER. In frames 014 / 026 the cube is in the colour image but the depth image has NO
-         values on it (closest valid pixel 156 / 171 mm; the floor at 179 mm, the cube top at ~148 mm); the 27 mm block
-         (008, top ~152 mm) was measured with a ring of missing depth. So the real depth camera returns nothing closer
-         than ~15 cm (measured from these frames, not a spec sheet); the sim has no such limit. The r4 poses put the
-         camera 18 cm above the floor (gaze.py model: 0.179 m at r 0.13, as measured). Straight down (<= 4 deg) the
-         arm cannot go higher than ~0.19 m (servo 4 at its 42 limit), so the poses now allow up to 15 deg of tilt
-         (the camera looks slightly forward): 0.20-0.21 m above the floor at 0.11-0.20 m from the turntable axis ->
-         the top of a 31 mm cube ~0.18 m away, a 50 mm top ~0.16 m. No object found + no depth on the colour image's
-         spot -> logged as "too close for the depth camera".
-     (4) The survey look is saved (NNN_survey.npz).
-  r10 (2026-12-08, real run clear_lane_v11_2026-11-21_123944 - by mistake still r8 on the Pi; the yellow block was moved
-     after its failed grabs and took the green cube out and put it back: the memory got confused, 17 entries "gone"
-     for ~9 objects, 3 objects "not found" at remembered spots 0.13-0.15 m ahead of base_link, the green cube ignored):
-     (1) RESCAN (not a plain count
-         compare - a still look never shows every remembered object - but on the signs of a confused memory): an
-         object skipped as "not found", or RESCAN_GONE+ objects marked gone in one still look -> one look from the
-         survey pose turned straight ahead (RESCAN_POSE), saved as NNN_rescan.npz. Every remembered open / gone entry
-         takes the nearest new detection within RESCAN_GATE (8 cm: the camera-first looks found objects 11-79 mm
-         from their remembered spots, MEM_MERGE is 3 cm, hence the duplicates); a pending entry with none, whose
-         spot lies in that frame within RESCAN_CLEAR_R, -> gone; a detection left over -> new pending entry. At most
-         one rescan between two put-downs.
-     (2) A rescan brings back an object skipped as "NOT FOUND" when it sees it (once per object): the green cube put
-         back was inside the skip gate (MEM_SKIP_GATE 6 cm) of its skipped entry and was ignored for the rest of the
-         run. A "BLOCKED" (or other) skip stays skipped.
-     (3) DOWN LOOK SANITY CHECK: frame 010 (yellow block, 47 x 17 x 27 mm, old r4 pose) had depth only on a 17 x 12 mm
-         patch of the block's top (the rest beyond the camera's near limit); block_find measured that patch, the
-         grab spot moved 20 mm and the jaws came down on the block (BLOCKED, twice). A straight-down measurement
-         shorter than DOWN_MIN_SHARE (60 %) of the longest whole approach view is ignored (earlier estimates kept).
 
 Below: the v10 description (r1-r15), unchanged.
 
@@ -599,15 +548,14 @@ BAR_NEAR = 0.20      # m, v11 r3: an object this close to a remembered bar's axi
                      # the block or within one body width of the put-down slide)
 BAR_BACK_MAX = 0.40  # m, v11 r3: the put-down moves at most this far along the lane (back or ahead) to clear a bar (choice)
 PLACE_SPACING = 0.06 # m, v11 r3: a moved put-down keeps its drop spot this far along the lane from an earlier one (agreed)
-OBST_SIZE_MAX = 0.30 # m, v10: block_find.SIZE_MAX (0.12) raised to this, so a long bar is still seen (v11 r8: 0.20 -> 0.30)
+OBST_SIZE_MAX = 0.20 # m, v10: block_find.SIZE_MAX (0.12) raised to this, so a long bar is still seen
 GATHER_BACK = 0.10   # m, v7 r2: the gather spot lies this far BEFORE the first block in the lane (choice)
 CONTACT_PRE = 275.0  # v10 r3: one fast move to here first (jaws ~49 mm apart; the 11/16 calibration: 30 mm cube touches
                      # at ~385, ~5.6 pulses per mm; real contacts seen 2026-12-05: 305, 319, 367)
 CONTACT_PRE_DT = 0.3 # s for that move
-CONTACT_STEP = 16.0  # (v11 r8: 12 -> 16) pulses per step of the contact close (v10 r3: 12, a too-early contact is fixed by the press check;
+CONTACT_STEP = 12.0  # pulses per step of the contact close (v10 r3: 12, a too-early contact is fixed by the press check;
                      # v7: 8, egg runs)
-CONTACT_DT = 0.10    # s per step (v11 r8: 0.15 -> 0.10; v10 r3; v7: 0.25)
-PRE_MARGIN = 5.0     # mm, v11 r8 (2): the fast pre-close stops this much wider than the straight-down look's width
+CONTACT_DT = 0.15    # s per step (v10 r3; v7: 0.25)
 PRESS_LAG = 20.0     # pulses, v10 r5 (r3: 12): the SETTLED servo this far below its hold command = the jaws press on the block
 SETTLE_GAP, SETTLE_TOL, SETTLE_TRIES = 0.15, 2.0, 5   # v10 r5: s between two gripper readings, pulses = "stopped", tries
 GRASP_TIP_MIN = 0.006  # m, v10 r5: the fingertips aim at least this high above the floor at the grab (v11 r4: 0.012 -> 0.006)
@@ -620,12 +568,10 @@ BODY_SELF_MARGIN = 0.02 # m, v11 r5 (2): a detection this close to / inside the 
 BAR_SIDE_MARGIN = 0.02 # m, v11 r4 (3): free floor kept between the body and a bar at the pick spot / on the way to it
 # v11 r4 (2): straight-down camera poses (servos 2, 3, 4) by distance (m) of the object from the turntable axis; servo 1
 # turns to its bearing. Searched offline with gaze.py (cam_pose / tip_pos) for a 40 mm top; checked at 25 and 50 mm.
-# v11 r9 (3): searched again for the HIGHEST camera with tilt <= 15 deg, a 40 mm top within 1.5 deg of the image centre
-# (25 / 50 mm tops within 2.4 deg), fingertips >= 8 cm above the floor: camera 0.18-0.21 m above the floor (r4: 0.16-0.18)
-DOWN_POSES = [(0.08, (640, 100, 42)), (0.09, (660, 100, 42)), (0.10, (670, 105, 42)), (0.11, (650, 130, 42)),
-              (0.12, (615, 165, 42)), (0.13, (585, 195, 42)), (0.14, (560, 220, 42)), (0.15, (545, 235, 42)),
-              (0.16, (515, 265, 42)), (0.17, (480, 300, 42)), (0.18, (450, 330, 42)), (0.19, (410, 370, 42)),
-              (0.20, (370, 410, 42))]
+DOWN_POSES = [(0.08, (595, 125, 42)), (0.09, (565, 140, 57)), (0.10, (535, 170, 57)), (0.11, (500, 205, 57)),
+              (0.12, (470, 235, 57)), (0.13, (435, 275, 52)), (0.14, (395, 325, 42)), (0.15, (360, 360, 42)),
+              (0.16, (315, 405, 42)), (0.17, (290, 435, 42)), (0.18, (290, 450, 42)), (0.19, (255, 490, 42)),
+              (0.20, (250, 495, 47))]
 RELEASE_DROP = 0.015   # m, v10 r5: the block is released this much higher than it was gripped (a short drop)
                      # (choice; 11/16: 400 held the 30 mm cube, ~15 past its touch)
 BLOCK_D2, BLOCK_D4 = 10, 15   # pulses, v10 r4: servo 2 / servo 4 this far from the grasp pose = the arm is blocked (item 1)
@@ -642,7 +588,7 @@ J2_OFFSET = 8            # pulses, v10 r13, --real: added to servo 2 at the gras
                          # below its command at every grab = fingertips 4-5 mm lower and ~8 mm nearer than commanded, gaze.py
                          # model; +10 pulses = about +5 mm up, +6 mm forward). --j2-offset N
 SQUEEZE_MAX = 45.0       # pulses, v10 r7: highest --squeeze (choice; the press check may still add PRESS_STEPs, up to CONTACT_LIMIT)
-CONTACT_LIMIT = 560.0    # v11 r8: 450 -> 560 (~0 mm apart; 450 = ~18.4 mm). v10 r5 (v7: 420, when 420 was a FIXED close that overshot and heated on the 30 mm cube, 2026-11-16):
+CONTACT_LIMIT = 450.0    # v10 r5 (v7: 420, when 420 was a FIXED close that overshot and heated on the 30 mm cube, 2026-11-16):
                          # the contact close is never commanded past this; its squeeze is capped by the press rule
 GRIP_OPEN = 150
 REAL_J1_MAX = 869    # v9 r5, --real: turntable (servo 1) pulse limit for camera aims; 869 = left side pose checked 2026-11-20
@@ -1102,7 +1048,6 @@ def add_obstacle(n, c_o, length, width, head_o_deg, why):
         if _seg_dist(q, new) < new["r"] + 0.08:
             n.survey_lane_o.pop(i)
             n.goal_minus = getattr(n, "goal_minus", 0) + 1
-            new["minus"] = True                               # v11 r9 (1): given back if the bar is forgotten
             gone = " | the survey had counted it as debris: one block fewer to clear"
             break
     al, lat = lane_coords(n, c_o[0], c_o[1]) if n.lane_o is not None else (float("nan"), float("nan"))
@@ -1161,15 +1106,9 @@ def bar_check(n, ob, cz, mark):
             best = (o, c)
     rec(n, "bar_check", raw=raw, pose=pose, color="bar", cube_R=None if best is None else best[1]["pos"][:2],
         cube_o=None if best is None else best[0], note="bar check (full resolution)")
-    if best is None:                                          # v11 r9 (1): not there -> forgotten
-        if ob in n.obstacles:                                 # in place: the vision thread uses the same list
-            n.obstacles.remove(ob)
-        back = ""
-        if ob.get("minus"):
-            n.goal_minus = getattr(n, "goal_minus", 0) - 1
-            back = " | the survey count gets its block back"
-        mark("OBSTACLE", "bar check: no bar found near (%.2f, %+.2f) base_link in the full-resolution look (%.1f s): %s not "
-             "there anymore: forgotten%s" % (c_R[0], c_R[1], dt, ob["why"], back))
+    if best is None:
+        mark("OBSTACLE", "bar check: no bar found near (%.2f, %+.2f) base_link in the full-resolution look (%.1f s): kept %s" % (
+            c_R[0], c_R[1], dt, ob["why"]))
         return
     o, c = best
     if c.get("edge"):
@@ -1309,10 +1248,6 @@ MEM_VIEW_XMIN = 0.25   # m, SY: "in view" starts this far ahead of base_link (ch
 MEM_FOV_K = 0.8        # SY: share of the camera's half field of view counted as "in view" (choice)
 MEM_HIDE = 0.04        # m, SY: a nearer detection within this (sideways, at its range) hides an object: it stays pending
 MEM_LOOKS = 3          # SY (C): aimed still looks before a retry / a remembered object (TASK_231)
-RESCAN_GONE = 2        # v11 r10 (1): this many objects marked gone in one still look -> rescan
-RESCAN_GATE = 0.08     # m, v11 r10 (1): in a rescan, a detection this close to a remembered entry is that entry
-RESCAN_CLEAR_R = 1.0   # m, v11 r10 (1): a pending entry in the rescan frame closer than this and not seen -> gone (choice)
-DOWN_MIN_SHARE = 0.6   # v11 r10 (3): a straight-down length below this share of the longest whole view -> ignored
 MEM_RELOC_GATE = 0.10  # m, SY (C): in those looks, the same-colour detection nearest the remembered spot within this = it
 MEM_SEE_X = 0.12       # m, SY: an object less than this ahead of base_link (or behind) -> drive back first, then look
 MEM_BACK_X = 0.40      # m, SY: ... back along the lane centre until it lies this far ahead
@@ -1416,7 +1351,6 @@ def mem_feed(n, cubes, mark, src="look"):
     if fov is None:
         return seen
     dets = [(float(c["pos"][0]), float(c["pos"][1])) for c in cubes]
-    n_gone = 0                                                # v11 r10 (1)
     for e in mem_list(n):
         if e["status"] != "pending" or any(e is s for s in seen):
             continue
@@ -1432,9 +1366,6 @@ def mem_feed(n, cubes, mark, src="look"):
         a_, c_ = mem_lane(n, e)
         e["status"], e["reason"] = "gone", "not seen although in view %.2f m ahead" % rng
         mark("MEMORY", "object %d at (%.2f, %+.2f) not seen although in view %.2f m ahead: gone" % (e["id"], a_, c_, rng))
-        n_gone += 1
-    if n_gone >= RESCAN_GONE:                                 # v11 r10 (1)
-        n.rescan_why = "%d objects gone in one look" % n_gone
     return seen
 
 
@@ -1511,8 +1442,6 @@ def mem_fail(n, e, reason, mark, final=False):
     a_, c_ = mem_lane(n, e)
     if final or e["tries"] >= 1:
         e["status"], e["reason"] = "skipped", reason
-        if reason == "not found":                             # v11 r10 (1)
-            n.rescan_why = "object %d not found" % e["id"]
         if e["tries"] >= 1:
             mark("MEMORY", "SKIPPED object at (%.2f, %+.2f) after 1 retry: %s" % (a_, c_, reason))
         else:
@@ -1550,8 +1479,8 @@ def sy_relocate(n, e, mark, why):
 
 def sy_back(n, e, mark):
     """SY (A): an object behind / beside the robot (less than MEM_SEE_X ahead): drive back along the lane CENTRE (drive()
-    keeps the goal inside the lane band) until it lies MEM_BACK_X ahead. By default, refuse motion if another
-    remembered object (open or skipped) lies in the band the body sweeps on the way."""
+    keeps the goal inside the lane band) until it lies MEM_BACK_X ahead. False (no motion) if another remembered
+    object (open or skipped) lies in the band the body sweeps on the way."""
     R = P.to_robot(n, e["o"])
     if R[0] >= MEM_SEE_X:
         return True
@@ -1560,18 +1489,16 @@ def sy_back(n, e, mark):
     ae, _ = mem_lane(n, e)
     ar, lr = lane_coords(n, *n.pos)
     ga = ae - MEM_BACK_X
-    # Temporary experiment: omit --ignore-reverse-blocks to restore the remembered-block check.
-    if not getattr(n, "ignore_reverse_blocks", False):
-        lo_a, hi_a = min(ga, ar) - BODY_BACK - MEM_SWEEP, max(ga, ar) + P.FRONT + MEM_SWEEP
-        lo_c, hi_c = min(lr, 0.0) - HALF_W - MEM_SWEEP, max(lr, 0.0) + HALF_W + MEM_SWEEP
-        for q in mem_list(n):
-            if q is e or q["status"] not in ("pending", "retry1", "skipped"):
-                continue
-            qa, qc = mem_lane(n, q)
-            if lo_a < qa < hi_a and lo_c < qc < hi_c:
-                mark("MEMORY", "back-drive refused for object %d: object %d at (%.2f, %+.2f) lies in the path of the body" % (
-                    e["id"], q["id"], qa, qc))
-                return False
+    lo_a, hi_a = min(ga, ar) - BODY_BACK - MEM_SWEEP, max(ga, ar) + P.FRONT + MEM_SWEEP
+    lo_c, hi_c = min(lr, 0.0) - HALF_W - MEM_SWEEP, max(lr, 0.0) + HALF_W + MEM_SWEEP
+    for q in mem_list(n):
+        if q is e or q["status"] not in ("pending", "retry1", "skipped"):
+            continue
+        qa, qc = mem_lane(n, q)
+        if lo_a < qa < hi_a and lo_c < qc < hi_c:
+            mark("MEMORY", "back-drive refused for object %d: object %d at (%.2f, %+.2f) lies in the path of the body" % (
+                e["id"], q["id"], qa, qc))
+            return False
     gx, gy = lane_to_odom(n, ga, 0.0)
     mark("MEMORY", "object %d is %.2f m ahead of base_link (behind / beside the robot): driving back %.2f m along the lane "
          "centre first" % (e["id"], R[0], ar - ga))
@@ -1638,85 +1565,6 @@ def sy_handle(n, picker, color, cube_o, cz, placed_o, mark, e=None):
         mem_log(n, mark, "object %d is an obstacle" % e["id"])
         return "lost"
     return mem_fail(n, e, reason, mark)
-
-
-def rescan(n, mark, why):
-    """v11 r10 (1)(2): one still look from the survey pose turned straight ahead; the memory's open / gone entries are
-    matched to its detections (RESCAN_GATE), pending ones in the frame (closer than RESCAN_CLEAR_R) and unmatched ->
-    gone, leftover detections -> new entries; a "not found" skip seen again -> pending (once)."""
-    n.rescan_why, n.rescan_done = None, mem_count(n, "done")
-    n.stop()
-    PK.Picker(n).send([500] + SURVEY[1:], None, 1.5)
-    f = n.frame()
-    tp = cam_pose(n, f[1]) if f is not None else None
-    if tp is None or n.lane_o is None:
-        n.boot_pose()
-        mark("MEMORY", "RESCAN (%s): no frame / camera pose / lane: memory unchanged" % why)
-        return
-    T, T_out = tp
-    d = f[1]
-    K = np.array(n.cinfo.k, float).reshape(3, 3)
-    pose = n.pose_at(f[2])
-    rec(n, "rescan", raw=(f[2], f[0], d, T, T_out), pose=pose, color="block", note="rescan (%s)" % why)
-    blocks, _ = find_blocks(img_to_np(d), K, T, d.encoding, T_out_base=T_out, out_frame="base_link", max_range=SURVEY_RANGE)
-    n.boot_pose()
-    half = n.lane_o[3] / 2
-    dets = []
-    for b in not_cow(n, blocks, pose):
-        if on_body(b["pos"], BODY_SELF_MARGIN) or max(b["length"], b["width"]) > V9_SIZE_MAX or (
-                b["length"] >= OBST_LEN and b["width"] <= OBST_MAX_W):
-            continue                                          # the robot / too big / a bar
-        o = to_odom_at(pose, b["pos"][:2])
-        if abs(lane_coords(n, o[0], o[1])[1]) < half and on_obstacle(n, o) is None:
-            dets.append(((float(o[0]), float(o[1])), b))
-    Tinv = np.linalg.inv(T) @ np.linalg.inv(T_out)
-    h, w = img_to_np(d).shape[:2]
-
-    def in_frame(o):                                          # the floor spot inside this frame, closer than RESCAN_CLEAR_R
-        R = P.to_robot(n, o)
-        p = Tinv @ np.array([R[0], R[1], -BASE_UP + 0.02, 1.0])
-        if p[2] <= 0.05 or math.hypot(R[0], R[1]) > RESCAN_CLEAR_R:
-            return False
-        u, v = K[0, 0] * p[0] / p[2] + K[0, 2], K[1, 1] * p[1] / p[2] + K[1, 2]
-        return 20 <= u < w - 20 and 20 <= v < h - 20
-
-    used, k_match, k_back, k_gone, k_new, k_rev = set(), 0, 0, 0, 0, 0
-    order = {"retry1": 0, "pending": 1, "gone": 2}
-    for e in sorted([e for e in mem_list(n) if e["status"] in order], key=lambda e: order[e["status"]]):
-        best = None
-        for i, (o, b) in enumerate(dets):
-            dd = math.hypot(o[0] - e["o"][0], o[1] - e["o"][1])
-            if i not in used and dd < RESCAN_GATE and (best is None or dd < best[0]):
-                best = (dd, i)
-        if best is not None:
-            used.add(best[1])
-            o, b = dets[best[1]]
-            e["o"], e["cz"] = o, b["pos"][2]
-            if e["status"] == "gone":
-                e["status"], e["reason"], k_back = "pending", "", k_back + 1
-            else:
-                k_match += 1
-        elif e["status"] == "pending" and in_frame(e["o"]):
-            e["status"], e["reason"], k_gone = "gone", "not in the rescan", k_gone + 1
-    for i, (o, b) in enumerate(dets):
-        if i in used:
-            continue
-        sk = [e for e in mem_list(n) if e["status"] == "skipped" and e["reason"] == "not found" and not e.get("revived")
-              and math.hypot(o[0] - e["o"][0], o[1] - e["o"][1]) < RESCAN_GATE]
-        if sk:                                                # (2) seen again: back in the list, once
-            e = sk[0]
-            e.update(o=o, cz=b["pos"][2], status="pending", reason="", tries=0, revived=True)
-            k_rev += 1
-            a_, c_ = mem_lane(n, e)
-            mark("MEMORY", "RESCAN: object %d (skipped, not found) seen again at (%.2f, %+.2f): pending again" % (e["id"], a_, c_))
-            continue
-        n0 = len(mem_list(n))
-        mem_add(n, o, b.get("color", "block"), b["pos"][2], max(b["length"], b["width"]), "rescan")
-        k_new += len(mem_list(n)) - n0
-    mark("MEMORY", "RESCAN (%s): %d object(s) in the lane in the survey-pose look | %d remembered matched, %d back from "
-         "gone, %d not there anymore (gone), %d new, %d not-found skip(s) brought back" % (
-             why, len(dets), k_match, k_back, k_gone, k_new, k_rev))
-    mem_log(n, mark, "after the rescan")
 
 
 def mem_report(n, mark):
@@ -1842,7 +1690,6 @@ def vel_toward(n, gx, gy, gyaw, vmax=None, lim_extra=0.0):
     note_detour(n, det)
     if det is not None and det[0] == 0.0:              # SY (TASK_231 D): detour refused (body would leave the lane): stop
         n.cmd.publish(Twist())
-        n.det_refused = True                           # v11 r9 (2): carry_place puts the block down from here
         return err
     if det is not None:
         ex, ey = wx - n.pos[0], wy - n.pos[1]
@@ -1976,12 +1823,7 @@ def close_to_contact(n, picker):
             gp0 = gp1
         return gp0, gt0
     n.grip_hold, n.grip_note, n.grip_contact = None, "", None
-    ew, n.expect_w = getattr(n, "expect_w", None), None       # v11 r8 (2): the straight-down width, first close only
-    cmd = CONTACT_PRE
-    if ew is not None:
-        cmd = max(CONTACT_PRE, min(CONTACT_LIMIT - CONTACT_STEP, CONTACT_REF + (30.0 - 1000.0 * ew - PRE_MARGIN) * CONTACT_PER_MM))
-    n.grip_pre = (cmd, ew)
-    cmd = min(cmd, CONTACT_LIMIT)
+    cmd = min(CONTACT_PRE, CONTACT_LIMIT)
     picker.send(None, cmd, CONTACT_PRE_DT)                    # fast: nothing that fits touches before this
     gp, gt = read()
     if gp is None:
@@ -2114,19 +1956,8 @@ def down_look(n, picker, cube_o, mark):
     rec(n, "down", raw=raw, pose=pose, color="block", cube_R=None if best is None else best[1]["pos"][:2],
         cz=None if best is None else best[1]["pos"][2], note="straight-down look (full resolution)")
     if best is None:
-        hole = ""
-        try:                                                  # v11 r9 (3): no depth where the object should be?
-            p = np.linalg.inv(T) @ np.linalg.inv(T_out) @ np.array([c_R[0], c_R[1], -BASE_UP + 0.02, 1.0])
-            if p[2] > 0:
-                u, v = int(K[0, 0] * p[0] / p[2] + K[0, 2]), int(K[1, 1] * p[1] / p[2] + K[1, 2])
-                z = img_to_np(dmsg)[max(0, v - 15):v + 15, max(0, u - 15):u + 15]
-                if z.size and (z == 0).mean() > 0.5:
-                    hole = " | NO depth on %.0f %% of the object's spot (pixel %d, %d): too close for the depth camera" % (
-                        100 * (z == 0).mean(), u, v)
-        except Exception:  # noqa: BLE001
-            pass
-        mark("PICK", "straight-down look (servos %s): no object within 5 cm of (%.3f, %+.3f): earlier estimates kept%s" % (
-            [int(round(v)) for v in Pp[:4]], c_R[0], c_R[1], hole))
+        mark("PICK", "straight-down look (servos %s): no object within 5 cm of (%.3f, %+.3f): earlier estimates kept" % (
+            [int(round(v)) for v in Pp[:4]], c_R[0], c_R[1]))
         return None
     d, c = best
     if c.get("edge"):
@@ -2155,7 +1986,6 @@ def track_pick(n, picker, color, cube_o, cz, mark):
     t0, t_aim, seen_stamp, phase, seen_n, cube_yaw_o = time.monotonic(), -1e9, None, "track", 0, None
     t_seen, closing = -1e9, False                             # v7 r5: frame time of the last sighting; driving on past FINAL_DIST
     n.pick_shift = None                                       # v11 r4 (3)
-    n.expect_w = None                                         # v11 r8 (2)
     cube_long = False                                         # v7: long block (from the last still look)
     trk_whole = []                                            # v11 r2: the last TRACK_WHOLE_N whole views while driving in
     aim_end = -1.0                                            # v4: frames before this time (node clock) are not used
@@ -2297,14 +2127,8 @@ def track_pick(n, picker, color, cube_o, cz, mark):
             return None, cz
         down_dir, height, rnd = None, None, False
         dl = down_look(n, picker, cube_o, mark)               # v11 r4 (2): straight-down look, full resolution
-        ref = max([v[0] for v in (best_dir, trk_dir) if v] or [0.0])
-        if dl is not None and ref > 0 and dl["length"] < DOWN_MIN_SHARE * ref:   # v11 r10 (3): only a piece of it
-            mark("PICK", "straight-down look IGNORED: %.0f mm long vs %.0f mm in the longest whole view (below %.0f %%): "
-                 "earlier estimates kept" % (1000 * dl["length"], 1000 * ref, 100 * DOWN_MIN_SHARE))
-            dl = None
         if dl is not None:
             cube_o, cz, height, rnd = dl["o"], dl["cz"], dl["height"], dl["round"]
-            n.expect_w = dl["width"]                          # v11 r8 (2): the fast pre-close goes to this + PRE_MARGIN
             if dl["yaw_o"] is not None:
                 down_dir = (dl["length"], "the straight-down look", dl["yaw_o"], dl["long"], (dl["length"], dl["width"], dl["long"]))
         if getattr(n, "pick_shift", None):                    # v11 r4 (3)
@@ -2417,12 +2241,10 @@ def track_pick(n, picker, color, cube_o, cz, mark):
             n.grip_hold, n.grip_contact = None, None
             if getattr(n, "reader", None) is not None:            # v7 (real robot): close until the jaws touch the block
                 has, gp, gt, hold = close_to_contact(n, picker)
-                gpre = getattr(n, "grip_pre", None) or (CONTACT_PRE, None)
-                mark("PICK", "contact close: %s | real %s | hold command %s | temperature %s C | fast pre-close to %d%s" % (
+                mark("PICK", "contact close: %s | real %s | hold command %s | temperature %s C" % (
                     ("jaws on the block (%s)" % n.grip_note) if has else (
                         "NO contact up to %d: nothing in the jaws%s" % (CONTACT_LIMIT, " (%s)" % n.grip_note if n.grip_note else "")) if has is False
-                    else "no servo reading, fixed close %d instead" % PK.GRIP_CLOSE, gp, None if hold is None else int(hold), gt,
-                    gpre[0], " (the straight-down look's %.0f mm + %.0f)" % (1000 * gpre[1], PRE_MARGIN) if gpre[1] is not None else ""))
+                    else "no servo reading, fixed close %d instead" % PK.GRIP_CLOSE, gp, None if hold is None else int(hold), gt))
                 if has is None:
                     picker.send(None, PK.GRIP_CLOSE, PK.T_CLOSE)
                     has, gp, gt = holding(n)
@@ -2623,16 +2445,11 @@ def carry_place(n, picker, color, cz, placed_o, mark):
     looked, n_frames = False, 0
     min_err, passed, quiet = float("inf"), False, False       # v10 r9: closest so far, went past the spot, camera paused
     goal_last = (gx, gy)                                      # v10 r10
-    short = None                                              # v11 r9 (2): the slide's shortfall (odom) if a detour is refused
     aim_end, t_aim, n_aims = n.now(), n.now(), 0              # v9 r3: frames before aim_end (node clock) show a moving camera
     V.start_new()
     try:
         while time.monotonic() - t0 < TRACK_MAX_S:
-            n.det_refused = False
             err = vel_toward(n, gx, gy, gyaw, lim_extra=PLACE_SHIFT)   # v7 r4: the arm stays where it is (r14: slide PLACE_SHIFT further)
-            if n.det_refused:                                 # v11 r9 (2): no way round: put down from here
-                short = (gx - n.pos[0], gy - n.pos[1])
-                break
             if err < CARRY_QUIET and not quiet:               # v10 r9: the last cm: the wheel loop gets the Pi to itself
                 V.stop_new()
                 quiet = True
@@ -2708,10 +2525,6 @@ def carry_place(n, picker, color, cz, placed_o, mark):
             time.sleep(dt)
         V.stop_new()
         n.stop()
-        if short is not None:                                 # v11 r9 (2): same reach as at the spot -> the block
-            drop_o = (drop_o[0] - short[0], drop_o[1] - short[1])   # lands this much nearer the line
-            mark("PLACE", "DETOUR refused during the put-down slide: putting down from here, %.0f mm short of the slide's "
-                 "end (the block lands that much nearer the line)" % (1000 * math.hypot(*short)))
         if passed:                                            # v10 r9
             line_note += " | the base went past its spot: stopped %.0f mm from it (closest %.0f mm)" % (1000 * err, 1000 * min_err)
         mark("PLACE", "at the pile. Drop spot %s%s" % (
@@ -2975,8 +2788,6 @@ def survey(n, mark):
             to = n.tfb.lookup_transform("base_link", "base_footprint", Time())
             T, _ = to_optical(quat_to_T(tr.transform.translation, tr.transform.rotation))
             T_out = quat_to_T(to.transform.translation, to.transform.rotation)
-            rec(n, "survey", raw=(f[2], f[0], f[1], T, T_out), pose=n.pose_at(f[2]), color="block",   # v11 r9 (4)
-                note="survey look")
             blocks, _ = find_blocks(img_to_np(d), np.array(n.cinfo.k, float).reshape(3, 3), T, d.encoding,
                                     T_out_base=T_out, out_frame="base_link", max_range=SURVEY_RANGE)
             cow = see_cow(n, f[0], d, "survey look", SURVEY_RANGE)   # v10 r8: the cow is not debris
@@ -3278,8 +3089,6 @@ def main():
     ap.add_argument("--drop-out", type=float, default=None, help="SY: m from the line centre to the drop spot before the PLACE_SHIFT slide (default %.3f; 0.030 .. 0.100)" % DROP_OUT)
     ap.add_argument("--no-memory", action="store_true", help="SY (TASK_231): no object memory / retry / camera-first "
                     "(sy2 behaviour: targets from the current frame only)")
-    ap.add_argument("--ignore-reverse-blocks", action="store_true",
-                    help="temporarily bypass the remembered-block check when backing up to a target")
     ap.add_argument("--square-tol", type=float, default=None, help="SY: m; a turned grip within this of the first width "
                     "is kept as a roughly square object (default %.3f; 0 .. 0.015)" % SQUARE_TOL)
     ap.add_argument("--wide-mm", type=float, default=None, help="SY: mm; a first touch wider than this = gripped along the "
@@ -3337,7 +3146,6 @@ def main():
     else:
         rclpy.init()   # Ctrl+C -> KeyboardInterrupt, ROS stays up so
     n = Mission()                                                # the zero-speed stop below still gets out
-    n.ignore_reverse_blocks = a.ignore_reverse_blocks
     n.help_evt, n.help_busy, n.holding, n.help_t = threading.Event(), False, False, 0.0   # v9
     n.obstacles, n.survey_lane_o, n.goal_minus = [], [], 0      # v10
     BF.SIZE_MAX = max(BF.SIZE_MAX, OBST_SIZE_MAX)                # v10: a long bar must still be seen
@@ -3354,8 +3162,6 @@ def main():
     print("object memory: %s (retry once per object, camera first; merge %.0f mm; gone if unseen in view within %.2f m) | "
           "detour that would take the body outside the line: refused (stop)" % (
               "ON" if SY_MEM else "OFF (--no-memory)", 1000 * MEM_MERGE, MEM_GONE_R))
-    if SY_MEM and n.ignore_reverse_blocks:
-        print("Reverse-path check for remembered blocks disabled (--ignore-reverse-blocks).")
     print("re-grip: turn when the first touch is wider than %.0f mm; a turned grip within %.0f mm of the first is kept "
           "(roughly square)" % (WIDE_MM, 1000 * SQUARE_TOL))
     print("put-down: the base slides %.3f m further toward the line (body %.3f m inside the tape), drop spot %.3f m beyond "
@@ -3462,9 +3268,6 @@ def main():
             lane, cubes, T_out = r
             if SY_MEM and not a.dry:                                 # SY (TASK_231 A): still look -> memory; skipped ones out
                 mem_feed(n, cubes, mark)
-                if getattr(n, "rescan_why", None) and getattr(n, "rescan_done", None) != mem_count(n, "done"):
-                    rescan(n, mark, n.rescan_why)                    # v11 r10 (1): at most one between two put-downs
-                n.rescan_why = None
                 cubes = mem_unskipped(n, cubes)
             target, lines = pick_cube(lane, cubes, T_out)
             seen = ", ".join("%s (%.2f, %+.2f)%s" % (c["color"], c["pos_fp"][0], c["pos_fp"][1],

@@ -1,0 +1,2517 @@
+#!/usr/bin/env python3
+"""
+clear_lane_v10.py - EC545 mission v10 (2026-12-05, for the 2026-12-09 rescue demo) = v9 r5 + OBSTACLES: the
+aluminium bar is not picked, the robot goes around it. v9 is unchanged (real robot 2026-12-05: a wooden block gripped,
+carried and placed; the first grab tried the aluminium bar, 21 mm wide, and the jaws stopped at 420 without touching it).
+NOT RUN YET (sim or real).
+  VERSION v10:
+  1. WHAT IS AN OBSTACLE (choices, see the constants): a detection OBST_LEN (9 cm) or longer AND at most OBST_MAX_W
+     (3.5 cm) wide whose centre lies in the lane (the bar is ~115 x 21 mm, the longest wooden block ~62 mm, the
+     cardboard tube lying ~76 mm). (r1 also had a backup rule for grabs that found nothing: removed in r2.)
+     From far away the bar looked only 60 mm long (few depth points), so the length rule usually fires on a nearer
+     look. block_find's size limit is raised to OBST_SIZE_MAX here, or a 12+ cm reading would be dropped unseen.
+     An obstacle is kept in odometry as a segment (its long side) with half its width as radius. Detections on it
+     are no longer debris (not targeted, not counted); a survey count that included it goes down by one.
+  2. GOING AROUND: every base motion (cruise along the lane, the approach to a block, the carry back to the pile,
+     the go-to steps) asks detour_goal() first. If the straight path of the robot's centre would bring its body
+     (measured outline + OBST_MARGIN) onto an obstacle, the robot first slides sideways (mecanum) to the side that
+     needs less sliding - the side inside the lane if only one of them is - then drives past, then goes on to its
+     goal. It may leave the lane for this (2026-12-05: "the robot may go outside the lane to go around").
+     The robot keeps its heading along the lane throughout. The arm is not checked against the obstacle (it moves
+     high: the carry poses keep the fingertips 0.15+ m up; the bar is ~19 mm tall).
+  r2 (2026-12-05, first real run of v10, clear_lane_v10_081605): the survey made 5 obstacles out of one bar - three
+     were SQUARE (93-126 mm on a side: blocks standing close together, merged by block_find, or a poor far view),
+     which v9 had dropped as "too large" (> 12 cm) and the raised size limit let through. And the backup rule turned
+     a real block into an obstacle after a grab that came down on its top (the camera said 21 mm wide; it reads widths
+     low: 18 mm for a ~40 mm block that morning). Now: an obstacle must be LONG and NARROW (>= OBST_LEN, <= OBST_MAX_W;
+     the bar read 111 x 23 and 100 x 18 mm); anything else over V9_SIZE_MAX is dropped as v9 did; the backup rule is
+     gone (a grab that finds nothing goes back to LOOK, as in v9).
+  r3 (2026-12-05, after clear_lane_v10_082208):
+     in every real grab so far the gripper later read only 1-2 pulses below its hold command (330 -> 328, 392 -> 391,
+     344 -> 342): the servo reached its target, so the jaws were NOT pressing on the block (a pressing servo stalls
+     short of its target). The contact reading (servo 8 pulses behind its step) fired before the jaws really
+     pressed. And the close took 8 pulses per 0.35 s from 201: 3-6 s.
+     close_to_contact() now: (1) one fast move to CONTACT_PRE (jaws ~49 mm apart by the 11/16 calibration of
+     ~5.6 pulses per mm: the widest object that fits, the 49 mm tube, just touches there); (2) steps of CONTACT_STEP
+     every CONTACT_DT until the reading lags CONTACT_LAG behind (contact); (3) PRESS CHECK: hold = contact +
+     CONTACT_SQUEEZE, then raised by PRESS_STEP until the servo stays PRESS_LAG or more below its command (= it is
+     pressing), never past CONTACT_LIMIT. No press by CONTACT_LIMIT = nothing really in the jaws (as "no contact").
+     The put-down log now compares the reading with the real hold command (it compared with 410).
+  r4 (2026-12-05, real run clear_lane_v10_082701: the 2nd grab came down ON a wooden block and pushed on it until the robot was pulled
+     back): its last still look (rec 030_live) saw only the far half of the block - the near half was
+     below the image - so the block looked wider than long, its "long side" came out 90 deg off, the jaws were turned
+     to close across its length (wider than the opening) and landed on top (servo 4 24 pulses short). Three changes:
+     (1) BLOCKED ARM: right after the arm comes down, servos 2 and 4 are compared with their command; BLOCK_D2 /
+         BLOCK_D4 or more off = the arm stands on something: lift at once, no close, back to LOOK. (7 real grabs on
+         2026-12-05: the 4 good ones were off by <= 1 / <= 12, the 3 that landed on something by 9-22 / 12-24.)
+     (2) The block's direction (and size, for the row) comes from the still look that saw it LONGEST (the least cut
+         off), not from the last one.
+     (3) WIDTH AT CONTACT: a long block gripped across its narrow side cannot touch wider than WIDE_MM; if it does
+         (contact pulse -> mm: 11/16 calibration, CONTACT_REF at 30 mm, CONTACT_PER_MM), open, lift, wrist 90 deg
+         round, down and close once more. Wide again = back to LOOK.
+  r5 (2026-12-05, real run clear_lane_v10_083724, the jaws never touched the block, the grip was too light, the
+     arm pushed down on the floor): the log said "touched at 326" and "pressing at 388 (13 below)", then 399 vs 401
+     at the pile - the servo had simply not ARRIVED when it was read, and the lag was taken for the block.
+     (1) SETTLED READS: a touch / a press now counts only if the servo has stopped moving (two readings SETTLE_GAP
+         apart within SETTLE_TOL pulses) and is still that far below its command. PRESS_LAG 12 -> 20 (firmer).
+         CONTACT_LIMIT 420 -> 450: the jaws still had not touched this block at 401 (the 11/16 pulse-to-mm
+         calibration is off for it, or it is narrower); closing empty costs nothing, and the force stays capped by
+         the press rule (team range 200-700).
+     (2) FLOOR CLEARANCE AT THE GRAB: the fingertips aim at least GRASP_TIP_MIN above the floor (they aimed 8 mm
+         below the block centre: 4-7 mm above the floor for these blocks, less with the arm's sag).
+     (3) RELEASE HIGHER: the block is let go RELEASE_DROP above the height it was gripped at (it falls that far).
+         (No servo check at the put-down: reading the five servos would make a push last longer; the jaws open
+         0.45 s after the move anyway.)
+  r6 (2026-12-05, real run clear_lane_v10_084656): the blocked-arm check stopped a good grab on servo 2 = -10 (the
+     arm sagging a little LOWER than commanded). Every grab that landed on something was held UP: servo 2 +9..+22,
+     servo 4 -12..-24; the good ones: servo 2 -10..+1, servo 4 -12..-4. Now one-directional: blocked if servo 2 is
+     BLOCK_D2 or more ABOVE its command, or servo 4 BLOCK_D4 or more BELOW it.
+  r7 (2026-12-05): (1) "for rectangular objects ... the shorter side": the jaws, not the camera, decide - the width
+     at the first touch is checked on EVERY grip (r4: only when the camera called the block long, and its sizes read
+     small); wider than WIDE_MM -> open, lift, wrist 90 deg, grip again; the narrower of the two is kept, and two
+     about equal touches (SAME_MM: round / square) keep the second grip instead of giving up (wrist_step()).
+     (2) --squeeze N: gripper pulses past the first touch for the hold (default CONTACT_SQUEEZE 25, 10..SQUEEZE_MAX 45).
+  r8 (2026-12-05, survey 09:21 counted 13 = 12 blocks + the cow as a block):
+     cow_find.find_cow (perception/cow_find.py, tuned on 18 real frames) runs on the survey look (up to SURVEY_RANGE)
+     and every still look (see_cow). The cow is remembered in odometry (n.cow_o) and logged ([COW]); detections within
+     COW_CLEAR of it are not debris (not counted, not picked, not a "bar": filtered before sort_obstacles). HELP: the
+     camera turns to the remembered cow; never seen -> survey pose, turntable through COW_SWEEP, a still look at each.
+     HELP by keyboard (type help + Enter); the voice listener only with --voice (keyboard for now). Not run yet.
+  r9 (2026-12-05, real run 09:32: the carry hunted back and forth across the left line for 15 s, ending 5 cm past its
+     spot; the wheel floor V_MIN_TRACK 0.08 m/s overshoots the 1.5 cm window PLACE_TOL): in the carry, once within
+     PASS_NEAR the base stops as soon as the distance grows by PASS_GROW (it went past) and puts the block down there;
+     the camera thread pauses within CARRY_QUIET of the spot so the wheel loop is not slowed by it (a guess, not measured).
+  Below: the v9 description, unchanged.
+
+clear_lane_v9.py - EC545 mission v9 (2026-12-04, for the 2026-12-09 rescue demo) = v8 + STAGE B: the HELP call.
+v8 is unchanged (sim 2026-12-04: 5 of 5 blocks, the pile placed by the camera). NOT RUN YET (sim or real).
+  VERSION v9:
+  1. HELP BY KEYBOARD: type  help  + Enter in the
+     mission's terminal at any time. A thread reads the keyboard; every wait and every wheel-control loop of the
+     mission checks for the call (check_help) and ends what it is doing (HelpCalled).
+  2. THE RESPONSE, help_response():
+       wheels stopped, arm stopped where it is ->
+       a block in the jaws: arm home, then down 16.5 cm straight in front of the robot (the pick reach), open, up.
+         That floor is free: it is where the block was picked up, or lane the robot has already cleared.
+         A put-down that is already under way at the pile is finished first (it IS placing it down).
+       -> arm home -> the camera turns toward the rescue target (arm only; the base does not move, so nothing on the
+       floor can be hit; offline, arm model: the fingertips stay 0.24 m above the floor) -> one still look -> the
+       mission ends there. Driving to the target is stage C (not built).
+     r2 (after the first sim run with HELP, clear_lane_v9_230429): a held block is no longer
+     carried home and set down. drop_plan(): if the block is DROP_MARGIN clear of the robot's outline (measured
+     footprint: 0.109 m ahead, 0.148 m behind, 0.087 m to each side of base_link) the jaws open where they are;
+     else the arm makes the SHORTEST move (smallest largest-servo change, at HELP_SPEED) to a pose where it is, the
+     fingertips never lower than BODY_TIP_MIN while the block is over the body, and the jaws open there.
+     The careful put-down in front is kept only as the fallback when no such pose is found.
+  2b. r3, THE CARRY CAMERA LOOKS AT THE DROP LOCATION: v8 aimed 10 cm behind the drop spot as seen from
+     where the base would STOP, which is always the turntable's limit. Now the camera is aimed at the drop location
+     as seen from where the robot IS (PILE_LOOK_BACK / PILE_LOOK_IN off it, so the pile's front sits above the held
+     block in the image), and it is re-aimed while the base drives: at most every CARRY_AIM_EVERY s, only when the
+     wanted pose is CARRY_AIM_MIN pulses or more away, at CARRY_SPEED. Frames taken during a re-aim (+ ARM_SETTLE)
+     are not used. On a long carry the drop location is behind the turntable's reach (115 deg) at first: the camera
+     then waits at the limit and follows over the last centimetres (offline, arm model: from 6 cm before the stop).
+     So small, slow arm moves happen again while the wheels turn (v7 r4 forbade all of them; the drops that rule
+     answered came from the jaws having no friction). Home, the first aim and the put-down still wait for the wheels.
+  2c. r4, HELP BY VOICE (--voice, real robot): the LanderPi's WonderEcho Pro firmware only knows
+     "Hello Hiwonder" and cannot learn a word ("Study wake" got no answer), and it gives no direction. Its microphone
+     is also a USB sound card ("USB PnP Audio Device", 48 kHz, 2 channels), so voice_listener() records it and Vosk
+     (offline, small English model, grammar limited to "help" + [unk]) recognizes the word. ONE "help" = the call.
+     Robot test 2026-12-05 (Vosk installed in the MentorPi container from the laptop: no internet on the robot):
+     5 of 5 "help" heard; "health" and "yelp" were also taken as "help", "hello" was not (one "help" is enough,
+     the room will be quiet). The keyboard still works next to it.
+  2d. r5, --real: the camera aims never turn the turntable past REAL_J1_MAX = 869. The carry camera
+     (2b) went to the limit 979, and only 869 was checked on the real robot (side-pose test 2026-11-20). Applies to every
+     gaze.py aim and to the HELP drop (G.P_LIM); the IK poses of the pick and the put-down are unchanged.
+  3. WHERE THE TARGET IS: sim = the rescue marker of
+     arena_truth_v2.json (--truth), turned into odometry with the start pose stored there; or --target X Y (m in
+     odometry, from the start pose) for the real robot until the microphone gives a direction.
+  4. ROW SPACING FROM THE JAWS (sim): the held block's place in the row uses the gap the jaws stopped at, not the
+     width the camera saw before the grab (v8 sim run: camera 32 / 21 / 22 mm for blocks of 40 / 30 / 25 mm). The
+     real robot still uses the camera's width: the gripper reading is not calibrated to mm yet.
+  Below: the v8 description, unchanged.
+
+clear_lane_v8.py - EC545 mission v8 (2026-12-04, for the 2026-12-09 rescue demo) = v7 r5 + THE PILE IS FOUND BY THE
+CAMERA. v7 is unchanged (sim 2026-12-04: 5 of 5 blocks, twice). NOT RUN YET (sim or real).
+  VERSION v8:
+  1. THE ARM FACES THE PILE WHILE THE BASE BACKS UP. After the grab: lift -> arm home -> (wheels still) the camera
+     turns to where the pile is, back-left of the robot (gaze.py; the turntable stops at 115 deg, so the camera sees
+     the row outside the line from 0.08 m ahead of the turntable to about 0.30 m behind it) -> the base drives with
+     the arm still. Offline (arm model): in that pose the held block is 0.14 m above the floor, inside the robot's
+     outline (not above the row), and the direct swing from the grab to it would pass 5-6 cm above the floor in
+     front of the robot, so the arm goes home first (the path of v7 r4/r5).
+  2. THE DROP SPOT COMES FROM WHAT THE CAMERA SEES. Blocks seen outside the drop-side line near the pile = the pile.
+     Its FRONT edge (the end the robot comes from) is the largest "centre + half the block's seen size along the
+     lane"; the new block goes PILE_GAP in front of it, by half of its own seen width. The base goal follows.
+     Only frames taken while the remembered front is PILE_VIEW behind the turntable are used: closer than that the
+     held block hides the near end of the row in the image (offline: it covers the lower third, columns 90-570),
+     and a hidden front block would make the pile look shorter than it is.
+  3. FALLBACKS. No usable frame by PILE_LOOK_AT (slow vision on the Pi): the base stops there once for a still look.
+     Pile still not seen, the first block, or a carry that starts too close to see the front: the remembered spot
+     (gather spot, then the front edge of the block put down last). The log says which one decided.
+  4. Blocks go down with the wrist straight (servo 5 = 500): the jaws then close along the lane, so a long block
+     (gripped across its narrow side) lies with its long side pointing away from the lane and takes only its
+     width of the row. The row is still a row: one block wide, PILE_GAP between blocks.
+  Below: the v7 description, unchanged.
+
+clear_lane_v7.py - EC545 mission v7, STAGE A (2026-12-04, for the 2026-12-09 rescue demo) = v5b + wooden debris of any
+colour, shape and size (depth only) + a debris count at the start. v5b and v6 are unchanged. NOT RUN YET (sim or real).
+  VERSION v7 stage A:
+  1. BLOCKS FROM DEPTH: the vision calls block_find.find_blocks() (anything 15-80 mm tall that stands on the floor;
+     colour is not used) where v5b called estimate() for red / green / blue. Every block has color "block", so
+     "the same cube" in the tracking code now means "the detection nearest the expected place".
+     Sim check 2026-12-04 (block_find_once.py, arena of build_arena_v2.py): 10 of 10 blocks, position error <= 4.3 mm.
+  2. SURVEY: after the first look the arm goes to the SURVEY pose (camera higher, 22 deg down, 30 deg to the right:
+     saw all ten blocks from the start in the sim), one still look, every block is counted as in the lane / right of
+     it / left of it, and the arm returns to the boot pose. Without --cubes the mission stops after the number counted
+     IN THE LANE (an estimate: far blocks rest on few depth points). --cubes N still sets it by hand, 0 = no limit.
+  3. LONG BLOCKS: a block whose length is clearly more than its width (heading_ok) is gripped ACROSS its narrow side:
+     the wrist turns so the jaws close at right angles to the long side (cubes as before: any pair of faces).
+     The direction comes from the last still look before the grab only.
+  4. DEBRIS GATHERED IN ONE PLACE, LEFT OF THE LANE (r2): the survey sets
+     the gather spot beside the lane, GATHER_BACK before the first block in it. Every block is carried BACK to that
+     spot (over lane that is already clear, so no uncleared block is passed while carrying) and put down just
+     outside the left line (DROP_SIDE); a taken spot moves the next block CLEAR_R along the line, so the pile is a
+     short row. Without a survey count: beside the robot, as v5b. The body still never leaves the lane.
+  r5 (2026-12-04, after the first full sim run clear_lane_v7_220240, 5 of 5; wants the camera to decide when and where to move):
+     CONTINUOUS APPROACH. (a) In that run all 432 camera frames taken while driving to a block were thrown away as
+     "arm moving": the re-aim timer counted WALL time (TRACK_AIM_EVERY 1 s) and the settle window SIM time (0.6 s),
+     and the laptop sim runs at 0.17 x real time, so the arm was re-aimed every 0.17 s of sim time and never settled.
+     Both now use the node clock (the real robot is unchanged: there the two clocks are the same).
+     (b) While the camera has seen the block within the last TRACK_FRESH s, the base no longer stops FINAL_DIST
+     before the pick spot for a still look: it drives on to the pick spot on the camera's running estimate, then
+     ONE still look (it gives the block's direction for the wrist) and the grab. Sight lost on the way, or never
+     seen while driving (slow vision on the Pi): the stop-and-look approach of v4-v7 r4, unchanged.
+  r4 (2026-12-04, after the sim run clear_lane_v7_214154: block 1 placed, block 2 "grabbed but dropped as it went
+     backwards"; "grab object, go home, and move towards the pile"):
+     WHEELS AND ARM NEVER MOVE TOGETHER WHILE A BLOCK IS HELD. Until r3 the base started for the pile the moment
+     the lift began (in that run it had backed up 9 cm one second after the close) while the camera was re-aimed
+     at the drop spot. Now: lift straight up -> arm HOME (boot pose) -> drive to the pile with the arm still ->
+     stop -> arm above the spot -> down -> open. Every arm move in between obeys CARRY_SPEED. The drop spot comes
+     from the remembered lane (and the lane lines the camera sees ahead from the boot pose), not from a camera
+     aimed at it. Sim log: the jaw gap after the arm is home, and where in the drive the block left the jaws.
+  r3 (2026-12-04, three sim runs lost the block "as the arm rotated to the left"):
+     SLOW ARM WHILE HOLDING (CARRY_SPEED): v5b re-aimed the camera at the drop spot every AIM_EVERY = 0.25 s with a
+     0.25 s move, and swung to the place pose in 0.8 s: with the block in the jaws that is a ~110 deg whip of the
+     turntable in a quarter of a second (the sim arm follows it; the real servos are slower). Now every arm move
+     made while holding lasts at least (largest servo change) / CARRY_SPEED, and the next aim waits for the last
+     one to finish. Same rule as the egg runs (EC601: slow, staged moves while holding).
+     SIM GRIP CHECK: Isaac Sim's joint_states give the two jaw positions, so after the close and before the place
+     the log says how far apart the jaws stopped and whether something is between them (the real robot has the
+     servo reading for this). Nothing in the jaws after the close -> open, back to LOOK, as on the real robot.
+     Measured from the URDF + jaw meshes: the jaws open to 49 mm and close to 11 mm (JAW_OPEN_GAP).
+  r2 also: the grab was 10 mm too high in the first sim run (block_find.py took the lowest visible point as the
+     block's support; fixed there: blocks stand on the floor).
+  5. CLOSE UNTIL CONTACT (real robot only): the gripper closes in CONTACT_STEP
+     steps and reads the servo after each; when the reading falls CONTACT_LAG behind the command the jaws are on the
+     block, and the hold is CONTACT_SQUEEZE past that reading (never above CONTACT_LIMIT). Values from the egg runs
+     (EC601 find_near_cube v17+: 8 pulses / 0.25 s, lag 8); squeeze 25 = what the 30 mm cube gets from 410.
+     Reads position + temperature only. In the sim there is no servo reading: the fixed close of v5b is used.
+     NOT TESTED on the robot: try one block on the table first.
+  Not in stage A: stopping past the lane end without a target line (the run ends on the count), the "help"
+  interrupt (stage B), the side lane to the rescue target (stage C).
+Run (WSL terminal 3; router, Isaac Sim playing with the arena from build_arena_v2.py, landerpi_sim.launch.py running):
+  source ~/hiwonder_msgs_ws/install/setup.bash
+  cd /mnt/c/isaacsim/EC545/simulation/mission
+  LANE_COLOR=yellow RUST_LOG=off python3 clear_lane_v7.py --dry     # one LOOK + the decision, NOTHING moves
+  LANE_COLOR=yellow RUST_LOG=off python3 clear_lane_v7.py           # the mission (sim)
+  Below: the v5b description, unchanged.
+
+clear_lane_v5b.py - EC545 mission v5b = v5 + two fixes from the yellow-tape run of 2026-11-22 22:40 (log
+clear_lane_v5_224018, EC545_robot_logs/mission_logs_1122d). The approach, pick and place are v5's.
+Real robot 2026-11-22 22:53, one run on the all-yellow lane: 3/3 cubes + parked, body inside the lines. Not run in sim.
+  VERSION v5b (2026-11-22):
+  1. LANE MEMORY AT THE FRAME'S POSE (blue cube): while
+     cruising, the lane seen in a frame was stored in odometry with the robot pose at the moment the frame was
+     PROCESSED, not when it was TAKEN (0.5-1 s earlier). In that run the robot turned from +0.9 to -6.0 deg in between:
+     the lane direction was stored as -11.6 deg (frame: -4.7 deg; the still looks before and after: -1.8 to -4.7 deg).
+     The robot then lined up at -11.1 deg, believed it was 1.4 cm right of the lane centre and drove out of the lane
+     on the right. v5b: remember_lane() gets the pose at the frame's time (pose_f). Still looks are unchanged.
+  2. ALL-YELLOW FLOOR (LANE_COLOR=yellow; start line, side lines and target box all yellow, no purple): lane_detect.py
+     then reports a yellow line ACROSS the lane as the target, so the start line would look like the target. v5b
+     ignores a cross line that lies less than TARGET_MIN m from where the mission started (distance driven + distance
+     ahead). Default 1.0 m with LANE_COLOR=yellow, off (0) with blue lanes = v5 behaviour; --target-min M to set it.
+  + OPENBLAS_NUM_THREADS=1 is set in the file (vision age 2.1-3.2 s -> 0.5-1.4 s on the robot, 5 runs with the prefix).
+  Below: the v5 description, unchanged.
+
+clear_lane_v5.py - EC545 mission v5 = v4 + four changes from the real run of 2026-11-22 (log clear_lane_v4_211755, 3/3 cubes but
+4-6 looks per cube; an earlier run the same day pushed a cube). NOT RUN YET (sim or real).
+  VERSION v5 (2026-11-22):
+  1. SPEED FLOOR in go-to moves on the real robot (V_MIN_GOTO): park_table.drive_to slows in proportion to the distance left
+     (1.5 x error), so the last ~5 cm were commanded below the speed the motors really turn at, while the odometry
+     (which counts COMMANDS) said the robot arrived. Log: believed 0.10 m from the pick spot, the still look said 0.12-0.14;
+     a commanded 14 cm move covered ~11 cm, 1-3 cm corrections moved 1-12 mm. v5: drive_to5(), never below V_MIN_GOTO
+     until inside the tolerance (--real only; sim unchanged).
+  2. GRASP_TOL 0.012 -> 0.020 m: the arm reaches to where the camera saw the cube, the base need not be that exact.
+  3. FINAL_DIST 0.10 -> 0.15 m: the moving approach never saw the cube ("seen 0 times while driving"), so the still
+     looks start earlier.
+  4. CRUISE BLIND GUARD (BLIND_MAX): cruise showed a vision age of 2.1-2.6 s = ~0.5 m of travel per processed frame at
+     0.21 m/s. v5: the wheels stop when the robot is more than BLIND_MAX from the place where the newest processed
+     frame was TAKEN, and go on when a newer frame arrives. Slower, but a cube cannot be reached before it is seen.
+  + the PICK log line now gives the cube side direction, the jaw direction and the wrist axis sign (the wrist
+    rarely turns the right way on the real robot; cause not known yet, the wrist logic itself is unchanged).
+  Below: the v4 description, unchanged.
+
+clear_lane_v4 - EC545 mission v4 = v2 tuned for the REAL robot (slow vision on the Pi), SIMULATION FIRST: drive down the lane, take every cube found inside it out of the lane,
+come back, and stop in the target box. Built from what already works: lane_detect.py + estimate.py (camera),
+pick.py (Hiwonder IK + servo_controller), park_table.drive_to (odometry go-to-pose).
+
+States (one per FSM block, so the EC545 FSM can take them over):
+  LOOK     arm in the boot pose, robot still: one camera frame -> lane (blue lines) + cubes + target (purple line)
+  CRUISE   (default) drive CONTINUOUSLY down the lane, steering from every new frame (lateral offset + heading);
+           heads for the nearest in-lane cube and slows near it; stops when the cube is within HANDOFF_X (arm tracking
+           takes over) or the purple line is within PARK_SEE. --steps: the old FOLLOW (step STEP m, stop, look)
+  APPROACH (default, concurrent) the base drives to the pick spot WHILE the arm keeps the camera on the cube
+           (gaze.py, re-aimed every AIM_EVERY s, cube re-measured from every frame with the pose at that frame's
+           time); PRE_START from the spot the arm goes to pre-grasp while the base finishes; grasp, close, and the
+           lift runs while the base already moves on. --steps: the old aim -> stop -> look -> step version
+  PICK     pick.py top-down pick of the cube (the arm turns if the cube is off to the side)
+  PLACE    the drop spot is just outside the lane line NEARER to the robot (DROP_OUT beyond the line centre, beside
+           the turntable); the robot shifts toward that line (continuously, default) but stays in the lane, the
+           camera watches the spot,
+           re-measures the line and moves the spot along if another cube is there; the arm reaches out and puts the
+           cube down. Then the arm goes back to the boot pose and the mission LOOKs again from where it is (no return)
+THE BODY NEVER LEAVES THE LANE: every drive goal is clamped so the robot's footprint (half width HALF_W) stays
+inside the lane lines (minus the tape and LANE_MARGIN), with the robot kept parallel to the lane. The lane is
+re-measured at every look and remembered in odometry between looks.
+  PARK     target (purple) line seen within PARK_SEE m: drive forward until the robot centre is TARGET_IN m past it
+  DONE / ABORT
+"In the lane" = between the fitted left and right blue lines at the cube's distance, ignoring the green tape.
+"At the target" = the purple crossing line measured by the camera; the last part is driven by odometry because the
+camera can't see closer than ~0.35 m (sim, boot pose). If the tracked cube is missed LOST_MAX looks in a row, the
+approach finishes on the last estimate (odometry).
+
+VERSION v1 (2026-11-19): continuous lane driving (CRUISE); the arm tracks the cube while the base closes in; pre-grasp
+while the base finishes; wrist turned so the jaws close on two faces; the lift and the move to the lane edge at the
+same time; arm home while the next look starts. v0 (clear_lane_v0.py) is the step-and-look version.
+VERSION v2 (2026-11-19, notes on v1): wheels faster everywhere and never crawling (the real DC motors misbehave
+at very low speed: V_MIN_TRACK, V_SLOW), the camera is processed in a background thread so the wheels get a new
+command at CONTROL_HZ while the vision works, and the place no longer hesitates: the arm moves to the place pose
+during the carry and puts the cube straight down when the base arrives (no slow swing-over, no extra stop); after letting go
+the jaws rise straight up LIFT_CLEAR before the arm swings home (it hit the placed cube before).
+VERSION v4 (2026-11-20, first real runs of v2: it hit the blue cube at full speed and missed the green one): on the
+Pi one camera frame took 0.9-1.8 s to process (sim ~0.1 s), so v2 judged the cube distance from a frame that was
+25-50 cm old and handed over to the arm too late (cube already in the camera's blind zone, < ~22 cm). v4:
+  1. VISION_STRIDE = 2: the vision uses every 2nd pixel (rgb, depth, K scaled). Offline on the two real frames of
+     2026-11-17: lane detection 3-6x faster, cube positions unchanged within 1 mm (stride 3 lost short lines).
+  2. Lag compensation in CRUISE: each seen cube is put into odometry with the robot pose AT THE FRAME'S TIME, and its
+     distance is re-computed from the CURRENT pose at every wheel command (CONTROL_HZ), between frames too. Speed and
+     hand-over use that distance, not the frame's.
+  3. HANDOFF_X = 0.65 (v2 BLIND_X 0.42): the arm starts tracking the cube while it is still well inside the camera's
+     view; the approach then drives to the cube's odometry position (TRACK).
+  The CRUISE log shows the vision age (now - frame time) so the real lag can be read from the CSV.
+  CAMERA STILL (v4, 2026-11-20):
+  on the real robot the joint states are the COMMANDED positions, so while the arm moves (or lags) the camera pose
+  used for a frame is wrong. While closing in, the arm re-aims at most every TRACK_AIM_EVERY s, and frames taken
+  during a re-aim (+ ARM_SETTLE) are ignored. The approach is slower (V_TRACK 0.12, v2 0.25).
+  LIVE GRAB (v4, 2026-11-20, v4 still grabbed short): the moving approach stops FINAL_DIST from the pick spot.
+  Then, up to FINAL_LOOKS times: base still, arm aims the camera at the cube, one FRESH frame (taken with the robot
+  still, so it is not stale), cube re-measured, base corrected slowly; until the cube is within GRASP_TOL of the grasp
+  spot. Only then pre-grasp and grasp, from that last live measurement. This is v0's approach, which worked on the
+  real robot; the faster part (cruise + tracking) is kept up to FINAL_DIST.
+  RE-FIND (v4, run 2026-11-20 19:17: the blue cube was handed over from a 2.26 s old frame, the aimed looks missed it,
+  two back-ups took the robot away and the grab at the stale estimate had no IK -> ABORT): a live look accepts the
+  same-colour detection within LIVE_GATE; if the aimed look misses, a WIDE look from the boot pose (sees ~0.28-0.95 m)
+  searches within WIDE_GATE; back up only if the estimate is closer than NEAR_X; if the cube is still not found, or
+  the base doesn't settle at the grasp spot, or the pick has no IK, the mission goes back to LOOK (no ABORT).
+  Recording: npz uncompressed, png only for live / grab / handoff (less CPU next to the vision thread).
+  LOOK AFTER PLACE (v4, run 2026-11-20 19:35: 3/3 cleared, but blue and green were handed over at 0.30 / 0.21 m from
+  1.4-1.7 s old frames; the robot reached green and pushed it): after each place the arm goes home (waited for) and
+  the mission does a still LOOK; a cube already within HANDOFF_X goes straight to the approach, else CRUISE.
+  STOP AFTER N CUBES (v4): the mission ends (DONE, arm
+  home) once --cubes N cubes are cleared (default 3). The purple target / PARK is OFF unless --park is given.
+  BACKWARD (v4): if a live look can't see the cube (it is too
+  close to the robot / under the gripper, or the camera can't be aimed at it), the robot backs up BACKUP_STEP straight
+  along the lane (body still inside it) and looks again, up to MAX_BACKUPS times. Every base correction is a
+  holonomic go-to-pose, so a pick spot BEHIND the robot (overshot cube) is reached by reversing.
+  RECORDING (v4, 2026-11-20, to see why grabs miss): folder rec_v5_<time>/ next to the CSV. Saved in a background
+  thread (the wheel loop never waits for the disk): every frame the vision thread hands to the APPROACH (tag approach),
+  the frame at the hand-over (handoff) and a fresh frame with the arm at the grasp pose just before the gripper
+  closes (grab). Each = <n>_<tag>.png + .npz (rgb, depth, full-res K, camera pose T in base_footprint, T_out,
+  robot odom pose at the frame, cube estimate in base_link and odom, base error to the pick spot) + a line in
+  snapshots.csv. With --real, right before closing it also reads servos 1-5 once (position + temperature only,
+  servo_check.Reader) and logs commanded vs real pulses (does the arm sag short of the cube?). --no-rec turns it off.
+Run (WSL terminal 3; router, Isaac Sim playing with the arena from build_arena.py, landerpi_sim.launch.py running):
+  source ~/hiwonder_msgs_ws/install/setup.bash
+  cd /mnt/c/isaacsim/EC545/simulation/mission
+  RUST_LOG=off python3 clear_lane_v5.py --dry        # one LOOK + the decision, NOTHING moves
+  RUST_LOG=off python3 clear_lane_v5.py              # the mission (sim)
+  Real robot (container): LANE_COLOR=yellow python3 -u clear_lane_v5b.py --real --speed 0.75 --park
+Every state change is printed and logged to clear_lane_<time>.csv.
+REAL ROBOT: refused unless --real is given. The wheels move: run the wheel tests first.
+"""
+import argparse, csv, itertools, json, math, os, queue, sys, threading, time
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # v5b: BEFORE numpy is imported
+import numpy as np   # noqa: E402
+import rclpy
+from rclpy.executors import SingleThreadedExecutor
+try:                                   # rclpy on the robot (Humble) may not have it: then the default handler
+    from rclpy.signals import SignalHandlerOptions
+except ImportError:  # pragma: no cover
+    SignalHandlerOptions = None
+from rclpy.time import Time
+from geometry_msgs.msg import Twist
+from sensor_msgs.msg import CameraInfo, Image, JointState
+from nav_msgs.msg import Odometry
+from servo_controller_msgs.msg import ServosPosition, ServoPosition
+from tf2_ros import Buffer, TransformListener
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "real_demo", "robot_home", "perception"))
+sys.path.insert(1, os.path.join(HERE, "..", "..", "real_demo", "robot_home"))      # v4: servo_check.Reader
+import survey_lidar as S   # noqa: E402
+import park_table as P     # noqa: E402
+import pick as PK          # noqa: E402
+import gaze as G           # noqa: E402
+from estimate import estimate                                      # noqa: E402
+from block_find import find_blocks                                 # noqa: E402  (v7)
+import block_find as BF                                            # noqa: E402  (v10)
+from cow_find import find_cow                                      # noqa: E402  (v10 r8)
+from estimate_once import NS, img_to_np, quat_to_T, to_optical    # noqa: E402
+from lane_detect import LANE_W_NOM, detect_lane, lane_lines_all, pick_cube, y_at               # noqa: E402
+import lane_detect as LDM                                          # noqa: E402  (v5b: LANE_COLOR)
+
+BOOT = [500, 730, 130, 100, 500]   # real robot home/boot pose (servos 1-5), also the sim default (set_home_pose.py)
+SURVEY = [375, 500, 500, 42, 500]  # v7: survey pose (gaze.py model: camera 0.32 m up, 22 deg down, 30 deg right; servo 4 is
+                                   # at its limit 42: try it by hand on the real arm before a real run)
+COW_CLEAR = 0.08     # m, v10 r8: a detection this close to the remembered cow is the cow (or a piece of it): not debris
+COW_MOVED = 0.10     # m, v10 r8: the cow is logged again only when seen this far from where it was
+COW_SWEEP = (500, 750, 250, 869, 0)   # v10 r8: turntable pulses of the HELP sweep (survey pose; 250 = 60 deg, the camera
+                                      # sees ~74 deg across; clamped to G.P_LIM)
+SURVEY_RANGE = 3.0   # m, v7: depth range of the survey look (the mission looks use block_find.MAX_RANGE 1.5)
+DROP_SIDE = 1.0      # v7: +1 = debris always goes outside the LEFT lane line, -1 = right, 0 = the nearer line (v5b)
+CARRY_SPEED = 200.0  # pulses/s, v7 r3: fastest any arm servo moves while a block is in the jaws (choice; egg runs: 80)
+JAW_OPEN_GAP = 0.049 # m, v7 r3: gap between the jaws' inner faces when open (URDF: jaw origins +0.0368 / -0.0382 m, each
+                     # jaw mesh reaches 0.013 m inward; each jaw travels 0.0115995 m per rad of gripper_base_joint, up to 0.019 m)
+SIM_HOLD_MIN = 0.003 # m, v7 r3 (sim): jaws stopped this much wider than their command = something is between them
+PILE_GAP = 0.02      # m, v8: free floor left between two blocks of the pile (choice; block_find merges blocks closer than ~1.6 cm)
+PILE_LOOK_BACK = 0.03  # m, v9 r3 (v8: 0.10 from the stop pose): the carry camera aims this far behind the drop spot ...
+PILE_LOOK_IN = 0.05    # m, v9 r3: ... and this far toward the robot (offline, arm model: the spot and the pile's front then stay
+                       # above the held block in the image from 0.30 to 0.10 m before the stop; servo 4 is at its limit)
+CARRY_AIM_EVERY = 0.5  # s (node clock), v9 r3: the carry camera is re-aimed at most this often ...
+CARRY_AIM_MIN = 60.0   # pulses (14 deg), v9 r3: ... and only if a servo would move at least this far (choice: the camera sees
+                       # 35 deg to each side, and every re-aim costs frames)
+PILE_VIEW = (0.16, 0.32)   # m, v8: frames count for the pile while its remembered front is this far BEHIND the turntable
+                     # (offline, arm + camera model: nearer than ~0.15 m the held block hides it, beyond ~0.30 m it is out of the image)
+PILE_LOOK_AT = 0.22  # m, v8: no usable frame by the time the front is this far behind the turntable -> stop once, still look
+PILE_ZONE = (0.0, 0.14)    # m beyond the drop-side line's centre: blocks seen there belong to the pile (DROP_OUT is 0.045)
+PILE_BACK, PILE_AHEAD = 0.45, 0.12   # m along the lane, behind / ahead of the remembered drop spot: the rest of the pile zone
+BODY_BACK = 0.148    # m, v9 r2: robot rear behind base_link (fast_grab.py LENGTH_BACK, measured footprint). Front = park_table.FRONT
+                     # (0.1087), half width = HALF_W (0.0867)
+BASE_UP = 0.054      # m, base_link above the floor (URDF base_footprint_to_base_link)
+DROP_MARGIN = 0.03   # m, v9 r2: free floor between a dropped block's edge and the robot's outline (choice)
+BODY_TIP_MIN = 0.15  # m above the floor, v9 r2: fingertips at least this high while a held block is over the body (the carry
+                     # poses have 0.165-0.17; offline, arm model)
+HELP_SPEED = 400.0   # pulses/s, v9 r2: arm speed of the move that gets a held block clear of the body (= AIM_SPEED; choice)
+HELP_FALL = 0.3      # s, v9 r2: after the jaws open, before the arm moves again (a 0.17 m fall takes 0.19 s)
+HELP_AIM_Z = 0.0     # m in base_link (about 6 cm above the floor), v9: height of the point the camera aims at on the rescue target (choice)
+OBST_LEN = 0.09      # m, v10: a detection this long or longer, centred in the lane, is an obstacle (choice: bar ~115 mm,
+                     # longest wooden block ~62 mm, cardboard tube lying ~76 mm; measurements 2026-12-04)
+OBST_MAX_W = 0.035   # m, v10 r2: ... and at most this wide (the bar read 18-23 mm; r1 made squares of 93-126 mm obstacles)
+V9_SIZE_MAX = 0.12   # m, v10 r2: any other detection longer than this is dropped, as block_find did in v9
+OBST_MARGIN = 0.04   # m, v10: free floor kept between the robot's outline and an obstacle when going around (choice)
+OBST_MATCH = 0.025   # m, v10 (r2: 0.05 hid a block lying 6 cm from the bar's axis): a detection centred this close to an
+                     # obstacle (beyond its half width) is that obstacle
+OBST_SIZE_MAX = 0.20 # m, v10: block_find.SIZE_MAX (0.12) raised to this, so a long bar is still seen
+GATHER_BACK = 0.10   # m, v7 r2: the gather spot lies this far BEFORE the first block in the lane (choice)
+CONTACT_PRE = 275.0  # v10 r3: one fast move to here first (jaws ~49 mm apart; the 11/16 calibration: 30 mm cube touches
+                     # at ~385, ~5.6 pulses per mm; real contacts seen 2026-12-05: 305, 319, 367)
+CONTACT_PRE_DT = 0.3 # s for that move
+CONTACT_STEP = 12.0  # pulses per step of the contact close (v10 r3: 12, a too-early contact is fixed by the press check;
+                     # v7: 8, egg runs)
+CONTACT_DT = 0.15    # s per step (v10 r3; v7: 0.25)
+PRESS_LAG = 20.0     # pulses, v10 r5 (r3: 12): the SETTLED servo this far below its hold command = the jaws press on the block
+SETTLE_GAP, SETTLE_TOL, SETTLE_TRIES = 0.15, 2.0, 5   # v10 r5: s between two gripper readings, pulses = "stopped", tries
+GRASP_TIP_MIN = 0.012  # m, v10 r5: the fingertips aim at least this high above the floor at the grab
+RELEASE_DROP = 0.015   # m, v10 r5: the block is released this much higher than it was gripped (a short drop)
+                     # (choice; 11/16: 400 held the 30 mm cube, ~15 past its touch)
+BLOCK_D2, BLOCK_D4 = 10, 15   # pulses, v10 r4: servo 2 / servo 4 this far from the grasp pose = the arm is blocked (item 1)
+CONTACT_REF, CONTACT_PER_MM = 385.0, 5.6   # v10 r4: gripper pulse where the jaws are 30 mm apart, pulses per mm (11/16)
+SAME_MM = 3.0        # mm, v10 r7: two touches this close = the same width (round or square block)
+WIDE_MM = 46.0       # mm, v10 r4: a long block touched wider than this was taken along its length (narrow sides
+                     # 28-40 mm, lengths 47-62 mm, measurements; real contacts: 42-44 mm right, 52 mm wrong)
+PRESS_STEP = 10.0    # pulses, v10 r3: the hold is raised by this until the jaws press
+CONTACT_LAG = 8.0    # pulses: servo reading this far behind the command = the jaws are on the block
+CONTACT_SQUEEZE = 25.0   # pulses past the contact reading for the hold (choice: the 30 mm cube gets 410 - 385)
+SQUEEZE_MAX = 45.0       # pulses, v10 r7: highest --squeeze (choice; the press check may still add PRESS_STEPs, up to CONTACT_LIMIT)
+CONTACT_LIMIT = 450.0    # v10 r5 (v7: 420, when 420 was a FIXED close that overshot and heated on the 30 mm cube, 2026-11-16):
+                         # the contact close is never commanded past this; its squeeze is capped by the press rule
+GRIP_OPEN = 150
+REAL_J1_MAX = 869    # v9 r5, --real: turntable (servo 1) pulse limit for camera aims; 869 = left side pose checked 2026-11-20
+REAL_GRIP_OPEN = 201   # real LanderPi: the open stop is ~201; 150 (Hiwonder's boot value) pushes on it and heats (2026-11-16)
+REAL_GRIP_CLOSE = 410  # (v5 r4, grip not firm; v4 400) real LanderPi. 2026-11-16: 400 holds the 30 mm cube (gap ~12), 420
+                       # overshoots and heats. 2026-11-22 at 400: 13-31 below the command at the close, 2-5 below seconds later
+GRASP_X = 0.165      # m ahead of base_link: cube centre for the pick (turntable axis +0.0446 + reach 0.12 = real taught spot 16.4 cm)
+HANDOFF_X = 0.65     # m, cube closer than this: the arm starts tracking it (v4; v2 BLIND_X 0.42 was too late on the
+                     # real robot: the boot-pose view ends at ~0.22 m and the Pi's frames are ~1 s old) (choice)
+TRACK_FRESH = 1.5      # s (node clock), v7 r5: a sighting of the block from a moving frame this recent = "in sight" (one
+                       # re-aim cycle is TRACK_AIM_EVERY, of which AIM_DUR + ARM_SETTLE is blind) (choice)
+TRACK_AIM_EVERY = 1.0  # s, v4: re-aim the camera at most this often while closing in (v2 AIM_EVERY 0.25 kept the arm,
+                       # and so the camera, moving nearly all the time)
+AIM_DUR = 0.4        # s, v4: duration of one re-aim move
+ARM_SETTLE = 0.2     # s, v4: after a re-aim, frames taken before aim end + this are NOT used (camera was moving)
+LOOK_AFTER_PLACE = True  # v4: after a place, arm home (waited for) + a still LOOK before cruising on (v2 cruised on
+                         # while the arm swung home: the moving camera found the next cube late, run 2026-11-20 19:35)
+FINAL_DIST = 0.15    # (v5; v4 0.10) m, base this close to the pick spot: stop driving on the moving estimate, switch to LIVE looks (v4)
+LIVE_GATE = 0.15     # m, v4: in a live look, the same-colour detection nearest the estimate within this is the cube
+                     # (TRACK_GATE 0.08 was too tight for an estimate from a 2 s old frame, run 2026-11-20 19:17)
+WIDE_GATE = 0.30     # m, v4: same, in the wide look from the boot pose
+NEAR_X = 0.30        # m, v4: back up only if the estimate is closer than this (camera's blind zone / under the gripper)
+BACKUP_STEP = 0.08   # m, v4: cube not in view in a live look (too close / under the gripper): back up this far, look again
+MAX_BACKUPS = 2      # v4: at most this many back-ups per cube (choice)
+FINAL_LOOKS = 6      # v4: max stop -> aim -> fresh look -> correct cycles before the grab (v0's approach, which worked on
+                     # the real robot on 2026-11-20)
+VISION_STRIDE = 2    # v4: use every 2nd pixel of the camera images (lane 3-6x faster offline, cubes within 1 mm)
+STEP = 0.15          # m per FOLLOW step (choice)
+APPROACH_STEP = 0.15 # m, max forward move per APPROACH step (choice)
+V_MAX = 0.25         # m/s for go-to-pose moves (v2; v1 0.18, v0 0.12)
+DROP_OUT = 0.045     # m, drop spot beyond the lane line's centre: tape half 0.012 + cube half 0.015 + 0.018 (choice)
+TURN_X = 0.0446      # m, turntable axis ahead of base_link (gaze.AX); the drop spot goes beside it
+HALF_W = 0.0867      # m, robot half width (fast_grab.py, measured footprint)
+TAPE_HALF = 0.012    # m, half the blue tape width (build_arena.py choice)
+LANE_MARGIN = 0.035  # (v5 r2; v4 0.010) m, kept between the robot's side and the tape. Real runs 2026-11-22: after a place the camera
+                     # showed the robot 2.0-2.4 cm further out than the odometry limit (sideways moves overshoot), i.e. on the tape
+PARK_SEE = 0.80      # m, purple line closer than this -> park (it's visible from ~0.35-0.81 m in sim)
+TARGET_IN = 0.20     # m, robot centre this far past the purple line = middle of the 40 cm target box
+MAX_STEPS = 60       # LOOKs before giving up
+MAX_TRAVEL = 4.0     # m of forward travel before giving up (lane 1.95 m + target)
+SETTLE = 0.4         # s (sim) still before a look (was 0.6)
+GRASP_TOL = 0.020    # (v5; v4 0.012) m, cube this close to the grasp spot (seen by the camera) -> pick
+TRACK_GATE = 0.08    # m, a detection of the same colour this close to the prediction = the tracked cube
+LOST_MAX = 3         # looks in a row without the cube -> continue on the last estimate (odometry)
+CLEAR_R = 0.07       # m, another cube closer than this to the drop spot -> move the drop spot further out
+LINE_GATE = 0.08     # m, a seen blue line this close to the remembered lane line = the same line
+AIM_SPEED = 400.0    # pulses/s for gaze moves (choice)
+# continuous driving (CRUISE): the robot keeps moving and steers from every new frame
+V_CRUISE = 0.28      # m/s forward along the lane (v2; v1 0.18) (choice)
+V_SLOW = 0.12        # m/s, slowest forward speed when closing in on a cube (v2; v1 0.05) (choice)
+SLOW_DIST = 0.20     # m, start slowing this far before the hand-over distance (v2; v1 0.30) (choice)
+K_LAT, VY_MAX = 2.0, 0.15      # lateral gain (1/s) and limit (m/s) (v2; v1 1.5, 0.10) (choice)
+K_HEAD, WZ_MAX = 1.5, 0.5      # heading gain (1/s) and limit (rad/s) (choice)
+LOST_S = 2.0         # s (wall) without a good lane frame AND past LANE_MEMORY -> stop and LOOK (v2: was 1.0)
+LANE_MEMORY = 0.40   # m: without a fresh lane frame, steer from the lane remembered in odometry for this far (v2)
+V_MEMORY = 0.15      # m/s while steering from the remembered lane (v2)
+CRUISE_MAX_S = 60.0  # s (wall) per cruise, safety
+# concurrent approach / pick / carry (default): base and arm move at the same time
+K_POS = 2.5          # 1/s, base position gain toward the goal pose (v2; v1 1.2) (choice)
+V_TRACK = 0.12       # m/s, max base speed while closing in on the cube / carrying (v4, slower approach; v2 0.25,
+                     # v1 0.14) (choice)
+V_MIN_GOTO = 0.10    # m/s, v5: slowest commanded speed in a go-to move on the REAL robot until inside the tolerance (choice; the
+                     # real minimum is not measured yet: speed_test.py). 0.03 s control period x 0.10 = 3 mm per cycle < POS_TOL 10 mm
+BLIND_MAX = 0.15     # m, v5: CRUISE stops the wheels this far from where the newest processed frame was taken (choice;
+                     # must stay well under [farthest cube seen ~0.57 m] - [camera blind zone ~0.22 m])
+GRIP_HOLD_MIN = 6    # pulses, v5 r3: the gripper servo stopped at least this far BELOW its close command = something is in the jaws
+                     # (real runs 2026-11-22 with a cube: 12-27 below; an empty close is NOT measured yet, expected ~0) (choice)
+LINE_CHECK = False   # v5 r4: --linecheck. OFF by default (never run on the robot yet): stopped at the lane edge, aim the camera at the
+                     # drop spot, one still look, put the cube beyond the line SEEN. Off = v4 behaviour (remembered lane)
+REAL = False         # v5: set by --real
+TARGET_MIN = 0.0     # m, v5b: a cross line closer than this to the mission's START position is not the target (it is the
+                     # start line). 0 = off (blue lanes: the target is purple). Set in main(): 1.0 with LANE_COLOR=yellow,
+                     # or --target-min (choice; RASTIC: start line 0.24 m ahead at the start, target ~2.2 m)
+WRIST_REAL_SIGN = -1.0   # v5 (on the robot 2026-11-22): the REAL wrist (servo 5) turns the OPPOSITE way to the model for the
+                         # same pulse change, so the turn is mirrored on the real robot. Sim: +1 (the sim wrist follows the model)
+V_MIN_TRACK = 0.08   # m/s, slowest non-zero base speed: the real DC motors stall / jerk below this (v2; v1 0.02) (choice, measure)
+AIM_EVERY = 0.25     # s (wall) between camera aims while moving
+PRE_START = 0.08     # m from the pick spot: the arm leaves the camera aim and goes to the pre-grasp pose
+SETTLE_TOL = 0.010   # m, base this close to its goal -> stop and grasp
+PLACE_TOL = 0.015    # m, base this close to the lane-edge spot -> put the cube down (v2)
+PASS_NEAR, PASS_GROW = 0.06, 0.01   # m, v10 r9: once within PASS_NEAR, the distance growing by PASS_GROW = it went past: stop
+CARRY_QUIET = 0.10   # m, v10 r9: closer than this to the spot, the camera thread pauses (it slowed the wheel loop: guess)
+PRE_PLACE = 0.12     # m from the lane-edge spot: the arm goes to the place pose while the base finishes (v2)
+CONTROL_HZ = 20.0    # wheel commands per second while the vision runs in its own thread (v2)
+T_PUT, T_RELEASE = 0.45, 0.35   # s, put down + open (v2; v1 used pick.py place: swing 1.35 + 0.6 + 0.7 + 0.6 + home 0.9)
+LIFT_CLEAR = 0.05    # m, after letting go the jaws rise STRAIGHT UP this far before the arm swings home: the jaw tips
+                     # start ~8 mm below the cube's centre, so 0.05 m puts them ~2.7 cm above its top (v2, 2026-11-19)
+T_CLEAR = 0.35       # s for that vertical lift
+TRACK_MAX_S = 240.0  # s (wall), safety (v7 r2; v5b 90: a carry back to the gather spot is longer, and the sim runs at ~0.17 x real time)
+
+
+class Mission(S.Survey):
+    def __init__(self):
+        super().__init__()
+        self.rgb = self.depth = self.cinfo = None
+        self.create_subscription(Image, NS + "/rgb0/image", lambda m: setattr(self, "rgb", m), 2)
+        self.create_subscription(Image, NS + "/depth0/image_raw", lambda m: setattr(self, "depth", m), 2)
+        self.create_subscription(CameraInfo, NS + "/depth0/camera_info", lambda m: setattr(self, "cinfo", m), 2)
+        self.tfb = Buffer()
+        self.tfl = TransformListener(self.tfb, self)
+        self.js = {}
+        self.create_subscription(JointState, "/controller_manager/joint_states", self.on_arm, 50)
+        self.odom_hist = []         # (t, x, y, yaw), for the robot pose at a camera frame's time while moving
+        self.cube_handoff = None    # (colour, cube odom xy, cube z) from CRUISE to the approach
+        self.lane_o = None          # (x, y, yaw, width): lane centre point + direction in odom, from the last good look
+        self.start_xy = None        # v5b: odom position where the mission started (start line vs target, TARGET_MIN)
+        self.create_subscription(Odometry, S.ODOM_TOPIC, self.on_odom_hist, 50)
+
+    def on_odom_hist(self, m):
+        q = m.pose.pose.orientation
+        self.odom_hist.append((m.header.stamp.sec + m.header.stamp.nanosec * 1e-9, m.pose.pose.position.x,
+                               m.pose.pose.position.y, math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))))
+        del self.odom_hist[:-400]
+
+    def pose_at(self, t):
+        """robot odom pose (x, y, yaw) at sim time t (interpolated); the latest pose if t is outside the history"""
+        h = self.odom_hist
+        if not h or t >= h[-1][0]:
+            return (self.pos[0], self.pos[1], self.yaw)
+        for i in range(len(h) - 1, 0, -1):
+            if h[i - 1][0] <= t:
+                (t0, x0, y0, a0), (t1, x1, y1, a1) = h[i - 1], h[i]
+                k = (t - t0) / max(t1 - t0, 1e-9)
+                return (x0 + k * (x1 - x0), y0 + k * (y1 - y0), a0 + k * S.wrap(a1 - a0))
+        return h[0][1:]
+
+    def send_nb(self, pulses=None, grip=None, dur=0.3):
+        """servo command WITHOUT waiting (the base keeps moving meanwhile)"""
+        m = ServosPosition(); m.duration = float(dur); m.position_unit = "pulse"
+        if pulses:
+            m.position = [ServoPosition(id=i + 1, position=float(v)) for i, v in enumerate(pulses)]
+        if grip is not None:
+            m.position.append(ServoPosition(id=10, position=float(grip)))
+        self.servo.publish(m)
+
+    def remember_lane(self, lane, pose=None):
+        """store the lane centre line in odom (only from looks that saw both lines). v5b: pose = the robot's odom pose
+        (x, y, yaw) when the frame was TAKEN (cruise frames are 0.5-1 s old and the robot has moved and turned since);
+        None = the pose now (still looks)."""
+        if not lane.get("lane_ok") or lane.get("lane_width") is None or self.pos is None:
+            return
+        x, y, yaw = pose if pose is not None else (self.pos[0], self.pos[1], self.yaw)
+        c = to_odom_at((x, y, yaw), (lane["x_ref"], lane["lane_offset"]))
+        self.lane_o = (float(c[0]), float(c[1]), S.wrap(yaw + math.radians(lane["lane_heading_deg"])),
+                       float(lane["lane_width"]))
+
+    def on_arm(self, m):
+        self.js.update(zip(m.name, m.position))
+
+    def pulses(self):
+        """current arm servos 1-5 in pulses (same conversion as the sim bridge / Hiwonder: 500 + rad / rad-per-pulse)"""
+        if not all("joint%d" % i in self.js for i in range(1, 6)):
+            return list(BOOT)
+        return [500 + self.js["joint%d" % i] / S.RAD_PER_PULSE for i in range(1, 6)]
+
+    def aim(self, point_R):
+        """Point the wrist camera at point_R (base_link x, y, z) with gaze.py; keeps the gripper as it is."""
+        cur = self.pulses()
+        Pp = G.gaze_pose(list(point_R), cur)
+        if Pp is None:
+            return False
+        dur = 0.3 + max(abs(a - b) for a, b in zip(Pp, cur)) / AIM_SPEED
+        PK.Picker(self).send(Pp, None, dur)
+        return True
+
+    def stop(self):
+        for _ in range(3):
+            try:
+                self.cmd.publish(Twist())
+            except Exception as e:  # noqa: BLE001
+                print("could not send the stop command:", e); return
+            time.sleep(0.03)
+
+    def wait(self, s):
+        """v9: survey_lidar's wait (node clock), but a HELP call ends it (HelpCalled)"""
+        t0 = self.now()
+        while self.now() - t0 < s:
+            check_help(self)
+            time.sleep(0.01)
+
+    def boot_pose(self, dur=1.2):
+        PK.Picker(self).send(BOOT, GRIP_OPEN, dur)
+
+    def frame(self, newer_than=None, timeout=10.0, stop_first=True):
+        """(rgb msg, depth msg) with stamps within 0.1 s of each other and newer than newer_than (sim time)."""
+        if stop_first:
+            self.stop(); self.wait(SETTLE)
+            newer_than = self.now()
+            self.rgb = self.depth = None
+        ts = lambda m: m.header.stamp.sec + m.header.stamp.nanosec * 1e-9  # noqa: E731
+        tol = 0.05 if stop_first else 0.0                 # moving: strictly newer frames only
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < timeout:
+            r, d = self.rgb, self.depth
+            if r is not None and d is not None and self.cinfo is not None and abs(ts(r) - ts(d)) <= 0.1 and \
+                    (newer_than is None or (ts(r) > newer_than - tol and ts(d) > newer_than - tol)):
+                return r, d, ts(d)
+            time.sleep(0.02)
+        return None
+
+    def process(self, r, d):
+        """lane + cubes from one frame pair; None if no TF yet. The camera pose is taken at the frame's own time
+        (the arm may be moving), else the latest."""
+        try:
+            try:
+                tr = self.tfb.lookup_transform("base_footprint", d.header.frame_id, Time.from_msg(d.header.stamp))
+            except Exception:  # noqa: BLE001
+                tr = self.tfb.lookup_transform("base_footprint", d.header.frame_id, Time())
+            to = self.tfb.lookup_transform("base_link", "base_footprint", Time())
+        except Exception:  # noqa: BLE001
+            return None
+        T, _ = to_optical(quat_to_T(tr.transform.translation, tr.transform.rotation))
+        T_out = quat_to_T(to.transform.translation, to.transform.rotation)
+        K = np.array(self.cinfo.k, float).reshape(3, 3)
+        rgb, dep = img_to_np(r), img_to_np(d)
+        if VISION_STRIDE > 1:                             # v4: every 2nd pixel; K scaled to match
+            s_ = VISION_STRIDE
+            rgb, dep, K = rgb[::s_, ::s_], dep[::s_, ::s_], K.copy()
+            K[0, 0] /= s_; K[1, 1] /= s_
+            K[0, 2] = (K[0, 2] + 0.5) / s_ - 0.5; K[1, 2] = (K[1, 2] + 0.5) / s_ - 0.5
+        self._last_T, self._last_T_out = T, T_out          # v4 recorder: camera pose of this frame
+        lane = detect_lane(rgb, dep, K, T, d.encoding)
+        tx = lane.get("target_x")                          # v5b: a cross line near the START is the start line, not the target
+        if tx is not None and TARGET_MIN > 0 and self.start_xy is not None:
+            px, py, _ = self.pose_at(d.header.stamp.sec + d.header.stamp.nanosec * 1e-9)
+            from_start = math.hypot(px - self.start_xy[0], py - self.start_xy[1]) + tx
+            if from_start < TARGET_MIN:
+                lane["target_x"] = None
+                lane.setdefault("flags", []).append("cross line %.2f m ahead is %.2f m from the start (< %.1f): start "
+                                                    "line, not the target" % (tx, from_start, TARGET_MIN))
+        cubes, _ = find_blocks(dep, K, T, d.encoding, T_out_base=T_out, out_frame="base_link")   # v7: depth only
+        cubes = not_cow(self, cubes, self.pose_at(d.header.stamp.sec + d.header.stamp.nanosec * 1e-9))   # v10 r8: first, or a
+        cubes = sort_obstacles(self, cubes, self.pose_at(d.header.stamp.sec + d.header.stamp.nanosec * 1e-9))   # side-on cow is a "bar"
+        return lane, cubes, T_out
+
+    def look(self):
+        """Stop, wait SETTLE, one fresh frame -> (lane, cubes in base_link, T_out). None if no frame / TF."""
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 10.0:
+            f = self.frame()
+            if f is None:
+                return None
+            see_cow(self, f[0], f[1], "still look")          # v10 r8: before process(), which leaves the cow out
+            res = self.process(f[0], f[1])
+            if res is not None:
+                self.remember_lane(res[0])
+                self._last_look_raw = (f[2], f[0], f[1], getattr(self, "_last_T", None), getattr(self, "_last_T_out", None))
+                return res
+        return None
+
+
+class Vision(threading.Thread):
+    """v2: processes the newest camera frame in the background; latest = (stamp, pose at that time, (lane, cubes, T_out))"""
+    def __init__(self, n):
+        super().__init__(daemon=True)
+        self.n, self.latest, self.on, self._last = n, None, False, None
+        self.latest_raw = None                                # v4 recorder: (stamp, rgb msg, depth msg, T, T_out)
+
+    def run(self):
+        while True:
+            if not self.on:
+                time.sleep(0.02)
+                continue
+            f = self.n.frame(newer_than=self._last, timeout=0.2, stop_first=False)
+            if f is None or (self._last is not None and f[2] <= self._last):
+                continue
+            self._last = f[2]
+            try:
+                res = self.n.process(f[0], f[1])
+            except Exception as e:  # noqa: BLE001
+                print("vision thread:", e)
+                continue
+            if res is not None:
+                self.latest_raw = (f[2], f[0], f[1], getattr(self.n, "_last_T", None), getattr(self.n, "_last_T_out", None))
+                self.latest = (f[2], self.n.pose_at(f[2]), res)
+
+    def start_new(self):
+        self.latest, self.on = None, True
+
+    def stop_new(self):
+        self.on = False
+
+
+class Recorder(threading.Thread):
+    """v4: writes snapshots (png + npz + a CSV line) in the background so the control loop never waits for the disk."""
+    def __init__(self, n, folder):
+        super().__init__(daemon=True)
+        self.n, self.folder, self.q, self.k = n, folder, queue.Queue(maxsize=200), 0
+        os.makedirs(folder, exist_ok=True)
+        self.csv = open(os.path.join(folder, "snapshots.csv"), "w", newline="")
+        self.w = csv.writer(self.csv)
+        self.w.writerow(["k", "tag", "frame_t", "robot_odom_x", "robot_odom_y", "robot_odom_yaw_deg", "cube_color",
+                         "cube_R_x", "cube_R_y", "cube_z", "cube_odom_x", "cube_odom_y", "base_err", "note"])
+
+    def snap(self, tag, raw, pose, color=None, cube_R=None, cz=None, cube_o=None, err=None, note=""):
+        if raw is None:
+            return
+        self.k += 1
+        try:
+            self.q.put_nowait((self.k, tag, raw, pose, color, cube_R, cz, cube_o, err, note))
+        except queue.Full:
+            pass
+
+    def run(self):
+        from estimate_once import save_png
+        while True:
+            k, tag, raw, pose, color, cube_R, cz, cube_o, err, note = self.q.get()
+            try:
+                stamp, r, d, T, T_out = raw
+                rgb, dep = img_to_np(r), img_to_np(d)
+                base = os.path.join(self.folder, "%03d_%s" % (k, tag))
+                np.savez(base + ".npz", rgb=rgb, depth=dep, encoding=d.encoding,
+                                    K=np.array(self.n.cinfo.k, float).reshape(3, 3),
+                                    T=T if T is not None else np.full((4, 4), np.nan),
+                                    T_out=T_out if T_out is not None else np.full((4, 4), np.nan),
+                                    frame_t=stamp, robot_pose=np.array(pose if pose is not None else [np.nan] * 3, float),
+                                    cube_R=np.array(cube_R if cube_R is not None else [np.nan] * 2, float),
+                                    cube_z=np.nan if cz is None else cz,
+                                    cube_odom=np.array(cube_o if cube_o is not None else [np.nan] * 2, float),
+                                    note=note)
+                if tag in ("live", "live_backup", "live_lost", "grab", "handoff"):   # (cuts CPU next to the vision)
+                    save_png(base + ".png", rgb)   # img_to_np already gives RGB
+                f3 = lambda v: "" if v is None else round(float(v), 4)  # noqa: E731
+                pz = pose if pose is not None else (None, None, None)
+                self.w.writerow([k, tag, round(stamp, 3), f3(pz[0]), f3(pz[1]),
+                                 "" if pz[2] is None else round(math.degrees(pz[2]), 1), color or "",
+                                 f3(cube_R[0] if cube_R is not None else None), f3(cube_R[1] if cube_R is not None else None),
+                                 f3(cz), f3(cube_o[0] if cube_o is not None else None),
+                                 f3(cube_o[1] if cube_o is not None else None), f3(err), note])
+                self.csv.flush()
+            except Exception as e:  # noqa: BLE001
+                print("recorder:", e, flush=True)
+
+    def drain(self, timeout=5.0):
+        t0 = time.time()
+        while not self.q.empty() and time.time() - t0 < timeout:
+            time.sleep(0.05)
+        time.sleep(0.3)
+
+
+def rec(n, tag, **kw):
+    """v4: snapshot of the newest vision frame (no-op without --rec)"""
+    R = getattr(n, "rec", None)
+    if R is not None:
+        raw = kw.pop("raw", None) or n.vision.latest_raw
+        R.snap(tag, raw, kw.pop("pose", None), **kw)
+
+
+def read_arm(n):
+    """v4, --real: servos 1-5 real pulses (position + temperature only; never voltage / torque). None if no reader."""
+    rd = getattr(n, "reader", None)
+    if rd is None:
+        return None
+    out = []
+    for sid in (1, 2, 3, 4, 5):
+        try:
+            p, _ = rd.read(sid, tries=1)
+        except Exception:  # noqa: BLE001
+            p = None
+        out.append(p)
+    return out
+
+
+def goal_for(n, target_robot, at_robot, dyaw=0.0):
+    """Odom goal pose that brings a point now at target_robot (robot frame) to at_robot, turning by dyaw."""
+    p_o = P.to_odom(n, target_robot)
+    yaw = S.wrap(n.yaw + dyaw)
+    c, s = math.cos(yaw), math.sin(yaw)
+    return p_o[0] - (c * at_robot[0] - s * at_robot[1]), p_o[1] - (s * at_robot[0] + c * at_robot[1]), yaw
+
+
+def lane_limit(n):
+    """largest allowed |offset| of the robot centre from the lane centre so the body stays inside the lane"""
+    w = n.lane_o[3] if n.lane_o else LANE_W_NOM
+    return max(0.0, w / 2 - TAPE_HALF - HALF_W - LANE_MARGIN)
+
+
+def lane_coords(n, x, y):
+    """odom point -> (along, lateral) in the remembered lane frame"""
+    cx, cy, cyaw, _ = n.lane_o
+    c, s = math.cos(cyaw), math.sin(cyaw)
+    dx, dy = x - cx, y - cy
+    return c * dx + s * dy, -s * dx + c * dy
+
+
+def clamp(n, gx, gy, gyaw):
+    """keep a goal pose inside the lane band, parallel to the lane. Returns (gx, gy, gyaw, clamped?)"""
+    if n.lane_o is None:
+        return gx, gy, gyaw, False
+    cx, cy, cyaw, _ = n.lane_o
+    a, lat = lane_coords(n, gx, gy)
+    lim = lane_limit(n)
+    lat2 = max(-lim, min(lim, lat))
+    c, s = math.cos(cyaw), math.sin(cyaw)
+    return cx + c * a - s * lat2, cy + s * a + c * lat2, cyaw, abs(lat2 - lat) > 1e-4
+
+
+def gap(n, gx, gy, gyaw):
+    """distance from the robot to the CLAMPED goal (nothing moves). Returns (distance, clamped?)"""
+    gx, gy, _, clamped = clamp(n, gx, gy, gyaw)
+    return math.hypot(gx - n.pos[0], gy - n.pos[1]), clamped
+
+
+def lane_to_odom(n, a, lat):
+    cx, cy, cyaw, _ = n.lane_o
+    c, s = math.cos(cyaw), math.sin(cyaw)
+    return cx + c * a - s * lat, cy + s * a + c * lat
+
+
+def _seg_dist(p, ob):
+    """v10: distance from point p (odom) to an obstacle's long-side segment"""
+    (x1, y1), (x2, y2) = ob["p1"], ob["p2"]
+    dx, dy = x2 - x1, y2 - y1
+    k = 0.0 if dx * dx + dy * dy < 1e-12 else max(0.0, min(1.0, ((p[0] - x1) * dx + (p[1] - y1) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(p[0] - x1 - k * dx, p[1] - y1 - k * dy)
+
+
+def on_obstacle(n, p):
+    """v10: the known obstacle the odom point p belongs to, or None"""
+    for ob in getattr(n, "obstacles", []):
+        if _seg_dist(p, ob) < ob["r"] + OBST_MATCH:
+            return ob
+    return None
+
+
+def add_obstacle(n, c_o, length, width, head_o_deg, why):
+    """v10: record an obstacle (centre c_o in odom, long side `length` along head_o_deg, `width`). A known one nearby is
+    updated instead (kept at the longest reading). Returns True if it is new."""
+    a = math.radians(head_o_deg or 0.0)
+    ux, uy = math.cos(a) * length / 2, math.sin(a) * length / 2
+    new = dict(p1=(c_o[0] - ux, c_o[1] - uy), p2=(c_o[0] + ux, c_o[1] + uy), L=float(length), r=max(width, 0.02) / 2, why=why)
+    for ob in n.obstacles:
+        if _seg_dist(c_o, ob) < 0.08:
+            if length > ob["L"]:
+                ob.update(p1=new["p1"], p2=new["p2"], L=new["L"], r=max(ob["r"], new["r"]))
+            return False
+    n.obstacles.append(new)
+    gone = ""
+    for i, q in enumerate(getattr(n, "survey_lane_o", [])):   # a survey count that included it goes down by one
+        if _seg_dist(q, new) < new["r"] + 0.08:
+            n.survey_lane_o.pop(i)
+            n.goal_minus = getattr(n, "goal_minus", 0) + 1
+            gone = " | the survey had counted it as debris: one block fewer to clear"
+            break
+    al, lat = lane_coords(n, c_o[0], c_o[1]) if n.lane_o is not None else (float("nan"), float("nan"))
+    msg = "OBSTACLE (%s): %.0f x %.0f mm at %.2f m along the lane, %+.2f m across - not debris, the robot goes around it%s" % (
+        why, 1000 * length, 1000 * width, al, lat, gone)
+    mk = getattr(n, "mark", None)
+    mk("OBSTACLE", msg) if mk else print("[OBSTACLE] " + msg, flush=True)
+    return True
+
+
+def sort_obstacles(n, cubes, pose):
+    """v10: of one frame's detections (base_link; `pose` = robot odom pose at the frame), register the long ones lying
+    in the lane as obstacles and return the others that are not on a known obstacle"""
+    if getattr(n, "obstacles", None) is None:
+        return cubes
+    keep = []
+    for c in cubes:
+        o = to_odom_at(pose, c["pos"][:2])
+        bar = c["length"] >= OBST_LEN and c["width"] <= OBST_MAX_W   # r2: long AND narrow
+        if bar and n.lane_o is not None and abs(lane_coords(n, o[0], o[1])[1]) < n.lane_o[3] / 2 + 0.02:
+            add_obstacle(n, o, c["length"], c["width"], (c.get("heading_out_deg") or 0.0) + math.degrees(pose[2]),
+                         "%.0f x %.0f mm" % (1000 * c["length"], 1000 * c["width"]))
+        if max(c["length"], c["width"]) > V9_SIZE_MAX and not bar:   # r2: dropped, as v9's block_find did
+            continue
+        if on_obstacle(n, o) is None:
+            keep.append(c)
+    return keep
+
+
+def _seg_hits_box(p, q, box):
+    """v10: does the segment p -> q (lane coordinates) enter the box (a_lo, a_hi, l_lo, l_hi)? (Liang-Barsky)"""
+    (x0, y0), (x1, y1) = p, q
+    t0, t1 = 0.0, 1.0
+    for pp, qq in ((-(x1 - x0), x0 - box[0]), (x1 - x0, box[1] - x0), (-(y1 - y0), y0 - box[2]), (y1 - y0, box[3] - y0)):
+        if abs(pp) < 1e-12:
+            if qq < 0:
+                return False
+        else:
+            t = qq / pp
+            if pp < 0:
+                t0 = max(t0, t)
+            else:
+                t1 = min(t1, t)
+            if t0 > t1:
+                return False
+    return True
+
+
+def detour_goal(n, gx, gy):
+    """v10 GOING AROUND (header, v10 item 2): the point (odom) to drive toward now instead of the goal (gx, gy), and
+    (side, lateral, obstacle) if that is a detour, else None. Lane coordinates: a = along, l = across (left +).
+    Each obstacle becomes a box the robot CENTRE must stay out of: the obstacle grown by the robot's outline (park_table
+    FRONT ahead, BODY_BACK behind, HALF_W to each side) + OBST_MARGIN. Blocked = the straight centre path enters a box."""
+    obs = getattr(n, "obstacles", None)
+    if not obs or n.lane_o is None:
+        return gx, gy, None
+    ar, lr = lane_coords(n, *n.pos)
+    ag, lg = lane_coords(n, gx, gy)
+    hit = None
+    for ob in obs:
+        (a1, l1), (a2, l2) = lane_coords(n, *ob["p1"]), lane_coords(n, *ob["p2"])
+        box = (min(a1, a2) - ob["r"] - P.FRONT - OBST_MARGIN, max(a1, a2) + ob["r"] + BODY_BACK + OBST_MARGIN,
+               min(l1, l2) - ob["r"] - HALF_W - OBST_MARGIN, max(l1, l2) + ob["r"] + HALF_W + OBST_MARGIN)
+        if box[0] < ag < box[1] and box[2] < lg < box[3]:
+            continue                                          # the goal itself is beside it: nothing better than straight
+        if _seg_hits_box((ar, lr), (ag, lg), box):
+            d = 0.0 if box[0] <= ar <= box[1] else min(abs(box[0] - ar), abs(box[1] - ar))
+            if hit is None or d < hit[0]:
+                hit = (d, box, ob)
+        else:
+            ob.pop("side", None)                              # passed: the side is chosen afresh next time
+    if hit is None:
+        return gx, gy, None
+    _, box, ob = hit
+    if "side" not in ob:                                      # left (+) or right (-): inside the lane if only one fits,
+        lim = lane_limit(n)                                   # else the one that needs less sliding
+        inside = [sd for sd, v in ((1.0, box[3]), (-1.0, box[2])) if abs(v) <= lim]
+        ob["side"] = inside[0] if len(inside) == 1 else (1.0 if abs(box[3] - lr) <= abs(lr - box[2]) else -1.0)
+    side = ob["side"]
+    s_lat = box[3] + 0.01 if side > 0 else box[2] - 0.01
+    beside = lr >= box[3] - 0.005 if side > 0 else lr <= box[2] + 0.005
+    wa = (box[1] + 0.02 if ag > ar else box[0] - 0.02) if beside else ar   # slide sideways first, then drive past
+    wx, wy = lane_to_odom(n, wa, s_lat)
+    return wx, wy, (side, s_lat, ob)
+
+
+def note_detour(n, det):
+    """v10: one log line when a detour around an obstacle starts"""
+    if det is None:
+        return
+    side, s_lat, ob = det
+    if ob.get("told") != side:
+        ob["told"] = side
+        half = n.lane_o[3] / 2 if n.lane_o is not None else float("nan")
+        msg = "obstacle (%s) in the way: going around on the %s, robot centre %+.2f m from the lane centre%s" % (
+            ob["why"], "left" if side > 0 else "right", s_lat,
+            " (body %.2f m outside the line)" % (abs(s_lat) + HALF_W - half) if abs(s_lat) + HALF_W > half else " (inside the lane)")
+        mk = getattr(n, "mark", None)
+        mk("DETOUR", msg) if mk else print("[DETOUR  ] " + msg, flush=True)
+
+
+def drive_to5(n, x, y, yaw, v_max=0.25, timeout=40.0):
+    """v5: park_table.drive_to with a speed floor on the real robot. Same goal test and gains; the commanded speed is
+    min(v_max, max(V_MIN_GOTO, 1.5 x distance)) until the position is inside POS_TOL (v4: 1.5 x distance, so the last
+    centimetres were commanded slower than the motors turn). Sim: no floor (identical to drive_to)."""
+    vmin = min(V_MIN_GOTO, v_max) if REAL else 0.0
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < timeout:
+        check_help(n)                                          # v9
+        wx, wy, det = detour_goal(n, x, y)                     # v10: around an obstacle if it is in the way
+        note_detour(n, det)
+        dx, dy = x - n.pos[0], y - n.pos[1]
+        dyaw = S.wrap(yaw - n.yaw)
+        d = math.hypot(dx, dy)
+        if d < P.POS_TOL and abs(dyaw) < P.YAW_TOL:
+            n.cmd.publish(Twist())
+            return True
+        c, s = math.cos(n.yaw), math.sin(n.yaw)
+        bx, by = c * dx + s * dy, -s * dx + c * dy             # error in the robot frame
+        t = Twist()
+        if d >= P.POS_TOL:
+            if det is not None:                                # v10: toward the detour point
+                ex, ey = wx - n.pos[0], wy - n.pos[1]
+                bx, by = c * ex + s * ey, -s * ex + c * ey
+            dw = max(1e-6, math.hypot(bx, by))
+            v = min(v_max, max(vmin, 1.5 * (d if det is None else max(dw, 0.05))))
+            t.linear.x, t.linear.y = v * bx / dw, v * by / dw
+        else:                                                  # position reached, only the heading left
+            t.linear.x, t.linear.y = 1.5 * bx, 1.5 * by
+        t.angular.z = max(-P.W_MAX, min(P.W_MAX, 2.0 * dyaw))
+        n.cmd.publish(t)
+        time.sleep(0.03)
+    n.cmd.publish(Twist())
+    return False
+
+
+def drive(n, gx, gy, gyaw, max_step=None, slow=False):
+    """clamped go-to-pose, at most max_step metres of travel. Returns the distance still left to the clamped goal."""
+    gx, gy, gyaw, clamped = clamp(n, gx, gy, gyaw)
+    dx, dy = gx - n.pos[0], gy - n.pos[1]
+    dist = math.hypot(dx, dy)
+    if max_step is not None and dist > max_step:
+        k = max_step / dist
+        sx, sy = n.pos[0] + dx * k, n.pos[1] + dy * k
+    else:
+        sx, sy = gx, gy
+    drive_to5(n, sx, sy, gyaw, v_max=V_MAX * (0.6 if slow else 1.0), timeout=40)   # v5: speed floor on the real robot
+    return math.hypot(gx - n.pos[0], gy - n.pos[1]), clamped
+
+
+def match_gate(cubes, color, pred_R, gate):
+    """v4: the detection of this colour (on the floor) nearest the predicted position, within gate"""
+    best = None
+    for c in cubes:
+        d = math.hypot(c["pos"][0] - pred_R[0], c["pos"][1] - pred_R[1])
+        if c["color"] == color and c["pos"][2] < 0.0 and d < gate and (best is None or d < best[0]):
+            best = (d, c)
+    return best[1] if best else None
+
+
+def match(cubes, color, pred_R):
+    """the detection of this colour nearest the predicted position (base_link xy), within TRACK_GATE"""
+    best = None
+    for c in cubes:
+        d = math.hypot(c["pos"][0] - pred_R[0], c["pos"][1] - pred_R[1])
+        if c["color"] == color and d < TRACK_GATE and (best is None or d < best[0]):
+            best = (d, c)
+    return best[1] if best else None
+
+
+def side_line_now(n, sgn):
+    """the lane line on side sgn (+1 left, -1 right) as (point, direction) in odom, from the remembered lane"""
+    cx, cy, cyaw, w = n.lane_o
+    c, s = math.cos(cyaw), math.sin(cyaw)
+    return (cx - s * sgn * w / 2, cy + c * sgn * w / 2), (c, s)
+
+
+def drop_spot(n, sgn, others_o):
+    """drop spot in odom: just outside the side line, beside the turntable at the robot's position along the lane,
+    moved along the lane until it is CLEAR_R from every cube already seen out there"""
+    cx, cy, cyaw, w = n.lane_o
+    c, s = math.cos(cyaw), math.sin(cyaw)
+    turn_o = P.to_odom(n, (TURN_X, 0.0))
+    g_o = getattr(n, "gather_o", None)                    # v7 r2: the gather spot (odom, set by the survey), else beside the robot
+    a0, _ = lane_coords(n, *(g_o if g_o is not None else turn_o))
+    lat = sgn * (w / 2 + DROP_OUT)
+    for k in (0, 1, -1, 2, -2, 3, -3):
+        a = a0 + k * CLEAR_R
+        x, y = cx + c * a - s * lat, cy + s * a + c * lat
+        if all(math.hypot(x - ox, y - oy) >= CLEAR_R for ox, oy in others_o):
+            return (x, y), k != 0
+    return (cx + c * a0 - s * lat, cy + s * a0 + c * lat), False
+
+
+def to_odom_at(pose, p):
+    x, y, yaw = pose
+    c, s = math.cos(yaw), math.sin(yaw)
+    return np.array([x + c * p[0] - s * p[1], y + s * p[0] + c * p[1]])
+
+
+def vel_toward(n, gx, gy, gyaw, vmax=None):
+    """one velocity command toward a CLAMPED goal pose (body stays in the lane). Returns the remaining distance."""
+    check_help(n)                                      # v9
+    vmax = V_TRACK if vmax is None else vmax           # read at call time (--speed scales it)
+    gx, gy, gyaw, _ = clamp(n, gx, gy, gyaw)
+    dx, dy = gx - n.pos[0], gy - n.pos[1]
+    c, s = math.cos(n.yaw), math.sin(n.yaw)
+    bx, by = c * dx + s * dy, -s * dx + c * dy
+    err = math.hypot(bx, by)
+    wx, wy, det = detour_goal(n, gx, gy)               # v10: around an obstacle if it is in the way
+    note_detour(n, det)
+    if det is not None:
+        ex, ey = wx - n.pos[0], wy - n.pos[1]
+        bx, by = c * ex + s * ey, -s * ex + c * ey
+    dw = math.hypot(bx, by)
+    v = max(V_MIN_TRACK, min(vmax, K_POS * (err if det is None else max(dw, 0.05)))) if err > SETTLE_TOL else 0.0
+    t = Twist()
+    if dw > 1e-6:
+        t.linear.x, t.linear.y = v * bx / dw, v * by / dw
+    t.angular.z = max(-WZ_MAX, min(WZ_MAX, K_HEAD * S.wrap(gyaw - n.yaw)))
+    n.cmd.publish(t)
+    return err
+
+
+JOINT5_AXIS = np.array([-0.000183, 0.0, -1.0])   # URDF joint5 axis (link5 frame); the jaws close along guide_rod_link y
+
+
+def jaw_state(n):
+    """(closing-direction yaw in base_link [deg], sign of the wrist axis' z) from TF; None if TF is missing"""
+    try:
+        g = n.tfb.lookup_transform("base_link", "guide_rod_link", Time())
+        l5 = n.tfb.lookup_transform("base_link", "link5", Time())
+    except Exception:  # noqa: BLE001
+        return None
+    Rg = quat_to_T(g.transform.translation, g.transform.rotation)[:3, :3]
+    R5 = quat_to_T(l5.transform.translation, l5.transform.rotation)[:3, :3]
+    yax = Rg[:, 1]
+    return math.degrees(math.atan2(yax[1], yax[0])), (1.0 if (R5 @ JOINT5_AXIS)[2] > 0 else -1.0)
+
+
+def wrist_for_faces(n, cube_yaw_R, long_=False):
+    """servo-5 pulse that turns the jaws so they close on two opposite FACES of the cube (not its corners).
+    cube_yaw_R: a side direction of the cube in base_link (deg, any of the 4). Returns (pulse, turn_deg) or None."""
+    js = jaw_state(n)
+    if js is None or "joint5" not in n.js or cube_yaw_R is None:
+        return None
+    alpha, sgn = js
+    if long_:                                            # v7: a LONG block is gripped across its narrow side, so the
+        d = (cube_yaw_R + 90.0 - alpha) % 180.0          # jaws close at right angles to the long side (same every 180)
+        if d > 90.0:
+            d -= 180.0                                   # smallest turn, -90..+90 deg
+    else:
+        d = (cube_yaw_R - alpha) % 90.0                  # a cube looks the same every 90 deg
+        if d > 45.0:
+            d -= 90.0                                    # smallest turn, -45..+45 deg
+    turn = sgn * math.radians(d) * (WRIST_REAL_SIGN if REAL else 1.0)   # v5: mirrored on the real robot (WRIST_REAL_SIGN)
+    q5 = n.js["joint5"] + turn                          # axis up: +q turns the jaws counter-clockwise (seen from above)
+    n.wrist_dbg = "cube side %.0f deg, jaws close along %.0f deg (base_link, TF), wrist axis sign %+d, real-robot mirror %+d, joint5 %.2f -> %.2f rad" % (
+        cube_yaw_R % 90.0, alpha, int(sgn), int(WRIST_REAL_SIGN if REAL else 1), n.js["joint5"], q5)   # v5: for the log
+    return max(0.0, min(1000.0, 500 + q5 / S.RAD_PER_PULSE)), d
+
+
+def pick_goal(n, cube_o):
+    """odom goal pose that puts the cube at the grasp spot (clamped to the lane later), parallel to the lane"""
+    yaw = n.lane_o[2] if n.lane_o else n.yaw
+    c, s = math.cos(yaw), math.sin(yaw)
+    return cube_o[0] - c * GRASP_X, cube_o[1] - s * GRASP_X, yaw
+
+
+def _fake(pose):
+    return type("Pose", (), {"pos": pose[:2], "yaw": pose[2]})()
+
+
+def sim_gap(n):
+    """v7 r3 (sim): (gap between the jaws now, gap the close command asks for) in m from Isaac Sim's joint_states
+    and the sim bridge's pulse map (pulse 150 = open ... 600 = closed, q -1.638 rad); None without jaw readings."""
+    j = getattr(n, "jaw", None)
+    if not j or "left_jaw_joint" not in j or "right_jaw_joint" not in j:
+        return None
+    f = max(0.0, min(1.0, (PK.GRIP_CLOSE - 150.0) / 450.0))
+    return (JAW_OPEN_GAP - abs(j["left_jaw_joint"]) - abs(j["right_jaw_joint"]), JAW_OPEN_GAP - 2 * 0.0115995 * 1.638 * f)
+
+
+def holding(n):
+    """v5 r3 HOLDING CHECK (real robot only): (True | False | None, real pulse, temperature). True = the gripper servo
+    stopped GRIP_HOLD_MIN or more below its close command (something between the jaws); False = it reached the command
+    (jaws empty); None = no reading (sim, or the read failed): the caller carries on as before.
+    Reads position + temperature only (never voltage / torque)."""
+    rd = getattr(n, "reader", None)
+    if rd is None:
+        g = sim_gap(n)                                        # v7 r3 (sim): the jaw positions instead of a servo reading
+        if g is None:
+            return None, None, None
+        has = bool(g[0] - g[1] >= SIM_HOLD_MIN)
+        n.sim_grip_note = "sim jaws stopped %.1f mm apart (the close command asks for %.1f mm): %s" % (
+            1000 * g[0], 1000 * g[1], "holding something %.0f mm wide" % (1000 * g[0]) if has else "NOTHING in the jaws")
+        return has, None, None
+    try:
+        gp, gt = rd.read(10, tries=2)
+    except Exception:  # noqa: BLE001
+        gp, gt = None, None
+    if gp is None:
+        return None, None, gt
+    cmd = getattr(n, "grip_hold", None) or PK.GRIP_CLOSE      # v7: the contact close holds at its own command
+    return bool(cmd - gp >= GRIP_HOLD_MIN), gp, gt
+
+
+def close_to_contact(n, picker):
+    """v7, real robot (v10 r3: fast pre-close + press check, header r3): pre-close to CONTACT_PRE, then CONTACT_STEP
+    steps until the gripper servo's reading falls CONTACT_LAG behind the command (contact), then hold CONTACT_SQUEEZE
+    past that reading and raise the hold by PRESS_STEP until the servo stays PRESS_LAG below it (pressing); never past
+    CONTACT_LIMIT. Position + temperature are read, never voltage / torque. Returns (True | False | None, real pulse,
+    temperature, hold command): False = no contact, or no press, up to CONTACT_LIMIT; None = no servo reading."""
+
+    def read():
+        try:
+            return n.reader.read(10, tries=2)
+        except Exception:  # noqa: BLE001
+            return None, None
+
+    def settled():                                            # v10 r5: the servo's position once it has stopped moving
+        gp0, gt0 = read()
+        for _ in range(SETTLE_TRIES):
+            if gp0 is None:
+                return None, gt0
+            time.sleep(SETTLE_GAP)
+            gp1, gt0 = read()
+            if gp1 is None or abs(gp1 - gp0) <= SETTLE_TOL:
+                return gp1, gt0
+            gp0 = gp1
+        return gp0, gt0
+    n.grip_hold, n.grip_note, n.grip_contact = None, "", None
+    cmd = min(CONTACT_PRE, CONTACT_LIMIT)
+    picker.send(None, cmd, CONTACT_PRE_DT)                    # fast: nothing that fits touches before this
+    gp, gt = read()
+    if gp is None:
+        return None, None, gt, None
+    contact = None
+    if cmd - gp >= CONTACT_LAG:                               # (something as wide as the opening? only if it stays)
+        gp, gt = settled()
+        if gp is None:
+            return None, None, gt, None
+        contact = gp if cmd - gp >= CONTACT_LAG else None
+    while contact is None and cmd < CONTACT_LIMIT:
+        cmd = min(CONTACT_LIMIT, cmd + CONTACT_STEP)
+        picker.send(None, cmd, CONTACT_DT)
+        gp, gt = read()
+        if gp is None:
+            return None, None, gt, None
+        if cmd - gp >= CONTACT_LAG:                           # v10 r5: a lag counts only if it stays once settled
+            gp, gt = settled()
+            if gp is None:
+                return None, None, gt, None
+            if cmd - gp >= CONTACT_LAG:
+                contact = gp
+    if contact is None:
+        return False, gp, gt, cmd
+    n.grip_contact = contact                                  # v10 r4: for the width check
+    hold, tries = min(CONTACT_LIMIT, contact + CONTACT_SQUEEZE), 0
+    while True:                                               # PRESS CHECK (v10 r5: on a settled reading)
+        picker.send(None, hold, CONTACT_DT)
+        gp, gt = settled()
+        if gp is None or hold - gp >= PRESS_LAG:
+            break
+        if hold >= CONTACT_LIMIT:
+            n.grip_note = "touched at %d but no press up to %d" % (contact, CONTACT_LIMIT)
+            return False, gp, gt, hold
+        hold, tries = min(CONTACT_LIMIT, hold + PRESS_STEP), tries + 1
+    n.grip_hold = hold
+    n.grip_note = "touched at %d, pressing: hold %d, servo at %s (%s below)%s" % (
+        contact, hold, gp, "?" if gp is None else int(hold - gp), "" if not tries else ", hold raised %d time(s)" % tries)
+    return True, gp, gt, hold
+
+
+def wrist_step(attempt, wide, widths):
+    """v10 r7: what to do after grip
+    `attempt` touched `wide` mm (None = no reading); widths = earlier touches. 'keep' = hold this grip,
+    'turn' = wrist 90 deg and grip again, 'back' = wrist back to the first way and grip again. The jaws measure the
+    width, not the camera (its sizes read small on the real robot, 2026-12-05)."""
+    if wide is None or attempt >= 3:
+        return "keep"
+    if attempt == 1:
+        return "turn" if wide > WIDE_MM else "keep"
+    first = widths[0]
+    if first is None or wide <= first + SAME_MM:
+        return "keep"                                         # narrower, or about the same (round / square): keep
+    return "back"
+
+
+def track_pick(n, picker, color, cube_o, cz, mark):
+    """v2: base drives to the pick spot at CONTROL_HZ while the vision thread re-measures the cube and the arm keeps
+    the camera on it; PRE_START from the spot the arm goes to pre-grasp; grasp, wrist turned to the faces, close,
+    lift without waiting. Returns (ok, cz)."""
+    V, dt = n.vision, 1.0 / CONTROL_HZ
+    t0, t_aim, seen_stamp, phase, seen_n, cube_yaw_o = time.monotonic(), -1e9, None, "track", 0, None
+    t_seen, closing = -1e9, False                             # v7 r5: frame time of the last sighting; driving on past FINAL_DIST
+    cube_long = False                                         # v7: long block (from the last still look)
+    aim_end = -1.0                                            # v4: frames before this time (node clock) are not used
+    V.start_new()
+    try:
+        while time.monotonic() - t0 < TRACK_MAX_S:
+            L = V.latest
+            if L is not None and L[0] != seen_stamp:
+                seen_stamp, pose_f, res = L
+                c = match(res[1], color, P.to_robot(_fake(pose_f), cube_o))
+                if c is not None and seen_stamp < aim_end:        # v4: camera was moving: don't trust this frame
+                    rec(n, "approach_moving", pose=pose_f, color=color, cube_R=c["pos"][:2], cz=c["pos"][2],
+                        cube_o=cube_o, note="arm moving: frame ignored")
+                    c = None
+                elif c is not None:
+                    cube_o, cz, seen_n = to_odom_at(pose_f, c["pos"][:2]), c["pos"][2], seen_n + 1
+                    t_seen = seen_stamp
+                    if c.get("heading_out_deg") is not None:
+                        cube_yaw_o = c["heading_out_deg"] + math.degrees(pose_f[2])
+                rec(n, "approach", pose=pose_f, color=color, cube_R=c["pos"][:2] if c is not None else None,
+                    cz=cz, cube_o=cube_o, note="seen" if c is not None else "NOT seen (kept the last estimate)")
+            gx, gy, gyaw = pick_goal(n, cube_o)
+            err = vel_toward(n, gx, gy, gyaw)
+            cube_R = P.to_robot(n, cube_o)
+            if phase == "track":
+                if n.now() - t_aim > TRACK_AIM_EVERY:         # v7 r5: node clock, as aim_end (was wall time: see r5)
+                    t_aim = n.now()
+                    Pp = G.gaze_pose([cube_R[0], cube_R[1], cz], n.pulses())
+                    if Pp is not None:
+                        n.send_nb(Pp, None, AIM_DUR)
+                        aim_end = n.now() + AIM_DUR + ARM_SETTLE
+                live = n.now() - t_seen <= TRACK_FRESH        # v7 r5: the camera saw the block while driving, just now
+                if closing and (err <= SETTLE_TOL or not live):
+                    mark("APPROACH", "%s cube: %s" % (color, (
+                        "base at the pick spot on the camera's running estimate (seen %d times while driving): one still look "
+                        "before the grab" % seen_n) if live else (
+                        "sight lost %.3f m from the pick spot (seen %d times while driving): live looks" % (err, seen_n))))
+                    break
+                if err < FINAL_DIST and not closing:
+                    if not live:                              # v4: stop trusting the moving estimate
+                        mark("APPROACH", "%s cube %.3f m from the pick spot (seen %d times while driving): live looks" % (
+                            color, err, seen_n))
+                        break
+                    closing = True                            # v7 r5: in sight -> no stop here
+                    mark("APPROACH", "%s cube %.3f m from the pick spot and in sight (seen %d times while driving, last %.1f s "
+                         "ago): driving on without stopping" % (color, err, seen_n, n.now() - t_seen))
+            time.sleep(dt)
+        V.stop_new()
+        n.stop()
+        backups, left, best_dir = 0, float("inf"), None      # v10 r4: best_dir = (length, live look no.)
+        for k in range(FINAL_LOOKS):                          # v4 LIVE GRAB: still -> aim -> fresh look -> correct
+            ob = on_obstacle(n, cube_o)                       # v10
+            if ob is not None:
+                mark("APPROACH", "%s cube is an OBSTACLE (%s): not picked, back to LOOK" % (color, ob["why"]))
+                return None, cz
+            cube_R = P.to_robot(n, cube_o)
+            aimed = n.aim((cube_R[0], cube_R[1], cz))         # blocks until the arm is there
+            r2 = n.look() if aimed else None                  # stop + settle + a frame taken NOW
+            seen = match_gate(r2[1], color, cube_R, LIVE_GATE) if r2 else None
+            how = "aimed look"
+            if seen is None:                                  # v4 RE-FIND: wide view from the boot pose
+                n.boot_pose()
+                r3 = n.look()
+                seen = match_gate(r3[1], color, cube_R, WIDE_GATE) if r3 else None
+                how = "wide look (boot pose)"
+            if seen is None:
+                if backups < MAX_BACKUPS and cube_R[0] < NEAR_X:   # v4 BACKWARD: probably too close to see
+                    backups += 1
+                    yaw = n.lane_o[2] if n.lane_o else n.yaw
+                    bx, by = n.pos[0] - BACKUP_STEP * math.cos(yaw), n.pos[1] - BACKUP_STEP * math.sin(yaw)
+                    mark("APPROACH", "live look %d: %s cube not in view (estimate %.3f m ahead): backing up %.2f m "
+                         "(%d/%d)" % (k + 1, color, cube_R[0], BACKUP_STEP, backups, MAX_BACKUPS))
+                    rec(n, "live_backup", raw=getattr(n, "_last_look_raw", None), pose=(n.pos[0], n.pos[1], n.yaw),
+                        color=color, cube_R=cube_R, cz=cz, cube_o=cube_o, note="not seen")
+                    drive(n, bx, by, yaw, slow=True)
+                    continue
+                mark("APPROACH", "live look %d: %s cube not found (aimed + wide look, estimate %.3f, %+.3f): back to "
+                     "LOOK" % (k + 1, color, cube_R[0], cube_R[1]))
+                rec(n, "live_lost", raw=getattr(n, "_last_look_raw", None), pose=(n.pos[0], n.pos[1], n.yaw),
+                    color=color, cube_R=cube_R, cz=cz, cube_o=cube_o, note="not found")
+                return None, cz
+            cube_o, cz = P.to_odom(n, seen["pos"][:2]), seen["pos"][2]
+            if seen.get("heading_out_deg") is not None and (best_dir is None or (seen.get("length") or 0.0) > best_dir[0]):
+                best_dir = ((seen.get("length") or 0.0), k + 1)   # v10 r4: the LONGEST view decides (least cut off)
+                cube_yaw_o = seen["heading_out_deg"] + math.degrees(n.yaw)
+                cube_long = bool(seen.get("heading_ok"))      # v7
+                n.held = (seen.get("length"), seen.get("width"), bool(seen.get("heading_ok")))   # v8: for its place in the pile
+            gx, gy, gyaw = pick_goal(n, cube_o)
+            left, clamped = gap(n, gx, gy, gyaw)
+            cube_R = P.to_robot(n, cube_o)
+            mark("APPROACH", "live look %d (%s): %s cube at (%.3f, %+.3f), base %.3f m from the pick spot%s" % (
+                k + 1, how, color, cube_R[0], cube_R[1], left, " (lane edge: the arm reaches sideways)" if clamped else ""))
+            rec(n, "live", raw=getattr(n, "_last_look_raw", None), pose=(n.pos[0], n.pos[1], n.yaw), color=color,
+                cube_R=cube_R, cz=cz, cube_o=cube_o, err=left, note=how)
+            if left < GRASP_TOL:
+                break
+            drive(n, gx, gy, gyaw, max_step=APPROACH_STEP, slow=True)
+        if left > 1.5 * GRASP_TOL:                            # v4: never settled at the grasp spot -> look again (v5: 1.5 x the wider tolerance = 3 cm; v4 2 x 1.2 cm)
+            mark("APPROACH", "%s cube: base still %.3f m from the pick spot after %d looks: back to LOOK" % (
+                color, left, FINAL_LOOKS))
+            return None, cz
+        cube_R = P.to_robot(n, cube_o)
+        mark("PICK", "%s cube at (%.3f, %+.3f) base_link, z %.3f" % (color, cube_R[0], cube_R[1], cz))
+        ax = [cube_R[0] - G.AX, cube_R[1], cz + G.ZOFF]
+        grasp = [ax[0], ax[1], max(ax[2] - PK.GRASP_BELOW, -BASE_UP + G.ZOFF + GRASP_TIP_MIN)]   # v10 r5: floor clearance
+        n.grasp_tip_z = grasp[2] - G.ZOFF                  # v10 r5: fingertip height (base_link) the block was gripped at
+        if grasp[2] > ax[2] - PK.GRASP_BELOW + 1e-4:
+            mark("PICK", "fingertips raised %.0f mm to stay %.0f mm above the floor" % (
+                1000 * (grasp[2] - (ax[2] - PK.GRASP_BELOW)), 1000 * GRASP_TIP_MIN))
+        p_pre, p_grasp = picker.ik([grasp[0], grasp[1], grasp[2] + PK.PRE_UP]), picker.ik(grasp)
+        if p_pre is None or p_grasp is None:
+            mark("PICK", "no IK solution for the pick at (%.3f, %+.3f): back to LOOK" % (cube_R[0], cube_R[1]))
+            return None, cz                                   # v4: look again instead of ABORT
+        picker.send(p_pre, PK.GRIP_OPEN, PK.T_PRE)           # v4: from the camera-aim pose to pre-grasp
+        w = wrist_for_faces(n, None if cube_yaw_o is None else cube_yaw_o - math.degrees(n.yaw), cube_long)
+        if w is not None:
+            p_pre, p_grasp = list(p_pre), list(p_grasp)
+            p_pre[4] = p_grasp[4] = w[0]
+            picker.send(p_pre, None, 0.25 + abs(w[1]) / 180.0)
+            mark("PICK", "wrist turned %+.0f deg to grip %s (servo 5 -> %.0f) | direction from live look %s (longest view, %.0f mm) | %s" % (
+                w[1], "ACROSS the narrow side (long block)" if cube_long else "the faces", w[0],
+                best_dir[1] if best_dir else "-", 1000 * best_dir[0] if best_dir else 0, getattr(n, "wrist_dbg", "")))
+        else:
+            mark("PICK", "wrist not turned (no cube heading or no TF)")
+        widths, q5_first = [], p_grasp[4]                     # v10 r7: jaw width at each grip, the first wrist pulse
+        for attempt in (1, 2, 3):                             # v10 r4 (3): a 2nd try with the wrist turned 90 deg (r7: a 3rd = back)
+            picker.send(p_grasp, None, PK.T_DOWN)
+            real = read_arm(n)                                    # v4: does the arm reach the commanded grasp pose?
+            if real is not None:
+                mark("PICK", "grasp pose commanded %s | real %s | real - commanded %s" % (
+                    [int(round(v)) for v in p_grasp[:5]], [None if v is None else int(v) for v in real],
+                    [None if v is None else int(v - c_) for v, c_ in zip(real, p_grasp[:5])]))
+            if real is not None and None not in real[1:4] and (                                        # v10 r4 (1);
+                    real[1] - p_grasp[1] >= BLOCK_D2 or p_grasp[3] - real[3] >= BLOCK_D4):   # r6: held UP only, not sag
+                picker.send(p_pre, None, 0.4)                 # lift at once, nothing closed
+                mark("PICK", "arm BLOCKED on the way down (servo 2 off by %+d, servo 4 by %+d; limits +%d / -%d): it stands "
+                     "on something - lifted without closing, back to LOOK" % (
+                         int(real[1] - p_grasp[1]), int(real[3] - p_grasp[3]), BLOCK_D2, BLOCK_D4))
+                return None, cz
+            if getattr(n, "rec", None) is not None:
+                f = n.frame(newer_than=n.now(), timeout=1.5, stop_first=False)
+                if f is not None:
+                    try:
+                        tr = n.tfb.lookup_transform("base_footprint", f[1].header.frame_id, Time())
+                        Tg, _ = to_optical(quat_to_T(tr.transform.translation, tr.transform.rotation))
+                    except Exception:  # noqa: BLE001
+                        Tg = None
+                    cube_R = P.to_robot(n, cube_o)
+                    rec(n, "grab", raw=(f[2], f[0], f[1], Tg, None), pose=(n.pos[0], n.pos[1], n.yaw), color=color,
+                        cube_R=cube_R, cz=cz, cube_o=cube_o,
+                        note="arm at grasp pose; commanded %s real %s" % ([int(round(v)) for v in p_grasp[:5]], real))
+            n.holding, n.held_cz = True, cz                       # v9: from here on the jaws may hold a block (help_response)
+            n.grip_hold, n.grip_contact = None, None
+            if getattr(n, "reader", None) is not None:            # v7 (real robot): close until the jaws touch the block
+                has, gp, gt, hold = close_to_contact(n, picker)
+                mark("PICK", "contact close: %s | real %s | hold command %s | temperature %s C" % (
+                    ("jaws on the block (%s)" % n.grip_note) if has else (
+                        "NO contact up to %d: nothing in the jaws%s" % (CONTACT_LIMIT, " (%s)" % n.grip_note if n.grip_note else "")) if has is False
+                    else "no servo reading, fixed close %d instead" % PK.GRIP_CLOSE, gp, None if hold is None else int(hold), gt))
+                if has is None:
+                    picker.send(None, PK.GRIP_CLOSE, PK.T_CLOSE)
+                    has, gp, gt = holding(n)
+                else:
+                    gp = None                                     # (the v5b line below reports the fixed close only)
+            else:
+                picker.send(None, PK.GRIP_CLOSE, PK.T_CLOSE)
+                has, gp, gt = holding(n)                          # v5 r3 HOLDING CHECK after the close
+                if gp is None and has is not None:                # v7 r3 (sim)
+                    mark("PICK", n.sim_grip_note)
+            if gp is not None:
+                mark("PICK", "gripper commanded %d | real %s | real - commanded %d | temperature %s C -> %s" % (
+                    PK.GRIP_CLOSE, gp, int(gp - PK.GRIP_CLOSE), gt,
+                    "holding" if has else "NOTHING in the jaws (closed to within %d of the command)" % GRIP_HOLD_MIN))
+            wide = None                                       # v10 r4 (3): width at the touch (r7: every grip, not only
+            if has and getattr(n, "grip_contact", None) is not None:   # blocks the camera called long)
+                wide = 30.0 + (CONTACT_REF - n.grip_contact) / CONTACT_PER_MM
+            step = wrist_step(attempt, wide, widths)
+            widths.append(wide)
+            if step == "keep":
+                if attempt > 1:
+                    mark("PICK", "jaws touched %s mm apart over the tries: kept this grip (%.0f mm)" % (
+                        " / ".join("%.0f" % x for x in widths if x is not None), wide))
+                break
+            if step == "back":
+                q5 = q5_first
+                mark("PICK", "turned grip touched %.0f mm, wider than the first (%.0f mm): open, lift, wrist back (servo 5 %d -> %d), "
+                     "grip the first way" % (wide, widths[0], p_grasp[4], q5))
+            else:
+                q5 = p_grasp[4] + (375 if p_grasp[4] < 500 else -375)   # 90 deg = 375 pulses (0.24 deg per pulse)
+                mark("PICK", "jaws touched %.0f mm apart (no narrow side is wider than %.0f mm): gripping along the LONG side - "
+                     "open, lift, wrist 90 deg round (servo 5 %d -> %d), again" % (wide, WIDE_MM, p_grasp[4], q5))
+            picker.send(None, PK.GRIP_OPEN, 0.4)
+            n.holding = False
+            picker.send(p_pre, None, 0.4)
+            p_pre, p_grasp = list(p_pre), list(p_grasp)
+            p_pre[4] = p_grasp[4] = q5
+            picker.send(p_pre, None, 0.8)
+        if has is False:
+            mark("PICK", "%s cube not gripped: jaws open, back to LOOK" % color)
+            picker.send(None, PK.GRIP_OPEN, PK.T_CLOSE)
+            n.holding = False
+            return None, cz
+        n.send_nb(p_pre, None, PK.T_LIFT)                     # lift straight up (v7 r4: carry_place waits for it before anything else moves)
+        return True, cz
+    finally:
+        V.stop_new()
+        n.stop()
+
+
+def pile_front(n, cubes, pose_f, sgn, a_ref):
+    """v8: of the blocks seen in ONE camera frame (robot pose pose_f), those in the pile zone (outside the drop-side lane
+    line, PILE_BACK behind to PILE_AHEAD ahead of the remembered drop spot a_ref) -> (position along the lane of the
+    pile's FRONT edge = the end the robot comes from, number of blocks), or (None, 0). The front edge of a block is its
+    centre + half its seen extent along the lane (length, width and direction from block_find)."""
+    w = n.lane_o[3]
+    front, k = None, 0
+    for c in cubes:
+        o = to_odom_at(pose_f, c["pos"][:2])
+        a, lat = lane_coords(n, o[0], o[1])
+        if not (w / 2 + PILE_ZONE[0] < sgn * lat < w / 2 + PILE_ZONE[1] and a_ref - PILE_BACK < a < a_ref + PILE_AHEAD):
+            continue
+        th = math.radians(c.get("heading_out_deg") or 0.0) + pose_f[2] - n.lane_o[2]
+        e = a + 0.5 * (c["length"] * abs(math.cos(th)) + c["width"] * abs(math.sin(th)))
+        front, k = (e if front is None else max(front, e)), k + 1
+    return front, k
+
+
+def carry_place(n, picker, color, cz, placed_o, mark):
+    """v8: lift (track_pick) -> arm home -> camera turned to the drop location (wheels still) -> drive while the camera
+    stays on it (v9 r3: small slow re-aims) and looks for the pile -> the drop spot is PILE_GAP in front of the pile's seen front edge -> stop with
+    the turntable beside it -> arm above the spot -> down -> open. Without a sighting: the remembered spot (see the
+    header, v8 items 2-3). The big arm moves (home, the first aim, the put-down) are made with the
+    wheels stopped (v7 r4); the re-aims while driving are small and slow (v9 r3).
+    Returns (ok, drop_o, drop_R)."""
+    V, dt = n.vision, 1.0 / CONTROL_HZ
+    pos_r = lane_coords(n, *n.pos)[1]
+    sgn = DROP_SIDE if DROP_SIDE else (1.0 if pos_r >= 0 else -1.0)   # v7: always the same side (v5b: the nearer line)
+    side = "left" if sgn > 0 else "right"
+    gyaw, w = n.lane_o[2], n.lane_o[3]
+    held = getattr(n, "held", None) or (None, None, False)
+    cam_w = (held[1] if held[2] else held[0]) or 0.04         # the camera's width before the grab (gripped width / longer side)
+    g = sim_gap(n) if getattr(n, "reader", None) is None else None
+    jaw_w = g[0] if g is not None and g[0] - g[1] >= SIM_HOLD_MIN else None   # v9 (sim): the gap the jaws stopped at
+    held_half = 0.5 * (jaw_w if jaw_w is not None else cam_w)     # the held block's extent ALONG the row once it is down
+    mem_o, g_o = getattr(n, "pile_front_o", None), getattr(n, "gather_o", None)
+    if mem_o is not None:
+        a_mem, why = lane_coords(n, *mem_o)[0] + PILE_GAP + held_half, "in front of the pile as remembered"
+    elif g_o is not None:
+        a_mem, why = lane_coords(n, *g_o)[0], "the gather spot (first block)"
+    else:
+        a_mem, why = lane_coords(n, *P.to_odom(n, (TURN_X, 0.0)))[0], "beside the robot (no gather spot)"
+    drop_a, line_lat, fronts = a_mem, None, []                # along the lane; seen line (lane lateral); pile fronts seen, one per frame
+
+    def spot():                                               # drop spot (odom) + base goal: turntable beside the spot, body in the lane
+        lat = (sgn * w / 2 if line_lat is None else line_lat) + sgn * DROP_OUT
+        return lane_to_odom(n, drop_a, lat), lane_to_odom(n, drop_a - TURN_X, sgn * lane_limit(n))
+
+    def behind(pose):                                         # how far BEHIND the turntable the remembered pile front is, seen from pose
+        return TURN_X - P.to_robot(_fake(pose), front_ref_o)[0]
+    drop_o, (gx, gy) = spot()
+    front_ref_o = lane_to_odom(n, a_mem - PILE_GAP - held_half, sgn * (w / 2 + DROP_OUT))
+    d0 = drop_a - TURN_X - lane_coords(n, *n.pos)[0]
+    mark("PLACE", "carrying the %s cube to the pile outside the %s line: %s, %.2f m %s (robot %+.3f m off centre) | the held "
+         "block will take %.0f mm of the row (%s)" % (color, side, why, abs(d0), "back" if d0 < 0 else "ahead", pos_r, 2000 * held_half,
+                                                      "jaw gap; the camera said %.0f mm" % (1000 * cam_w) if jaw_w is not None else "camera"))
+    n.wait(PK.T_LIFT + 0.1)                                   # v7 r4: the lift track_pick started, wheels still
+    picker.send(BOOT, None, max(1.2, max(abs(a - b) for a, b in zip(BOOT, n.pulses())) / CARRY_SPEED))   # arm HOME
+
+    def aim_pose(pose):                                       # v9 r3: (arm pulses that point the camera at the drop location from
+        d = P.to_robot(_fake(pose), drop_o)                   # robot pose `pose`, its bearing from the turntable in deg)
+        return (G.gaze_pose([d[0] - PILE_LOOK_BACK, d[1] - sgn * PILE_LOOK_IN, cz], n.pulses()),
+                math.degrees(math.atan2(sgn * d[1], d[0] - G.AX)))
+    look, bear = aim_pose((n.pos[0], n.pos[1], n.yaw))
+    j1_lim = math.degrees((G.P_LIM[0][1] - 500) * G.RAD_PER_PULSE)
+    if look is not None:                                      # v8: camera to the pile, wheels still
+        picker.send(look, None, max(0.8, max(abs(a - b) for a, b in zip(look, n.pulses())) / CARRY_SPEED))
+    has, gp, gt = holding(n)
+    mark("PLACE", "arm home, then %s; wheels not moved yet%s" % (
+        "NO camera pose for the drop location (the arm stays home)" if look is None else
+        "the camera turned to the drop location (%.0f deg to the %s)" % (bear, side) if bear <= j1_lim else
+        "the camera turned as far back as the turntable goes (%.0f deg; the drop location is at %.0f deg) and follows it as the "
+        "base gets closer" % (j1_lim, bear),
+        ": " + n.sim_grip_note if gp is None and has is not None else ""))
+    b0 = behind((n.pos[0], n.pos[1], n.yaw))
+    t0, seen_stamp, line_note, lost, xy0 = time.monotonic(), None, "", False, (n.pos[0], n.pos[1])
+    looked, n_frames = False, 0
+    min_err, passed, quiet = float("inf"), False, False       # v10 r9: closest so far, went past the spot, camera paused
+    aim_end, t_aim, n_aims = n.now(), n.now(), 0              # v9 r3: frames before aim_end (node clock) show a moving camera
+    V.start_new()
+    try:
+        while time.monotonic() - t0 < TRACK_MAX_S:
+            err = vel_toward(n, gx, gy, gyaw)                 # v7 r4: the arm stays where it is for the whole drive
+            if err < CARRY_QUIET and not quiet:               # v10 r9: the last cm: the wheel loop gets the Pi to itself
+                V.stop_new()
+                quiet = True
+            min_err = min(min_err, err)
+            if min_err < PASS_NEAR and err > min_err + PASS_GROW:   # v10 r9: it went PAST the spot (real 2026-12-05 09:33:
+                passed = True                                 # hunted across the left line for 15 s): stop and put down here
+                break
+            if not lost and getattr(n, "reader", None) is None:   # (sim) where in the drive does the block leave the jaws?
+                g = sim_gap(n)
+                if g is not None and g[0] - g[1] < SIM_HOLD_MIN:
+                    lost = True
+                    mark("PLACE", "sim: the block LEFT the jaws %.3f m into the drive (jaws now %.1f mm apart)" % (
+                        math.hypot(n.pos[0] - xy0[0], n.pos[1] - xy0[1]), 1000 * g[0]))
+            new, L = None, V.latest
+            if L is not None and L[0] != seen_stamp:
+                seen_stamp = L[0]
+                new = (L[1], L[2], L[0])
+            if look is not None and n.now() >= aim_end and n.now() - t_aim > CARRY_AIM_EVERY:   # v9 r3: keep the camera on the drop location
+                t_aim = n.now()
+                want = aim_pose((n.pos[0], n.pos[1], n.yaw))[0]
+                far = 0.0 if want is None else max(abs(x - y) for x, y in zip(want[:4], n.pulses()[:4]))
+                if far >= CARRY_AIM_MIN:
+                    dur = max(AIM_DUR, far / CARRY_SPEED)
+                    n.send_nb(want, None, dur)
+                    aim_end, n_aims = n.now() + dur + ARM_SETTLE, n_aims + 1
+            b_now = behind((n.pos[0], n.pos[1], n.yaw))
+            if mem_o is not None and look is not None and not fronts and not looked and PILE_VIEW[0] <= b_now <= PILE_LOOK_AT:
+                looked = True                                 # v8: no frame showed the pile so far -> one still look from here
+                V.stop_new()
+                n.stop()
+                n.wait(max(0.0, aim_end - n.now()))           # v9 r3: a re-aim under way ends first
+                r2 = n.look()                                 # stop + settle + a frame taken NOW
+                if not quiet:                                 # v10 r9
+                    V.start_new()
+                new = ((n.pos[0], n.pos[1], n.yaw), r2, n.now()) if r2 else None
+                mark("PLACE", "pile not seen while driving (%d frame(s) in range): stopped %.2f m before the drop position for "
+                     "a still look%s" % (n_frames, err, "" if r2 else " - NO frame"))
+            if new is not None and new[2] >= aim_end:         # v9 r3: not while the camera was being re-aimed
+                pose_f, res = new[0], new[1]
+                d_f = P.to_robot(_fake(pose_f), drop_o)       # the lane line beside the drop spot, as seen in this frame
+                pt, dr = side_line_now(n, sgn)
+                la, lb = P.to_robot(_fake(pose_f), pt), P.to_robot(_fake(pose_f), (pt[0] + 0.3 * dr[0], pt[1] + 0.3 * dr[1]))
+                pred_y = la[1] + (d_f[0] - la[0]) * (lb[1] - la[1]) / max(1e-6, lb[0] - la[0])
+                best = None
+                for ln in lane_lines_all(res[0]):
+                    y = y_at(ln, d_f[0])
+                    if abs(y - pred_y) < LINE_GATE and (best is None or abs(y - pred_y) < abs(best - pred_y)):
+                        best = y
+                if best is not None:
+                    line_lat = lane_coords(n, *to_odom_at(pose_f, (d_f[0], best)))[1]
+                    line_note = " | %s line seen at %+.3f m" % (side, best)
+                if look is not None and PILE_VIEW[0] <= behind(pose_f) <= PILE_VIEW[1]:   # v8: the pile, if this frame shows it
+                    n_frames += 1
+                    f, k = pile_front(n, res[1], pose_f, sgn, a_mem)
+                    if f is not None:
+                        fronts.append(f)
+                        est = sorted(fronts)[-2] if len(fronts) >= 3 else max(fronts)   # the largest but one: a single odd frame does not decide
+                        if len(fronts) == 1:
+                            mark("PLACE", "pile in sight %.2f m before the drop position: %d block(s), front edge %+.0f mm from "
+                                 "where it was remembered" % (err, k, 1000 * (f - (a_mem - PILE_GAP - held_half))))
+                        drop_a = est + PILE_GAP + held_half
+                drop_o, (gx, gy) = spot()
+            if err < PLACE_TOL:
+                break
+            time.sleep(dt)
+        V.stop_new()
+        n.stop()
+        if passed:                                            # v10 r9
+            line_note += " | the base went past its spot: stopped %.0f mm from it (closest %.0f mm)" % (1000 * err, 1000 * min_err)
+        mark("PLACE", "at the pile. Drop spot %s%s" % (
+            "from the CAMERA: pile front seen in %d frame(s)%s, drop spot %+.0f mm along the lane from the remembered one" % (
+                len(fronts), " (still look)" if looked else " while driving", 1000 * (drop_a - a_mem)) if fronts else
+            "from MEMORY (%s)" % ("first block: no pile yet" if mem_o is None else "no camera pose for the pile" if look is None
+                                  else "the carry started too close to see the pile's front" if b0 < PILE_VIEW[0]
+                                  else "the pile was NOT seen by the camera, %d frame(s) in range" % n_frames),
+            " | camera re-aimed %d time(s) on the way" % n_aims + line_note))
+        has, gp, gt = holding(n)                              # v5 r3 HOLDING CHECK before the place
+        if gp is None and has is not None:                    # v7 r3 (sim): log only, as on the real robot
+            mark("PLACE", "before the put-down: " + n.sim_grip_note)
+        if gp is not None:                                    # v5 r4: LOG ONLY. r3 (2026-11-22) aborted here 3 times with the cube
+            # still in the jaws: with a cube the gripper read 13-31 below the command right after closing but only 2-5 below
+            # a few seconds later (the cube settles between the jaws), so this reading cannot tell a light hold from empty
+            # jaws - and the abort opened the gripper on the way home, dropping the cube in the lane.
+            hc = getattr(n, "grip_hold", None) or PK.GRIP_CLOSE   # v10 r3: the real hold command
+            mark("PLACE", "gripper real %s (command %d, %d below: %s) at the lane edge (log only)" % (
+                gp, hc, int(hc - gp), "still pressing" if hc - gp >= PRESS_LAG else "NOT pressing"))
+        if LINE_CHECK:
+            # v5 r3 LINE CHECK (it just swerves and drops): the camera never saw the line while carrying (a frame takes
+            # 3-4 s on the Pi), so the drop spot was the remembered lane. Now: robot still at the lane edge, camera aimed at
+            # the drop spot, ONE fresh frame; the cube goes DROP_OUT beyond the line SEEN in it (as the --steps mode does).
+            d_R = P.to_robot(n, drop_o)
+            r2 = n.look() if n.aim((d_R[0], d_R[1], cz)) else None
+            if r2:
+                d_R = P.to_robot(n, drop_o)
+                pt, dr = side_line_now(n, sgn)
+                la, lb = P.to_robot(n, pt), P.to_robot(n, (pt[0] + 0.3 * dr[0], pt[1] + 0.3 * dr[1]))
+                pred_y = la[1] + (d_R[0] - la[0]) * (lb[1] - la[1]) / max(1e-6, lb[0] - la[0])
+                best = None
+                for ln in lane_lines_all(r2[0]):
+                    y = y_at(ln, d_R[0])
+                    if abs(y - pred_y) < LINE_GATE and (best is None or abs(y - pred_y) < abs(best - pred_y)):
+                        best = y
+                if best is not None:
+                    drop_o = P.to_odom(n, (d_R[0], best + sgn * DROP_OUT))
+                    line_note = " | %s line SEEN at %+.3f m in a still look (remembered %+.3f)" % (side, best, pred_y)
+                else:
+                    line_note = " | %s line NOT seen in the still look (expected at %+.3f m): drop spot from the remembered lane" % (side, pred_y)
+            else:
+                line_note = " | no still look (camera could not be aimed at the drop spot, or no frame): drop spot from the remembered lane"
+            mark("PLACE", "line check%s" % line_note)
+            rec(n, "place_look", raw=getattr(n, "_last_look_raw", None) if r2 else None, pose=(n.pos[0], n.pos[1], n.yaw),
+                color=color, cube_R=P.to_robot(n, drop_o), cz=cz, cube_o=drop_o, note=line_note.strip(" |"))
+        drop_R = P.to_robot(n, drop_o)
+        for out in (DROP_OUT, 0.035, 0.030):                 # straight down from where the arm already is
+            R2 = np.array([drop_R[0], drop_R[1] - sgn * (DROP_OUT - out)])
+            tz = getattr(n, "grasp_tip_z", None)              # v10 r5: RELEASE_DROP above the height it was gripped at
+            tip = [R2[0] - G.AX, R2[1], (tz + G.ZOFF + RELEASE_DROP) if tz is not None else
+                   cz + G.ZOFF - PK.GRASP_BELOW + PK.RELEASE_ABOVE]
+            p_put = picker.ik(tip, PK.PITCH, PK.PITCH_RANGE)
+            if p_put is not None:
+                n.help_busy = True                            # v9: a HELP call does not interrupt the put-down (released below)
+                p_put = list(p_put[:4]) + [500]               # v8: wrist straight -> the jaws close ALONG the lane (header, v8 item 4)
+                p_pre2 = picker.ik([tip[0], tip[1], tip[2] + PK.PRE_UP], PK.PITCH, PK.PITCH_RANGE)
+                if p_pre2 is not None:                        # v7 r4: base stopped; from the carry pose to above the spot first
+                    p_pre2 = list(p_pre2[:4]) + [500]
+                    picker.send(p_pre2, None, max(0.8, max(abs(a - b) for a, b in zip(p_pre2, n.pulses())) / CARRY_SPEED))
+                picker.send(p_put, None, max(T_PUT, max(abs(a - b) for a, b in zip(p_put, n.pulses())) / CARRY_SPEED))
+                picker.send(None, PK.GRIP_OPEN, T_RELEASE)
+                n.holding = False
+                p_up = picker.ik([tip[0], tip[1], tip[2] + LIFT_CLEAR], PK.PITCH, PK.PITCH_RANGE) or \
+                    picker.ik([tip[0], tip[1], tip[2] + PK.PRE_UP], PK.PITCH, PK.PITCH_RANGE)
+                if p_up is not None:                          # straight up, clear of the cube, THEN home (caller)
+                    picker.send(list(p_up[:4]) + [500], None, T_CLEAR)
+                else:
+                    mark("PLACE", "no IK for the vertical lift - going home from the cube (check for a bump)")
+                mark("PLACE", "put down at (%.3f, %+.3f), %.3f m beyond the line, jaws lifted clear%s" % (
+                    R2[0], R2[1], out, line_note))
+                n.help_busy = False                           # v9
+                a_put, lat_put = lane_coords(n, *P.to_odom(n, R2))
+                n.pile_front_o = lane_to_odom(n, a_put + held_half, lat_put)   # v8: remembered front edge of the pile (odom)
+                return True, P.to_odom(n, R2), R2
+            mark("PLACE", "no IK at %.3f m beyond the line: trying closer" % out)
+        return False, drop_o, drop_R
+    finally:
+        V.stop_new()
+        n.stop()
+
+
+def cruise(n, mark, start):
+    """v2 CRUISE (v4: cube distance from the CURRENT pose, see VERSION v4): wheels commanded at CONTROL_HZ from the
+    newest processed frame (vision thread); heads for the nearest in-lane cube, slows near it (never below V_SLOW); returns ('cube'|'target'|'lost'|'travel'|'timeout', note)."""
+    V, dt = n.vision, 1.0 / CONTROL_HZ
+    last_ok, seen_stamp, last_note, t0, cmd = time.monotonic(), None, 0.0, time.monotonic(), Twist()
+    mem_start = tuple(n.pos)                                  # where the robot last had a fresh lane frame
+    tgt = None                                                # v4: (colour, odom xy, z) of the cube being driven to
+    age = float("nan")                                        # v4: vision age (s) of the newest frame
+    frame_xy = tuple(n.pos)                                   # v5: where the newest processed frame was taken (start: the still LOOK just before)
+    V.start_new()
+    try:
+        while time.monotonic() - t0 < CRUISE_MAX_S:
+            check_help(n)                                     # v9
+            if np.linalg.norm(np.array(n.pos) - start) > MAX_TRAVEL:
+                return "travel", "travelled more than %.1f m" % MAX_TRAVEL
+            L = V.latest
+            if L is not None and L[0] != seen_stamp:
+                seen_stamp, pose_f, (lane, cubes, T_out) = L
+                age = n.now() - seen_stamp
+                frame_xy = (pose_f[0], pose_f[1])              # v5
+                if lane.get("lane_ok") and lane.get("lane_width") is not None:
+                    last_ok = time.monotonic()
+                    n.remember_lane(lane, pose_f)             # v5b: with the pose at the frame's time (v5: the pose now)
+                    target, _ = pick_cube(lane, cubes, T_out)
+                    off, head = lane["lane_offset"], math.radians(lane["lane_heading_deg"])
+                    lim, tx = lane_limit(n), lane.get("target_x")
+                    if target is not None:                    # v4: into odometry with the pose AT the frame's time
+                        tgt = (target["color"], to_odom_at(pose_f, target["pos"][:2]), target["pos"][2])
+                    else:
+                        tgt = None
+                    if tx is not None and tx < PARK_SEE and target is None:
+                        return "target", "purple line %.2f m ahead" % tx
+                    if tgt is not None:                       # lateral aim from the cube's position NOW
+                        cy = P.to_robot(n, tgt[1])[1]
+                        desired = max(-lim, min(lim, cy - off))
+                    else:
+                        desired = 0.0
+                    ey = desired + off
+                    cmd = Twist()
+                    cmd.linear.x = V_CRUISE
+                    cmd.linear.y = max(-VY_MAX, min(VY_MAX, K_LAT * ey))
+                    cmd.angular.z = max(-WZ_MAX, min(WZ_MAX, K_HEAD * head))
+            cx_now = P.to_robot(n, tgt[1])[0] if tgt is not None else None   # v4: cube distance from the pose NOW
+            if cx_now is not None and cx_now <= HANDOFF_X + 0.03:
+                n.cube_handoff = tgt
+                rec(n, "handoff", pose=pose_f, color=tgt[0], cube_R=P.to_robot(n, tgt[1]), cz=tgt[2], cube_o=tgt[1],
+                    note="cube %.3f m now, vision age %.2f s" % (cx_now, age))
+                return "cube", "%s cube at %.2f m now (vision age %.2f s)" % (tgt[0], cx_now, age)
+            if time.monotonic() - last_note > 2.0 and seen_stamp is not None:
+                last_note = time.monotonic()
+                blind_now = math.hypot(n.pos[0] - frame_xy[0], n.pos[1] - frame_xy[1])
+                mark("CRUISE", "vx %.2f vy %+.2f wz %+.2f | vision age %.2f s | %.2f m since the newest frame%s | %s" % (
+                    cmd.linear.x, cmd.linear.y, cmd.angular.z, age, blind_now,
+                    " (WAITING for the camera)" if blind_now > BLIND_MAX else "",
+                    ("%s cube at %.2f m now" % (tgt[0], cx_now)) if tgt is not None else "no cube in the lane"))
+            if seen_stamp is None or time.monotonic() - last_ok > 0.5:    # no fresh lane: the remembered one
+                if n.lane_o is None or np.linalg.norm(np.array(n.pos) - np.array(mem_start)) > LANE_MEMORY:
+                    if time.monotonic() - last_ok > LOST_S:
+                        return "lost", "no good lane frame for %.1f s and %.2f m on memory" % (LOST_S, LANE_MEMORY)
+                    cmd = Twist()                                # stop, wait for the camera
+                else:
+                    lat = lane_coords(n, *n.pos)[1]
+                    cmd = Twist()
+                    cmd.linear.x = V_MEMORY
+                    cmd.linear.y = max(-VY_MAX, min(VY_MAX, K_LAT * (-lat)))
+                    cmd.angular.z = max(-WZ_MAX, min(WZ_MAX, K_HEAD * S.wrap(n.lane_o[2] - n.yaw)))
+            else:
+                mem_start = tuple(n.pos)
+            if cx_now is not None and cmd.linear.x > 0:       # v4: slow down from the distance NOW (any mode)
+                cmd.linear.x = min(cmd.linear.x, max(V_SLOW, V_CRUISE * (cx_now - HANDOFF_X) / SLOW_DIST))
+            if getattr(n, "obstacles", None) and n.lane_o is not None and cmd.linear.x > 0:   # v10: obstacle ahead?
+                ar_ = lane_coords(n, *n.pos)[0]
+                wx, wy, det = detour_goal(n, *lane_to_odom(n, ar_ + 0.6, 0.0))
+                if det is not None:
+                    note_detour(n, det)
+                    c_, s_ = math.cos(n.yaw), math.sin(n.yaw)
+                    ex, ey = wx - n.pos[0], wy - n.pos[1]
+                    bx, by = c_ * ex + s_ * ey, -s_ * ex + c_ * ey
+                    dw = max(1e-6, math.hypot(bx, by))
+                    cmd = Twist()
+                    cmd.linear.x, cmd.linear.y = V_TRACK * bx / dw, V_TRACK * by / dw
+                    cmd.angular.z = max(-WZ_MAX, min(WZ_MAX, K_HEAD * S.wrap(n.lane_o[2] - n.yaw)))
+            if math.hypot(n.pos[0] - frame_xy[0], n.pos[1] - frame_xy[1]) > BLIND_MAX:
+                n.cmd.publish(Twist())                        # v5 BLIND GUARD: too far past the newest frame: wait for the camera
+            else:
+                n.cmd.publish(cmd)                            # keep the wheels fed at CONTROL_HZ
+            time.sleep(dt)
+        return "timeout", "cruise longer than %.0f s" % CRUISE_MAX_S
+    finally:
+        V.stop_new()
+        n.stop()
+
+
+def cam_pose(n, d):
+    """v10 r8: (T base_footprint <- camera optical frame at the frame's time, T base_link <- base_footprint) or None"""
+    try:
+        try:
+            tr = n.tfb.lookup_transform("base_footprint", d.header.frame_id, Time.from_msg(d.header.stamp))
+        except Exception:  # noqa: BLE001
+            tr = n.tfb.lookup_transform("base_footprint", d.header.frame_id, Time())
+        to = n.tfb.lookup_transform("base_link", "base_footprint", Time())
+    except Exception:  # noqa: BLE001
+        return None
+    T, _ = to_optical(quat_to_T(tr.transform.translation, tr.transform.rotation))
+    return T, quat_to_T(to.transform.translation, to.transform.rotation)
+
+
+def see_cow(n, r, d, src, max_range=None):
+    """v10 r8: cow_find.find_cow on one full-size still frame (depth: 4.5-15 cm
+    tall, 4-22 cm long; colour: white). Remembers it in odometry (n.cow_o, n.cow_t) and logs it when new or moved
+    COW_MOVED. Returns the cow (base_link 'pos') or None."""
+    tp = cam_pose(n, d)
+    if tp is None:
+        return None
+    try:
+        cow, _ = find_cow(img_to_np(r), img_to_np(d), np.array(n.cinfo.k, float).reshape(3, 3), tp[0], d.encoding,
+                          T_out_base=tp[1], **({} if max_range is None else {"max_range": max_range}))
+    except Exception as e:  # noqa: BLE001
+        print("cow finder:", e)
+        return None
+    if cow is None:
+        return None
+    stamp = d.header.stamp.sec + d.header.stamp.nanosec * 1e-9
+    o = to_odom_at(n.pose_at(stamp), cow["pos"][:2])
+    old = getattr(n, "cow_o", None)
+    n.cow_o, n.cow_t = (float(o[0]), float(o[1])), stamp
+    if old is None or math.hypot(o[0] - old[0], o[1] - old[1]) > COW_MOVED:
+        getattr(n, "mark", lambda s_, t_: print(s_, t_))("COW", "%s the cow in the %s: odom (%.2f, %+.2f), %.2f m from base_link "
+            "at %+.0f deg | top %.0f mm, %.0f x %.0f mm, white %.2f" % (
+                "found" if old is None else "moved:", src, o[0], o[1], math.hypot(cow["pos"][0], cow["pos"][1]),
+                math.degrees(math.atan2(cow["pos"][1], cow["pos"][0])), 1000 * cow["height"], 1000 * cow["length"],
+                1000 * cow["width"], cow["white"]))
+    return cow
+
+
+def not_cow(n, cubes, pose):
+    """v10 r8: the detections (base_link; pose = robot odom pose at the frame) that are not the remembered cow"""
+    c = getattr(n, "cow_o", None)
+    if c is None:
+        return cubes
+    return [b for b in cubes if math.hypot(*(to_odom_at(pose, b["pos"][:2]) - np.array(c))) >= COW_CLEAR]
+
+
+def cow_sweep(n, picker, mark):
+    """v10 r8: HELP and the cow never seen: survey pose, turntable stepped through COW_SWEEP, a still look at each,
+    until the cow is seen. Returns its odom (x, y) or None."""
+    for j1 in COW_SWEEP:
+        j1 = min(max(j1, G.P_LIM[0][0]), G.P_LIM[0][1])
+        picker.send([j1] + SURVEY[1:], None, 1.5)
+        f = n.frame()
+        if f is not None and see_cow(n, f[0], f[1], "HELP sweep (turntable %d)" % j1, SURVEY_RANGE) is not None:
+            return n.cow_o
+    mark("HELP", "sweep done (%d looks): the cow was not seen" % len(COW_SWEEP))
+    return None
+
+
+def survey(n, mark):
+    """v7: boot-pose look (the lane), then one still look from the SURVEY pose -> every block, sorted by where it
+    lies relative to the remembered lane; arm back to the boot pose. The count is an estimate (far blocks rest on
+    few depth points). Returns {"lane": n, "right": n, "left": n, "blocks": [(where, along, across), ...]} or None."""
+    r = n.look()
+    if r is None or n.lane_o is None:
+        mark("SURVEY", "no lane with both lines from the boot pose: no count")
+        return None
+    PK.Picker(n).send(SURVEY, None, 1.5)
+    f = n.frame()
+    out = None
+    if f is not None:
+        try:
+            d = f[1]
+            try:
+                tr = n.tfb.lookup_transform("base_footprint", d.header.frame_id, Time.from_msg(d.header.stamp))
+            except Exception:  # noqa: BLE001
+                tr = n.tfb.lookup_transform("base_footprint", d.header.frame_id, Time())
+            to = n.tfb.lookup_transform("base_link", "base_footprint", Time())
+            T, _ = to_optical(quat_to_T(tr.transform.translation, tr.transform.rotation))
+            T_out = quat_to_T(to.transform.translation, to.transform.rotation)
+            blocks, _ = find_blocks(img_to_np(d), np.array(n.cinfo.k, float).reshape(3, 3), T, d.encoding,
+                                    T_out_base=T_out, out_frame="base_link", max_range=SURVEY_RANGE)
+            cow = see_cow(n, f[0], d, "survey look", SURVEY_RANGE)   # v10 r8: the cow is not debris
+            if cow is not None:
+                blocks = [b for b in blocks if math.hypot(b["pos"][0] - cow["pos"][0], b["pos"][1] - cow["pos"][1]) >= COW_CLEAR]
+            else:
+                mark("SURVEY", "the cow is not in the survey look")
+            half = n.lane_o[3] / 2
+            out = {"lane": 0, "right": 0, "left": 0, "obstacle": 0, "blocks": []}
+            n.survey_lane_o = []                                # v10
+            for b in blocks:
+                o = P.to_odom(n, b["pos"][:2])
+                along, lat = lane_coords(n, o[0], o[1])
+                where = "lane" if abs(lat) < half else ("left" if lat > 0 else "right")
+                bar = b["length"] >= OBST_LEN and b["width"] <= OBST_MAX_W   # v10 r2: long AND narrow
+                if max(b["length"], b["width"]) > V9_SIZE_MAX and not bar:
+                    continue                                    # r2: dropped, as v9's block_find did
+                if where == "lane" and bar:                     # v10
+                    add_obstacle(n, o, b["length"], b["width"], (b.get("heading_out_deg") or 0.0) + math.degrees(n.yaw),
+                                 "%.0f x %.0f mm" % (1000 * b["length"], 1000 * b["width"]))
+                    where = "obstacle"
+                elif where == "lane":
+                    n.survey_lane_o.append((float(o[0]), float(o[1])))
+                out[where] += 1
+                out["blocks"].append((where, float(along), float(lat)))
+            in_lane_a = [b[1] for b in out["blocks"] if b[0] == "lane"]
+            n.gather_o = lane_to_odom(n, min(in_lane_a) - GATHER_BACK, 0.0) if in_lane_a else None   # v7 r2 (odom: the
+            # lane's reference point moves with every look, a point in odom does not)
+        except Exception as e:  # noqa: BLE001
+            mark("SURVEY", "survey look failed: %s: %s" % (type(e).__name__, e))
+    else:
+        mark("SURVEY", "no camera frame from the survey pose: no count")
+    n.boot_pose()
+    if out is not None:
+        mark("SURVEY", "%d block(s) seen: %d in the lane, %d to its right, %d to its left, %d obstacle(s) | where (along, across the lane, m): %s" % (
+            len(out["blocks"]), out["lane"], out["right"], out["left"], out["obstacle"],
+            ", ".join("%s (%.2f, %+.2f)" % b for b in out["blocks"]) or "-"))
+        if getattr(n, "gather_o", None) is not None:
+            mark("SURVEY", "gather spot: outside the %s line, %.2f m before the first block in the lane (odom %.2f, %+.2f)" % (
+                "left" if DROP_SIDE >= 0 else "right", GATHER_BACK, n.gather_o[0], n.gather_o[1]))
+    return out
+
+
+class HelpCalled(Exception):
+    """v9: raised by check_help() where the mission is waiting or driving when a HELP call has arrived"""
+
+
+def check_help(n):
+    """v9: called from every wait (Mission.wait) and every wheel-control loop. A HELP call that is not being handled
+    yet ends whatever is running by raising HelpCalled - except during a put-down (help_busy), which finishes first."""
+    ev = getattr(n, "help_evt", None)
+    if ev is not None and ev.is_set() and not getattr(n, "help_busy", False):
+        raise HelpCalled()
+
+
+def help_listener(n):
+    """v9 (thread): the HELP call from the keyboard: a line that starts with 'help' (any case) + Enter"""
+    for line in sys.stdin:
+        if line.strip().lower().startswith("help"):
+            n.help_t = time.monotonic()
+            n.help_evt.set()
+            print("[HELP    ] call received from the keyboard", flush=True)
+            return
+
+
+def voice_listener(n, model_dir):
+    """v9 r4 (thread, --voice): records the voice box's USB microphone and sets the HELP call the first time Vosk hears
+    "help" (header, v9 item 2c). pyaudio / numpy / vosk are imported here, so runs without --voice never need them."""
+    try:
+        import json as _json
+        import numpy as _np
+        import pyaudio
+        from vosk import KaldiRecognizer, Model, SetLogLevel
+        SetLogLevel(-1)
+        rec = KaldiRecognizer(Model(model_dir), 16000, '["help", "[unk]"]')
+        p = pyaudio.PyAudio()
+        dev = [i for i in range(p.get_device_count()) if p.get_device_info_by_index(i)["maxInputChannels"] > 0
+               and "USB PnP" in p.get_device_info_by_index(i)["name"]]
+        if not dev:
+            print("[HELP    ] --voice: no 'USB PnP' microphone found - keyboard only", flush=True)
+            return
+        st = p.open(format=pyaudio.paInt16, channels=2, rate=48000, input=True, input_device_index=dev[0],
+                    frames_per_buffer=4800)
+    except Exception as e:  # noqa: BLE001
+        print("[HELP    ] --voice could not start (%s) - keyboard only" % e, flush=True)
+        return
+    print("[HELP    ] voice: listening for \"help\" (microphone %d)" % dev[0], flush=True)
+    while not n.help_evt.is_set():
+        a = _np.frombuffer(st.read(4800, exception_on_overflow=False), _np.int16).reshape(-1, 2).mean(1)
+        x = a[: len(a) // 3 * 3].reshape(-1, 3).mean(1).astype(_np.int16)   # 48 kHz stereo -> 16 kHz mono
+        if rec.AcceptWaveform(x.tobytes()) and "help" in _json.loads(rec.Result()).get("text", "").split():
+            n.help_t = time.monotonic()
+            n.help_evt.set()
+            print("[HELP    ] call received by voice", flush=True)
+    st.close()
+    p.terminate()
+
+
+def rescue_target_odom(a):
+    """v9: (rescue target (x, y) in odometry, where it came from) or (None, why not). Odometry counts from the start pose,
+    so the arena file's target is turned by the start pose stored in the same file (as block_find_once.py does)."""
+    if a.target is not None:
+        return (float(a.target[0]), float(a.target[1])), "--target"
+    if a.real:
+        return None, "real robot: give --target X Y (odometry, m from the start pose)"
+    if not os.path.exists(a.truth):
+        return None, "no arena file at %s" % a.truth
+    t = json.load(open(a.truth))
+    sx, sy, syaw = t["robot_start_world"]
+    c, s = math.cos(math.radians(syaw)), math.sin(math.radians(syaw))
+    dx, dy = t["rescue_target_world"][0] - sx, t["rescue_target_world"][1] - sy
+    return (c * dx + s * dy, -s * dx + c * dy), "the rescue marker of %s" % os.path.basename(a.truth)
+
+
+def body_gap(x, y):
+    """v9 r2: how far the point (base_link x, y) lies OUTSIDE the robot's outline, m (0 = above the robot)"""
+    return math.hypot(max(x - P.FRONT, -BODY_BACK - x, 0.0), max(abs(y) - HALF_W, 0.0))
+
+
+def held_point(Pp):
+    """v9 r2: (centre of a block in the jaws, base_link xyz; fingertip height above the floor) for arm pulses Pp (gaze.py model)"""
+    F5 = G._frames(Pp)[4]
+    tip = G._toR(F5[:3, 3] + G.L_TOOL * F5[:3, 2])
+    return tip - PK.GRASP_BELOW * F5[:3, 2], float(tip[2]) + BASE_UP
+
+
+def drop_plan(n, held_r):
+    """v9 r2. held_r = half the held block's longest side.
+    Returns (pose, seconds, gap, drop point): pose None = the block is already held_r + DROP_MARGIN outside the robot's
+    outline, open the jaws here. Else the arm pose (pulses 1-5) with the SMALLEST largest-servo change (= the shortest
+    move, all servos move together) at which it is: servos 1-4 each -r / 0 / +r from now, r growing in steps of 20;
+    among the poses of the first r that works, the one farthest from the outline. A pose is skipped if it leaves the
+    joint limits, ends with the fingertips under 0.08 m, or on the way there (3 points) the block is over the body
+    with the fingertips lower than BODY_TIP_MIN (or than they are now, if that is lower). None if no pose works."""
+    cur = n.pulses()
+    need = held_r + DROP_MARGIN
+    c0, h0 = held_point(cur)
+    g0 = body_gap(c0[0], c0[1])
+    if g0 >= need:
+        return None, 0.0, g0, c0
+    h_min = min(BODY_TIP_MIN, h0) - 0.005
+    for r in range(20, 501, 20):
+        best = None
+        for d in itertools.product((-r, 0, r), repeat=4):
+            if not any(d):
+                continue
+            Pp = [cur[i] + d[i] for i in range(4)] + [cur[4]]
+            if any(not (lo <= Pp[i] <= hi) for i, (lo, hi) in enumerate(G.P_LIM[:4])):
+                continue
+            c, h = held_point(Pp)
+            g = body_gap(c[0], c[1])
+            if g < need or h < 0.08 or (best is not None and g <= best[0]):
+                continue
+            for k in (0.25, 0.5, 0.75):
+                ck, hk = held_point([cur[i] + k * (Pp[i] - cur[i]) for i in range(5)])
+                if body_gap(ck[0], ck[1]) < need and hk < h_min:
+                    break
+            else:
+                best = (g, Pp, c)
+        if best is not None:
+            return best[1], max(0.2, r / HELP_SPEED), best[0], best[2]
+    return None
+
+
+def help_response(n, picker, mark, target_o):
+    """v9 STAGE B (header, v9 item 2): stop -> a held block is dropped clear of the robot (r2, drop_plan) -> arm home ->
+    camera toward the rescue target (arm only) -> one still look. The base does not move in here."""
+    n.help_busy = True                                        # the response itself is not interrupted
+    n.stop()
+    n.vision.stop_new()
+    n.send_nb(n.pulses(), None, 0.2)                          # the arm stops where it is
+    mark("HELP", "HELP call %.1f s ago: wheels stopped, arm stopped where it was%s" % (
+        time.monotonic() - getattr(n, "help_t", time.monotonic()), " | the jaws may hold a block" if getattr(n, "holding", False) else ""))
+
+    def slow(Pp, least):                                      # arm moves with a block in the jaws: CARRY_SPEED at most
+        return max(least, max(abs(x - y) for x, y in zip(Pp[:4], n.pulses()[:4])) / CARRY_SPEED)
+    still = False                                             # a block is still in the jaws at the end
+    held = getattr(n, "held", None) or (None, None, False)
+    plan = drop_plan(n, 0.5 * max([v for v in held[:2] if v] or [0.06])) if getattr(n, "holding", False) else None
+    if not getattr(n, "holding", False):
+        n.wait(0.3)                                           # (the arm stop above)
+    elif plan is not None:                                    # v9 r2: just drop it, clear of the robot's body
+        pose, dur, gap, c = plan
+        if pose is None:
+            picker.send(n.pulses(), GRIP_OPEN, T_RELEASE)     # the arm holds its pose, the jaws open
+            mark("HELP", "block dropped where the jaws were: (%.2f, %+.2f) from base_link, %.0f mm outside the robot's outline" % (
+                c[0], c[1], 1000 * gap))
+        else:
+            far = max(abs(x - y) for x, y in zip(pose[:4], n.pulses()[:4]))
+            picker.send(pose, None, dur)
+            picker.send(None, GRIP_OPEN, T_RELEASE)
+            mark("HELP", "the robot's body was under the block: shortest arm move clear of it (largest servo change %.0f pulses, "
+                 "%.2f s), then dropped at (%.2f, %+.2f) from base_link, %.0f mm outside the robot's outline" % (
+                     far, dur, c[0], c[1], 1000 * gap))
+        n.holding = False
+        n.wait(HELP_FALL)
+    else:                                                     # no pose clear of the body found: the careful put-down in front (r1)
+        cz = getattr(n, "held_cz", None)
+        cz = G.CUBE_Z if cz is None else cz
+        put = [GRASP_X - G.AX, 0.0, cz + G.ZOFF - PK.GRASP_BELOW + PK.RELEASE_ABOVE]
+        picker.send(BOOT, None, slow(BOOT, 1.2))          # home first: the proven way out of every carry pose
+        p_pre, p_put = picker.ik([put[0], put[1], put[2] + PK.PRE_UP]), picker.ik(put)
+        if p_pre is None or p_put is None:
+            still = True
+            mark("HELP", "no IK to put the block down in front of the robot: it stays in the jaws")
+        else:
+            picker.send(p_pre, None, slow(p_pre, 0.8))
+            picker.send(p_put, None, slow(p_put, T_PUT))
+            picker.send(None, GRIP_OPEN, T_RELEASE)
+            n.holding = False
+            picker.send(p_pre, None, T_CLEAR + 0.2)       # straight up, clear of the block
+            mark("HELP", "held block put down %.3f m straight in front of the robot (odom %.2f, %+.2f), jaws lifted clear" % (
+                GRASP_X, *P.to_odom(n, (GRASP_X, 0.0))))
+    picker.send(BOOT, None if still else GRIP_OPEN, slow(BOOT, 1.2) if still else 1.2)
+    src = "--target / arena file"
+    if getattr(n, "cow_o", None) is not None:                 # v10 r8: the cow, where the camera last saw it
+        target_o, src = n.cow_o, "the cow, last seen by the camera"
+    elif target_o is None:                                    # v10 r8: never seen: look around for it
+        mark("HELP", "the cow has not been seen yet: sweeping the camera round in still looks")
+        target_o, src = cow_sweep(n, picker, mark), "the cow, found by the sweep"
+    if target_o is None:
+        mark("HELP", "arm home. No rescue target location (cow not seen, no --target): nothing to look at")
+        return
+    t_R = P.to_robot(n, target_o)
+    bearing, dist = math.degrees(math.atan2(t_R[1], t_R[0] - G.AX)), math.hypot(t_R[0], t_R[1])
+    lim = math.degrees((G.P_LIM[0][1] - 500) * G.RAD_PER_PULSE)
+    if not n.aim((t_R[0], t_R[1], HELP_AIM_Z)):               # no gaze pose: the look pose, turned toward the target
+        j1 = min(max(500 + math.radians(bearing) / G.RAD_PER_PULSE, G.P_LIM[0][0]), G.P_LIM[0][1])
+        picker.send([j1] + list(G.LOOK[1:]), None, 1.5)
+    t_cow = getattr(n, "cow_t", None)
+    r = n.look()
+    mark("HELP", "camera turned toward the rescue target (%s): bearing %+.0f deg, %.2f m away (odom %.2f, %+.2f)%s | still look: %s"
+         " | cow in this look: %s | the base has not moved. Driving there is stage C (not built yet)" % (
+             src, bearing, dist, target_o[0], target_o[1],
+             "" if abs(bearing) <= lim else " - beyond the turntable's reach (%.0f deg): the camera points as far as it goes" % lim,
+             "no frame" if not r else "%d block(s) in view" % len(r[1]), "yes" if getattr(n, "cow_t", None) != t_cow else "NO"))
+
+
+def handle_cube(n, picker, color, cube_o, cz, placed_o, mark):
+    """approach + pick + carry + place, base and arm together. Arm back to the boot pose while the mission goes on."""
+    mark("APPROACH", "%s cube: driving to it while the arm tracks it" % color)
+    ok, cz = track_pick(n, picker, color, cube_o, cz, mark)
+    if ok is None:                                            # v4: cube lost / not reachable -> back to LOOK
+        n.stop()
+        n.boot_pose()
+        return "lost"
+    if not ok:
+        mark("ABORT", "no IK solution for the pick"); return False
+    ok, drop_o, drop_R = carry_place(n, picker, color, cz, placed_o, mark)
+    if ok is None:                                            # v5 r3: the cube fell out on the way -> back to LOOK
+        n.stop()
+        n.boot_pose()
+        return "lost"
+    if not ok:
+        mark("ABORT", "no IK solution for the place - cube still held"); return False
+    placed_o.append((float(drop_o[0]), float(drop_o[1])))
+    mark("PLACE", "placed at (%.3f, %+.3f)" % (drop_R[0], drop_R[1]))
+    if LOOK_AFTER_PLACE:
+        n.boot_pose()                                         # v4: wait until the arm (camera) is home and still
+    else:
+        n.send_nb(BOOT, GRIP_OPEN, 1.0)                       # arm home WHILE the next look / cruise starts
+    return True
+
+
+def main():
+    global GRIP_OPEN, CONTACT_SQUEEZE                        # (r7: --squeeze)
+    ap = argparse.ArgumentParser(description="EC545 clear-the-lane mission (sim first)")
+    ap.add_argument("--steps", action="store_true", help="old step-and-look FOLLOW instead of continuous CRUISE")
+    ap.add_argument("--dry", action="store_true", help="one LOOK and the decision; nothing moves")
+    ap.add_argument("--real", action="store_true", help="real robot (wall clock). Wheels move: test on a stand first")
+    ap.add_argument("--speed", type=float, default=1.0, help="scale every base speed (0.3-1.0), e.g. 0.5 for a first real run")
+    ap.add_argument("--no-rec", action="store_true", help="v4: don't save snapshots (rec_v10_<time>/)")
+    ap.add_argument("--cubes", type=int, default=None, help="v4: stop (DONE) after clearing this many cubes (0 = no limit). "
+                    "Default 3; with --park the default is 0, so the run ends in the target box (v5 r4)")
+    ap.add_argument("--park", action="store_true", help="v4: also look for the purple target and park (off by default)")
+    ap.add_argument("--linecheck", action="store_true", help="v5 r4: still look at the lane line before the put-down (new, "
+                    "not run on the robot yet; off = drop spot from the remembered lane as in v4)")
+    ap.add_argument("--target-min", type=float, default=None, help="v5b: a line across the lane closer than this (m) to the "
+                    "start position is the start line, not the target. Default 1.0 with LANE_COLOR=yellow, else 0 (off)")
+    ap.add_argument("--grip", type=int, default=None, help="v5 r2, --real: gripper close pulse (default 410 since r4; allowed 380-420: "
+                    "420 overshot and heated on 2026-11-16)")
+    ap.add_argument("--squeeze", type=float, default=None, help="v10 r7, --real: gripper pulses past the first touch for the "
+                    "hold (default %.0f = about %.1f mm; allowed 10-%.0f: a fixed 420 heated the servo on 2026-11-16)" % (
+                        CONTACT_SQUEEZE, CONTACT_SQUEEZE / CONTACT_PER_MM, SQUEEZE_MAX))
+    ap.add_argument("--target", type=float, nargs=2, default=None, metavar=("X", "Y"), help="v9: rescue target for the HELP call, "
+                    "m in odometry (from the start pose). Default in the sim: the rescue marker of --truth")
+    ap.add_argument("--truth", default=os.path.join(HERE, "..", "isaacsim", "arena_truth_v2.json"), help="v9 (sim): arena file "
+                    "written by build_arena_v2.py; the rescue target is read from it")
+    ap.add_argument("--voice", action="store_true", help="v9 r4 (real robot): the word \"help\" heard by the voice box's "
+                    "microphone is the HELP call (Vosk, offline; the keyboard still works)")
+    ap.add_argument("--voice-model", default="/home/ubuntu/vosk_pi/vosk-model-small-en-us-0.15", help="v9 r4: Vosk model folder")
+    a = ap.parse_args()
+    global V_MAX, V_CRUISE, V_SLOW, V_TRACK, V_MEMORY, VY_MAX, WZ_MAX, PARK_SEE, REAL, LINE_CHECK, TARGET_MIN
+    LINE_CHECK = bool(a.linecheck)
+    TARGET_MIN = a.target_min if a.target_min is not None else (1.0 if LDM.LANE_COLOR == "yellow" else 0.0)
+    print("v10 (v9 + obstacles: go around the bar) on v5b: lane lines %s | OPENBLAS_NUM_THREADS=%s | a line across the lane within %.1f m of the start is not the target%s" % (
+        LDM.LANE_COLOR.upper(), os.environ.get("OPENBLAS_NUM_THREADS"), TARGET_MIN, "" if TARGET_MIN > 0 else " (off)"))
+    cubes_auto = a.cubes is None and not a.park       # v7: no --cubes -> stop after the number the survey counts in the lane
+    if a.cubes is None:                               # v5 r4: --park = clear every cube, then park in the target box
+        a.cubes = 0 if a.park else 3
+    if not a.park:
+        PARK_SEE = -1.0                               # v4: target off - a purple line never triggers PARK
+    k = max(0.3, min(1.0, a.speed))
+    if k < 1.0:                                       # never below the motors' useful minimum V_MIN_TRACK
+        V_MAX, V_CRUISE, V_TRACK, VY_MAX, WZ_MAX = V_MAX * k, V_CRUISE * k, V_TRACK * k, VY_MAX * k, WZ_MAX * k
+        V_SLOW, V_MEMORY = max(V_MIN_TRACK, V_SLOW * k), max(V_MIN_TRACK, V_MEMORY * k)
+        print("speed x%.2f: cruise %.2f, approach/carry %.2f, go-to %.2f m/s" % (k, V_CRUISE, V_TRACK, V_MAX))
+    if a.real:
+        print("--real: this drives the REAL wheels. Robot on the floor, clear lane, one person at the switch.")
+        if input("type YES to continue: ").strip() != "YES":
+            return
+        S.USE_SIM_TIME = False
+        REAL = True                                       # v5: speed floor in go-to moves
+        GRIP_OPEN = PK.GRIP_OPEN = REAL_GRIP_OPEN         # real gripper values (team rule: gripper 200-700)
+        PK.GRIP_CLOSE = REAL_GRIP_CLOSE
+        if a.grip is not None:                            # v5 r2: try a firmer close without editing the file
+            PK.GRIP_CLOSE = max(380, min(420, a.grip))
+        print("real robot: gripper open %d / close %d" % (GRIP_OPEN, PK.GRIP_CLOSE))
+        G.P_LIM[0] = (G.P_LIM[0][0], min(G.P_LIM[0][1], REAL_J1_MAX))   # v9 r5
+        print("real robot: camera aims keep the turntable at or below pulse %d" % G.P_LIM[0][1])
+        if a.squeeze is not None:                         # v10 r7: a firmer (or lighter) hold without editing the file
+            CONTACT_SQUEEZE = max(10.0, min(SQUEEZE_MAX, a.squeeze))
+        print("real robot: hold = first touch + %.0f pulses (about %.1f mm), never past %.0f" % (
+            CONTACT_SQUEEZE, CONTACT_SQUEEZE / CONTACT_PER_MM, CONTACT_LIMIT))
+    if SignalHandlerOptions is not None:
+        rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    else:
+        rclpy.init()   # Ctrl+C -> KeyboardInterrupt, ROS stays up so
+    n = Mission()                                                # the zero-speed stop below still gets out
+    n.help_evt, n.help_busy, n.holding, n.help_t = threading.Event(), False, False, 0.0   # v9
+    n.obstacles, n.survey_lane_o, n.goal_minus = [], [], 0      # v10
+    BF.SIZE_MAX = max(BF.SIZE_MAX, OBST_SIZE_MAX)                # v10: a long bar must still be seen
+    target_o, target_src = rescue_target_odom(a)
+    print("HELP call: type  help  + Enter in this terminal at any time%s | rescue target: %s" % (
+        ", or say \"help\" (--voice)" if a.voice else "",
+        "odom (%.2f, %+.2f) from %s" % (target_o[0], target_o[1], target_src) if target_o else "NONE (%s)" % target_src))
+    if not a.dry:
+        threading.Thread(target=help_listener, args=(n,), daemon=True).start()
+        if a.voice:
+            threading.Thread(target=voice_listener, args=(n, a.voice_model), daemon=True).start()
+    n.jaw = {}                                                   # v7 r3 (sim): jaw joint positions from Isaac Sim's joint_states
+    if not a.real:
+        n.create_subscription(JointState, "joint_states", lambda m: n.jaw.update(zip(m.name, m.position)), 10)
+    n.vision = Vision(n)                                         # v2: camera processing in its own thread
+    n.vision.start()
+    n.rec = None
+    if not a.no_rec and not a.dry:                               # v4: snapshots in the background
+        n.rec = Recorder(n, os.path.join(HERE, time.strftime("rec_v10_%H%M%S")))
+        n.rec.start()
+        print("recording snapshots to", n.rec.folder)
+    n.reader = None
+    if a.real:                                                   # v4: one arm read at each grab (own node, not spun)
+        try:
+            from servo_check import Reader
+            n.reader = Reader(rclpy.create_node("clear_lane_v10_servo_read"), False)
+        except (Exception, SystemExit) as e:  # noqa: BLE001
+            print("servo read-back off:", e)
+    ex = SingleThreadedExecutor(); ex.add_node(n)
+    threading.Thread(target=ex.spin, daemon=True).start()
+    log_path = os.path.join(HERE, time.strftime("clear_lane_v10_%H%M%S.csv"))
+    logf = open(log_path, "w", newline="")
+    log = csv.writer(logf)
+    log.writerow(["t", "state", "odom_x", "odom_y", "odom_yaw_deg", "lane_offset_of_robot", "note"])
+
+    def mark(state, note=""):
+        x, y = (n.pos or (float("nan"), float("nan")))
+        off = lane_coords(n, x, y)[1] if n.lane_o and n.pos else float("nan")
+        log.writerow([round(n.now(), 2), state, round(x, 3), round(y, 3), round(math.degrees(n.yaw or 0), 1),
+                      round(off, 3), note])
+        logf.flush()
+        print("[%-8s] %s" % (state, note), flush=True)
+
+    n.mark = mark                                                # v10: obstacle / detour lines from the helpers
+
+    picker = None
+    try:
+        t0 = time.monotonic()
+        while (n.yaw is None or n.cinfo is None or (S.USE_SIM_TIME and n.now() == 0)) and time.monotonic() - t0 < 15:
+            time.sleep(0.1)
+        if n.yaw is None or n.cinfo is None:
+            print("missing odom / camera_info / clock - sim playing and landerpi_sim.launch.py running?"); return
+        picker = PK.Picker(n)
+        if not a.dry:
+            n.boot_pose(); mark("INIT", "arm to the boot pose, gripper open")
+        start = np.array(n.pos)
+        n.start_xy = (float(start[0]), float(start[1]))          # v5b
+        if not a.dry:                                            # v7: count the debris before starting
+            counts = survey(n, mark)
+            if cubes_auto and counts is not None:
+                a.cubes = counts["lane"]                         # 0 = no limit (nothing counted: the looks decide)
+                mark("SURVEY", "no --cubes given: the mission stops after %d block(s) cleared from the lane%s" % (
+                    a.cubes, "" if a.cubes else " (0 counted: no limit)"))
+        cleared, steps, placed_o, skip_look = 0, 0, [], False
+        while steps < MAX_STEPS:
+            steps += 1
+            goal = a.cubes - (n.goal_minus if cubes_auto else 0)   # v10: an obstacle the survey counted is not debris
+            if a.cubes and cleared >= goal:                   # v4: target off -> done after N cubes
+                n.stop()
+                n.boot_pose()
+                mark("DONE", "%d cube(s) cleared (goal %d%s): stopping here" % (
+                    cleared, goal, ", %d counted object(s) turned out to be obstacles" % n.goal_minus if cubes_auto and n.goal_minus else ""))
+                return
+            if skip_look and not LOOK_AFTER_PLACE:          # v2: just placed - no stop, cruise on while the arm goes home
+                skip_look = False
+                why, note = cruise(n, mark, start)
+                mark("CRUISE", "stopped: %s (%s)" % (why, note))
+                if why == "travel":
+                    mark("ABORT", note); return
+                if why == "cube":
+                    color2, cube_o2, cz2 = n.cube_handoff
+                    hc = handle_cube(n, picker, color2, cube_o2, cz2, placed_o, mark)
+                    if hc == "lost":                                   # v4: look again
+                        skip_look = False
+                        continue
+                    if not hc:
+                        return
+                    cleared += 1
+                    mark("PLACE", "%d cube(s) cleared - straight on to the next one" % cleared)
+                    skip_look = True
+                continue                                    # 'target' / 'lost': the LOOK below decides
+            r = n.look()
+            if r is None:
+                mark("ABORT", "no camera frame + TF"); return
+            lane, cubes, T_out = r
+            target, lines = pick_cube(lane, cubes, T_out)
+            seen = ", ".join("%s (%.2f, %+.2f)%s" % (c["color"], c["pos_fp"][0], c["pos_fp"][1],
+                                                     " IN" if c["in_lane"] else " out") for c in cubes) or "none"
+            mark("LOOK", "lane ok %s offset %s heading %s width %s | target %s | cubes: %s | flags: %s" % (
+                lane.get("lane_ok"), lane.get("lane_offset"), lane.get("lane_heading_deg"), lane.get("lane_width"),
+                lane.get("target_x"), seen, "; ".join(lane.get("flags", [])) or "-"))
+            if a.dry:
+                print("DRY: next state would be", "APPROACH %s cube" % target["color"] if target else
+                      "PARK" if lane.get("target_x") and lane["target_x"] < PARK_SEE else "FOLLOW" if lane.get("lane_ok")
+                      else "ABORT (no lane)")
+                print("DRY: robot may sit up to %.3f m off the lane centre (body inside the lane)" % lane_limit(n))
+                return
+            if np.linalg.norm(np.array(n.pos) - start) > MAX_TRAVEL:
+                mark("ABORT", "travelled more than %.1f m" % MAX_TRAVEL); return
+            if n.lane_o is None:
+                mark("ABORT", "lane never seen with both lines: can't keep the body inside it"); return
+            for c in cubes:                                          # remember cubes already outside the lane
+                if not c["in_lane"]:
+                    o = P.to_odom(n, c["pos"][:2])
+                    if all(math.hypot(o[0] - q[0], o[1] - q[1]) > 0.03 for q in placed_o):
+                        placed_o.append((float(o[0]), float(o[1])))
+
+            if target is not None:                                   # ---------- APPROACH ----------
+                color, cz = target["color"], target["pos"][2]
+                cx, cy = target["pos"][0], target["pos"][1]
+                cube_o = P.to_odom(n, (cx, cy))
+                if cx > HANDOFF_X + 0.03:                            # far: drive to it (continuous or a step)
+                    if a.steps:
+                        gx, gy, gyaw = goal_for(n, (cx, cy), (HANDOFF_X - 0.02, 0.0))
+                        mark("APPROACH", "%s cube at %.2f m: step toward it" % (color, cx))
+                        drive(n, gx, gy, gyaw, max_step=APPROACH_STEP)
+                    else:
+                        why, note = cruise(n, mark, start)
+                        mark("CRUISE", "stopped: %s (%s)" % (why, note))
+                        if why == "travel":
+                            mark("ABORT", note); return
+                        if why == "cube":                                   # no stop: straight into the approach
+                            color2, cube_o2, cz2 = n.cube_handoff
+                            hc = handle_cube(n, picker, color2, cube_o2, cz2, placed_o, mark)
+                            if hc == "lost":                                   # v4: look again
+                                skip_look = False
+                                continue
+                            if not hc:
+                                return
+                            cleared += 1
+                            mark("PLACE", "%d cube(s) cleared - straight on to the next one" % cleared)
+                            skip_look = True
+                    continue
+                if not a.steps:                                      # concurrent: drive + arm together
+                    hc = handle_cube(n, picker, color, cube_o, cz, placed_o, mark)
+                    if hc == "lost":                                   # v4: look again
+                        skip_look = False
+                        continue
+                    if not hc:
+                        return
+                    cleared += 1
+                    mark("PLACE", "%d cube(s) cleared - straight on to the next one" % cleared)
+                    skip_look = True
+                    continue
+                mark("APPROACH", "%s cube at %.2f m: tracking it with the arm camera" % (color, cx))
+                lost = 0
+                for _ in range(30):                                  # aim -> look -> step, until in pick position
+                    pred = P.to_robot(n, cube_o)
+                    n.aim((pred[0], pred[1], cz))
+                    r2 = n.look()
+                    seen_c = match(r2[1], color, pred) if r2 else None
+                    if seen_c:
+                        cube_o, cz, lost = P.to_odom(n, seen_c["pos"][:2]), seen_c["pos"][2], 0
+                    else:
+                        lost += 1
+                    cube_R = P.to_robot(n, cube_o)
+                    gx, gy, gyaw = goal_for(n, cube_R, (GRASP_X, 0.0))
+                    left, clamped = gap(n, gx, gy, gyaw)
+                    mark("APPROACH", "%s cube at (%.3f, %+.3f)%s, %.3f m to go%s" % (
+                        color, cube_R[0], cube_R[1], "" if seen_c else " (predicted)", left,
+                        " (lane edge: the arm will reach sideways)" if clamped else ""))
+                    if left < GRASP_TOL:
+                        break
+                    if lost >= LOST_MAX:
+                        mark("APPROACH", "cube not seen %d looks in a row: last estimate (odometry)" % lost)
+                        drive(n, gx, gy, gyaw, slow=True)
+                        break
+                    drive(n, gx, gy, gyaw, max_step=APPROACH_STEP, slow=left < 0.1)
+                cube_R = P.to_robot(n, cube_o)                          # ---------- PICK ----------
+                mark("PICK", "%s cube at (%.3f, %+.3f) base_link, z %.3f" % (color, cube_R[0], cube_R[1], cz))
+                if not picker.pick(cube_R, cz):
+                    mark("ABORT", "no IK solution for the pick"); return
+                pos_r = lane_coords(n, *n.pos)[1]                       # ---------- PLACE ----------
+                sgn = 1.0 if pos_r >= 0 else -1.0                      # the line nearer to the robot now
+                side = "left" if sgn > 0 else "right"
+                drop_o, moved = drop_spot(n, sgn, placed_o)
+                mark("PLACE", "carrying the %s cube to the %s line (nearer, robot %+.3f m off centre)%s" % (
+                    color, side, pos_r, " | spot moved along the lane: another cube there" if moved else ""))
+                for _ in range(12):                                  # shift toward that line inside the lane, watch
+                    drop_o, moved = drop_spot(n, sgn, placed_o)
+                    drop_R = P.to_robot(n, drop_o)
+                    n.aim((drop_R[0], drop_R[1], cz))
+                    r2 = n.look()                                    # (re-measures the lane if both lines are seen)
+                    note, blocked = "", False
+                    if r2:
+                        drop_o, moved = drop_spot(n, sgn, placed_o)
+                        drop_R = P.to_robot(n, drop_o)
+                        pt, dr = side_line_now(n, sgn)               # the side line, seen next to the spot?
+                        la, lb = P.to_robot(n, pt), P.to_robot(n, (pt[0] + 0.3 * dr[0], pt[1] + 0.3 * dr[1]))
+                        pred_y = la[1] + (drop_R[0] - la[0]) * (lb[1] - la[1]) / max(1e-6, lb[0] - la[0])
+                        best = None
+                        for ln in lane_lines_all(r2[0]):
+                            y = y_at(ln, drop_R[0])
+                            if abs(y - pred_y) < LINE_GATE and (best is None or abs(y - pred_y) < abs(best - pred_y)):
+                                best = y
+                        if best is not None:
+                            drop_R = np.array([drop_R[0], best + sgn * DROP_OUT])
+                            drop_o = P.to_odom(n, drop_R)
+                            note = " | %s line seen at %+.3f m" % (side, best)
+                        for c in r2[1]:                              # cubes on the floor at the spot (not the held one)
+                            if c["pos"][2] > cz + 0.02:
+                                continue
+                            o = P.to_odom(n, c["pos"][:2])
+                            if math.hypot(o[0] - drop_o[0], o[1] - drop_o[1]) < CLEAR_R:
+                                placed_o.append((float(o[0]), float(o[1])))
+                                note += " | %s cube at the spot: moving the spot along the lane" % c["color"]
+                                blocked = True
+                                break
+                    along, _ = lane_coords(n, *n.pos)                # as far toward that line as the lane allows
+                    gx, gy = lane_to_odom(n, along, sgn * lane_limit(n))
+                    left, _ = gap(n, gx, gy, n.lane_o[2])
+                    mark("PLACE", "drop spot (%.3f, %+.3f) robot frame, body %.3f m from its lane limit%s" % (
+                        drop_R[0], drop_R[1], left, note))
+                    if blocked:
+                        continue
+                    if left < GRASP_TOL:
+                        break
+                    drive(n, gx, gy, n.lane_o[2], max_step=APPROACH_STEP)
+                ok = False
+                base_R = P.to_robot(n, drop_o)                       # the last refined spot (DROP_OUT beyond the line)
+                for out in (DROP_OUT, 0.035, 0.030):                 # closer to the line if the arm can't reach
+                    R2 = np.array([base_R[0], base_R[1] - sgn * (DROP_OUT - out)])
+                    ok = picker.place_at((float(R2[0]), float(R2[1])), cz)
+                    if ok:
+                        drop_o, drop_R = P.to_odom(n, R2), R2
+                        break
+                    mark("PLACE", "no IK at %.3f m beyond the line: trying closer" % out)
+                if ok:
+                    cleared += 1
+                    placed_o.append((float(drop_o[0]), float(drop_o[1])))
+                mark("PLACE", ("placed at (%.3f, %+.3f), %d cube(s) cleared" % (drop_R[0], drop_R[1], cleared)) if ok
+                     else "no IK solution for the place - cube still held")
+                if not ok:
+                    return
+                n.boot_pose()                                         # look again from here, go to the next one
+                continue
+
+            tx = lane.get("target_x")                                # ---------- PARK ----------
+            if tx is not None and tx < PARK_SEE:
+                gx, gy, gyaw = goal_for(n, (tx + TARGET_IN, lane.get("lane_offset") or 0.0), (0.0, 0.0))
+                mark("PARK", "purple line %.2f m ahead: drive %.2f m into the target box" % (tx, tx + TARGET_IN))
+                drive(n, gx, gy, gyaw)
+                mark("DONE", "in the target box, %d cube(s) cleared" % cleared)
+                return
+            if not a.steps:                                            # ---------- CRUISE ----------
+                why, note = cruise(n, mark, start)
+                mark("CRUISE", "stopped: %s (%s)" % (why, note))
+                if why == "travel":
+                    mark("ABORT", note); return
+                if why == "cube":                                   # no stop: straight into the approach
+                    color2, cube_o2, cz2 = n.cube_handoff
+                    hc = handle_cube(n, picker, color2, cube_o2, cz2, placed_o, mark)
+                    if hc == "lost":                                   # v4: look again
+                        skip_look = False
+                        continue
+                    if not hc:
+                        return
+                    cleared += 1
+                    mark("PLACE", "%d cube(s) cleared - straight on to the next one" % cleared)
+                    skip_look = True
+                continue
+            off = lane.get("lane_offset") or 0.0                       # ---------- FOLLOW (--steps) ----------
+            gx, gy, gyaw = goal_for(n, (STEP, off), (0.0, 0.0))
+            mark("FOLLOW", "step %.2f m toward the lane centre (offset %+.3f m)" % (STEP, off))
+            drive(n, gx, gy, gyaw)
+        mark("ABORT", "too many steps")
+    except HelpCalled:                                           # v9 STAGE B
+        try:
+            help_response(n, picker or PK.Picker(n), mark, target_o)
+        except KeyboardInterrupt:
+            mark("ABORT", "Ctrl+C")
+    except KeyboardInterrupt:
+        mark("ABORT", "Ctrl+C")
+    finally:
+        n.stop()
+        logf.close()
+        print("log:", log_path)
+        if getattr(n, "rec", None) is not None:
+            n.rec.drain()
+            print("snapshots:", n.rec.folder)
+        ex.shutdown()                    # stop the spin thread before exit (else: "terminate called ... Aborted")
+        n.destroy_node()
+        rclpy.try_shutdown()
+
+
+if __name__ == "__main__":
+    main()
