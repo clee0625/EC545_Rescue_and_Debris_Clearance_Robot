@@ -30,7 +30,8 @@ real_demo/
 │       ├── lane_detect.py       ← EC545 lane: blue lane lines, purple target line, start line (listens only)
 │       └── test_lane.py         ← synthetic lane test (runs anywhere, no robot)
 ├── HARDWARE_TEST_v0_v2.md  ← step-by-step real-robot test of the clear-the-lane mission (v0, then v2)
-├── code/                  ← everything that ran on the robot on 2026-11-20 in one flat folder (copies; see code/README.md)
+├── early_v0-v6/           ← missions v0–v6 + tools: everything that ran on the robot on 2026-11-20, one flat folder (copies; see early_v0-v6/README.md)
+├── mission_v10-v12/       ← real-robot missions v10 r1–r15, v11 r7–r10, v12 r7–r18 (the rescue demo) + their helpers
 ├── HANDOFF_SY_2026-11-20.md ← status, v4, steps from SSH
 ├── RESULTS_2026-11-22.md   ← real runs of 2026-11-22: v5, run table, what the logs showed, open items
 ├── robot_logs/            ← logs and snapshots exported from the robot (2026-11-22_export: 216 MB, 2026-11-22_evening_export: 174 MB)

@@ -1,10 +1,10 @@
-# real_demo/code: everything that ran on the real LanderPi on 2026-11-20
+# real_demo/early_v0-v6: everything that ran on the real LanderPi on 2026-11-20
 
 One flat folder with all the code tested on the robot that day, so it can be copied to the robot in one step and run
 from one place. All imports resolve inside this folder.
 
 **These are copies.** The originals stay in `simulation/mission/` and `real_demo/robot_home/` (+ `perception/`): edit
-the originals, then refresh this folder with `bash real_demo/code/update_code.sh`. Only `pose_check.py`,
+the originals, then refresh this folder with `bash real_demo/early_v0-v6/update_code.sh`. Only `pose_check.py`,
 `speed_test.py`, `time_stride.py` and `update_code.sh` live here only.
 
 | File | What it is | Moves | Result 2026-11-20 |
