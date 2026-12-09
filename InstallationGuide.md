@@ -1,4 +1,4 @@
-# ManiMo — Setup Guide (Windows laptop → Isaac Sim + ROS 2)
+#Setup Guide (Windows laptop → Isaac Sim + ROS 2)
 
 Step-by-step setup for a **Windows laptop with nothing installed yet**. By the end you will have:
 
