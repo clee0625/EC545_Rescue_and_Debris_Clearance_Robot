@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE nta PUBLIC '-//Uppaal Team//DTD Flat System 1.6//EN' 'http://www.it.uu.se/research/group/darts/uppaal/flat-1_6.dtd'>
+<nta>
+	<declaration>bool help_evt = false;
+bool putdown_active = false;
+bool putdown_done = false;
+bool rescue_on = false;
+
+bool wholeBodyPastEndLine = false;
+
+const int MAX_BLOCK_DISTANCE_MM = 80;
+const int MIN_FINGER_HEIGHT_MM = 6;
+
+int block_distance_mm = 50;
+int finger_height_mm = 10;
+
+clock graspClock;
+bool grasp_confirmed = false;
+
+bool grasp_timeout = false;
+
+
+bool cow_grasped = false;
+bool debris_moved = false;
+
+
+
+clock stallClock;
+bool wheels_stopped = false;
+bool stall_logged = false;
+bool trial_failed = false;</declaration>
+	<template>
+		<name x="5" y="5">HelpControl</name>
+		<declaration>// Place local declarations here.
+</declaration>
+		<location id="id0" x="-136" y="-51">
+			<name x="-170" y="-93">Clearing</name>
+		</location>
+		<location id="id1" x="-136" y="170">
+			<name x="-255" y="170">HelpResponse</name>
+		</location>
+		<location id="id2" x="297" y="170">
+			<name x="263" y="178">Rescue</name>
+		</location>
+		<location id="id3" x="289" y="-51">
+			<name x="255" y="-85">PutDown</name>
+		</location>
+		<init ref="id0"/>
+		<transition id="id4">
+			<source ref="id2"/>
+			<target ref="id2"/>
+			<label kind="assignment" x="399" y="161">rescue_on = true</label>
+			<nail x="348" y="212"/>
+			<nail x="399" y="170"/>
+			<nail x="348" y="127"/>
+		</transition>
+		<transition id="id5">
+			<source ref="id3"/>
+			<target ref="id3"/>
+			<label kind="guard" x="416" y="-128">!help_evt</label>
+			<label kind="assignment" x="416" y="-111">help_evt=true</label>
+			<nail x="416" y="42"/>
+			<nail x="416" y="-145"/>
+		</transition>
+		<transition id="id6">
+			<source ref="id3"/>
+			<target ref="id3"/>
+			<label kind="guard" x="357" y="-51">!putdown_done</label>
+			<label kind="assignment" x="357" y="-34">putdown_done=true</label>
+			<nail x="357" y="-25"/>
+			<nail x="357" y="-85"/>
+		</transition>
+		<transition id="id7">
+			<source ref="id0"/>
+			<target ref="id0"/>
+			<label kind="guard" x="-306" y="-85">!help_evt</label>
+			<label kind="assignment" x="-323" y="-68">help_evt=true</label>
+			<nail x="-204" y="-17"/>
+			<nail x="-204" y="-85"/>
+		</transition>
+		<transition id="id8">
+			<source ref="id3"/>
+			<target ref="id0"/>
+			<label kind="guard" x="-34" y="-170">putdown_done &amp;&amp; !help_evt</label>
+			<label kind="assignment" x="-25" y="-153">putdown_active = false</label>
+			<nail x="76" y="-136"/>
+		</transition>
+		<transition id="id9">
+			<source ref="id0"/>
+			<target ref="id3"/>
+			<label kind="guard" x="17" y="-76">!help_evt</label>
+			<label kind="assignment" x="-119" y="-51">putdown_active = true, putdown_done = false</label>
+		</transition>
+		<transition id="id10">
+			<source ref="id1"/>
+			<target ref="id2"/>
+			<label kind="assignment" x="-68" y="170">rescue_on = true, help_evt = false</label>
+		</transition>
+		<transition id="id11">
+			<source ref="id3"/>
+			<target ref="id1"/>
+			<label kind="guard" x="85" y="51">putdown_done &amp;&amp; help_evt</label>
+			<label kind="assignment" x="93" y="68">putdown_active = false</label>
+		</transition>
+		<transition id="id12">
+			<source ref="id0"/>
+			<target ref="id1"/>
+			<label kind="guard" x="-212" y="51">help_evt</label>
+		</transition>
+	</template>
+	<template>
+		<name>RescuePlacement</name>
+		<location id="id13" x="-365" y="-221">
+			<name x="-416" y="-212">RescueTravel</name>
+		</location>
+		<location id="id14" x="-17" y="-221">
+			<name x="-27" y="-255">PastEndLine</name>
+		</location>
+		<location id="id15" x="-204" y="-68">
+			<name x="-238" y="-51">CowPlaced</name>
+		</location>
+		<init ref="id13"/>
+		<transition id="id16">
+			<source ref="id14"/>
+			<target ref="id15"/>
+		</transition>
+		<transition id="id17">
+			<source ref="id13"/>
+			<target ref="id14"/>
+			<label kind="assignment" x="-314" y="-246">wholeBodyPastEndLine = true</label>
+		</transition>
+	</template>
+	<template>
+		<name>DebrisPickup</name>
+		<location id="id18" x="-501" y="-127">
+			<name x="-552" y="-110">BlockSelected</name>
+		</location>
+		<location id="id19" x="-102" y="-127">
+			<name x="-153" y="-110">GraspPlanned</name>
+			<label kind="invariant" x="-161" y="-93">graspClock &lt;= 30</label>
+		</location>
+		<location id="id20" x="238" y="-127">
+			<name x="187" y="-110">GraspConfirmed</name>
+		</location>
+		<location id="id21" x="238" y="-272">
+			<name x="195" y="-306">GraspFailed</name>
+		</location>
+		<init ref="id18"/>
+		<transition id="id22">
+			<source ref="id19"/>
+			<target ref="id21"/>
+			<label kind="guard" x="-51" y="-229">graspClock == 30</label>
+			<label kind="assignment" x="-84" y="-199">grasp_timeout = true</label>
+		</transition>
+		<transition id="id23">
+			<source ref="id19"/>
+			<target ref="id20"/>
+			<label kind="guard" x="-8" y="-153">graspClock &lt;= 30</label>
+			<label kind="assignment" x="-34" y="-127">grasp_confirmed = true</label>
+		</transition>
+		<transition id="id24">
+			<source ref="id18"/>
+			<target ref="id19"/>
+			<label kind="guard" x="-476" y="-170">block_distance_mm &lt;= MAX_BLOCK_DISTANCE_MM &amp;&amp;
+finger_height_mm &gt;= MIN_FINGER_HEIGHT_MM</label>
+			<label kind="assignment" x="-383" y="-127">graspClock = 0</label>
+		</transition>
+	</template>
+	<template>
+		<name>RescueSafety</name>
+		<location id="id25" x="-493" y="-127">
+			<name x="-552" y="-161">RescueApproach</name>
+		</location>
+		<location id="id26" x="-93" y="-127">
+			<name x="-136" y="-110">CowGrasped</name>
+		</location>
+		<location id="id27" x="280" y="-127">
+			<name x="229" y="-110">RescueComplete</name>
+		</location>
+		<init ref="id25"/>
+		<transition id="id28">
+			<source ref="id26"/>
+			<target ref="id26"/>
+			<label kind="guard" x="-136" y="-323">!cow_grasped</label>
+			<label kind="assignment" x="-178" y="-297">debris_moved = true</label>
+			<nail x="-170" y="-204"/>
+			<nail x="-93" y="-280"/>
+			<nail x="-17" y="-204"/>
+		</transition>
+		<transition id="id29">
+			<source ref="id26"/>
+			<target ref="id27"/>
+		</transition>
+		<transition id="id30">
+			<source ref="id25"/>
+			<target ref="id26"/>
+			<label kind="assignment" x="-476" y="-127">cow_grasped = true, debris_moved = false</label>
+		</transition>
+	</template>
+	<template>
+		<name>StallDetection</name>
+		<location id="id31" x="-544" y="-110">
+			<name x="-612" y="-93">MovementRequired</name>
+			<label kind="invariant" x="-612" y="-76">stallClock &lt;= 60</label>
+		</location>
+		<location id="id32" x="-93" y="-110">
+			<name x="-153" y="-93">StallDetected</name>
+		</location>
+		<location id="id33" x="255" y="-110">
+			<name x="212" y="-93">TrialFailed</name>
+		</location>
+		<init ref="id31"/>
+		<transition id="id34">
+			<source ref="id32"/>
+			<target ref="id33"/>
+			<label kind="assignment" x="-8" y="-136">trial_failed = true</label>
+		</transition>
+		<transition id="id35">
+			<source ref="id31"/>
+			<target ref="id32"/>
+			<label kind="guard" x="-408" y="-161">stallClock == 60</label>
+			<label kind="assignment" x="-501" y="-136">wheels_stopped = true, stall_logged = true</label>
+		</transition>
+	</template>
+	<system>H = HelpControl();
+R = RescuePlacement();
+D = DebrisPickup();
+S = RescueSafety();
+T = StallDetection();
+
+system H, R, D, S, T;</system>
+	<queries>
+		<option key="--diagnostic" value="2"/>
+		<query>
+			<formula>A[] (!rescue_on || !putdown_active)</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2026-12-11 14:09:21 -0500">
+			</result>
+		</query>
+		<query>
+			<formula>A[] (putdown_active imply !rescue_on)</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2026-12-11 14:09:52 -0500">
+			</result>
+		</query>
+		<query>
+			<formula>A[] (help_evt imply (H.Clearing || H.PutDown || H.HelpResponse || H.Rescue))</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2026-12-11 16:26:45 -0500">
+				<option key="--diagnostic" value="2"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (R.CowPlaced imply wholeBodyPastEndLine)</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2026-12-11 17:37:41 -0500">
+				<option key="--diagnostic" value="2"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (D.GraspConfirmed imply grasp_confirmed)</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2026-12-11 18:02:12 -0500">
+				<option key="--diagnostic" value="2"/>
+			</result>
+		</query>
+		<query>
+			<formula>E&lt;&gt; D.GraspFailed</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2026-12-11 18:11:56 -0500">
+				<option key="--diagnostic" value="2"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (D.GraspFailed imply grasp_timeout)</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2026-12-11 18:17:41 -0500">
+				<option key="--diagnostic" value="2"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (cow_grasped imply !debris_moved)</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2026-12-11 18:28:56 -0500">
+				<option key="--diagnostic" value="2"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (T.StallDetected imply (wheels_stopped &amp;&amp; stall_logged))</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2026-12-11 18:45:11 -0500">
+				<option key="--diagnostic" value="2"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] (T.TrialFailed imply trial_failed)</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2026-12-11 18:45:59 -0500">
+				<option key="--diagnostic" value="2"/>
+			</result>
+		</query>
+		<query>
+			<formula>E&lt;&gt; T.TrialFailed</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2026-12-11 18:46:22 -0500">
+				<option key="--diagnostic" value="2"/>
+			</result>
+		</query>
+		<query>
+			<formula>A[] not deadlock</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2026-12-11 18:47:26 -0500">
+				<option key="--diagnostic" value="2"/>
+			</result>
+		</query>
+	</queries>
+</nta>
